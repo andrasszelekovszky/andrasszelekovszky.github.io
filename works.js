@@ -7,6 +7,8 @@
 
    image  → front of the work: "images/filename.jpg"
    verso  → back of the work, second slide. Always send both.
+   details→ close-up photos, shown after the front and the back:
+            ["images/x-d1.jpg", "images/x-d2.jpg"]. Leave [] if none.
    ratio  → shape of the photos: "1/1" square, "4/5" tall,
             "5/4" wide, "3/4" tall. Match the crop.
 
@@ -21,6 +23,25 @@
    ─────────────────────────────────────────────────────────────── */
 
 const WORKS = [
+
+  {
+    ref:   "AS-2026-02",
+    title: "Mindennap (Homage to Károly Ferenczy)",
+    year:  "2026",
+    medium:"Oil on canvas",
+    size:  "150 × 120 cm",
+    price: "EUR 4,000",
+    image: "images/mindennap-2026.jpg",
+    verso: "",
+    details: [
+      "images/mindennap-2026-d1.jpg",
+      "images/mindennap-2026-d2.jpg",
+      "images/mindennap-2026-d3.jpg",
+      "images/mindennap-2026-d4.jpg"
+    ],
+    ratio: "4/5",
+    sold:  false
+  },
 
   {
     ref:   "AS-2026-01",
