@@ -30,7 +30,7 @@ const WORKS = [
     year:  "2026",
     medium:"Oil on canvas",
     size:  "150 × 120 cm",
-    price: "EUR 4,000",
+    price: "CHF 4,000",
     image: "images/mindennap-2026.jpg",
     verso: "",
     details: [
