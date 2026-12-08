@@ -143,10 +143,18 @@ a{color:inherit;}
   ig.textContent = '@' + STUDIO.instagram;
   ig.href = 'https://instagram.com/' + STUDIO.instagram;
 
+  // year first, then the inventory number — AS-2026-02 comes after AS-2026-01,
+  // whatever order the blocks sit in inside works.js
+  function seq(w){
+    var m = /(\d+)\s*$/.exec(w.ref || '');
+    return m ? parseInt(m[1], 10) : 0;
+  }
   function ordered(newestFirst){
     return WORKS.map(function(w,i){ return [w,i]; })
       .sort(function(a,b){
-        var d = (parseInt(a[0].year,10)||0) - (parseInt(b[0].year,10)||0) || a[1]-b[1];
+        var d = (parseInt(a[0].year,10)||0) - (parseInt(b[0].year,10)||0)
+             || seq(a[0]) - seq(b[0])
+             || a[1] - b[1];
         return newestFirst ? -d : d;
       })
       .map(function(p){ return p[0]; });
