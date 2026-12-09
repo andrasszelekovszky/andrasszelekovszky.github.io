@@ -197,7 +197,7 @@ a{color:inherit;}
 
     var ref = w.ref || '';
     var subject = encodeURIComponent(
-      'Enquiry — ' + (ref ? ref + ' · ' : '') + w.title + ' (' + w.year + ')');
+      'Inquiry — ' + (ref ? ref + ' · ' : '') + w.title + ' (' + w.year + ')');
     var body = encodeURIComponent(
       'Hello András,\n\nI am interested in this work:\n\n'
       + (ref ? 'Ref.  ' + ref + '\n' : '')
@@ -208,7 +208,7 @@ a{color:inherit;}
       ? 'Sold'
       : esc(w.price || 'Price on request')
         + ' <a class="buy" href="mailto:' + esc(STUDIO.email) + '?subject=' + subject
-        + '&body=' + body + '">Enquire</a>';
+        + '&body=' + body + '">Inquire</a>';
 
     return '<article class="work' + (w.sold ? ' sold' : '') + '">'
       + plates
