@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kulcs — Hungarian keys</title>
+<title>Kislábuj — Hungarian keys</title>
 <meta name="claude:search" content="A playful app for learning Hungarian in English, made for Céline, who works at an art gallery in Zurich. Four paths: keys that decode international art words and Hungarian endings (Surrealism to szürrealizmus, galéria to galériában), everyday conversation, life with András, and grammar as mini-games with rule cards. Exercises include multiple choice, listening, sentence building with word tiles, gap fills and best-reply dialogues, with a framed-picture mascot, combos, an opening-night boss level with gallery visitor questions, Hungarian art facts and a daily chest. A Memory tab uses spaced repetition; a Progress tab shows levels, charts, a streak calendar and badges. Green, white and gold mobile app, similar to Duolingo.">
 <meta name="theme-color" content="#2e6e4e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Kulcs">
+<meta name="apple-mobile-web-app-title" content="Kislábuj">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -76,7 +76,7 @@ mark{background:var(--yel);color:#161616;border-radius:4px;padding:0 2px}
 <header class="top" id="top">
  <div class="wrap">
   <div class="bar">
-   <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="7.5" cy="12" r="4.5"/><path d="M12 12h10M18 12v4M21 12v3"/></svg>Kulcs</div>
+   <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="7.5" cy="12" r="4.5"/><path d="M12 12h10M18 12v4M21 12v3"/></svg>Kislábuj</div>
    <div class="bar">
     <button class="ib" id="snd" aria-label="Voice on or off"></button>
     <button class="ib" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
@@ -757,7 +757,7 @@ let pushT=0;
 function push(now){if(!S.share||!S.dev)return;clearTimeout(pushT);pushT=setTimeout(()=>{try{fetch(SB+'/rest/v1/rpc/kulcs_push',{method:'POST',keepalive:true,headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify({p_id:S.dev,p_data:summary()})}).catch(()=>{})}catch(e){}},now?0:1500)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push(true)});
 function shareSheet(){
- sheet(`<div class="cel"><div class="bigi">${cup('happy')}</div><h2>Share with András?</h2><p style="text-align:start">András would love to follow your Hungarian and cheer you on. If you say yes, Kulcs sends him your learning stats: level, streak, minutes practised, what you have learned and the words you find hard. Nothing else from your phone.</p>
+ sheet(`<div class="cel"><div class="bigi">${cup('happy')}</div><h2>Share with András?</h2><p style="text-align:start">András would love to follow your Hungarian and cheer you on. If you say yes, Kislábuj sends him your learning stats: level, streak, minutes practised, what you have learned and the words you find hard. Nothing else from your phone.</p>
  <button class="btn" id="shy">Yes, share my progress</button><button class="btn alt" id="shn" style="margin-top:12px">Not now</button><p class="note" style="margin-top:12px">You can change this any time in Settings.</p></div>`)}
 
 // ---------- voice ----------
@@ -1132,7 +1132,7 @@ function keySheet(id){
  ${k.f?`<div class="fact"><b>Did you know?</b>${esc(k.f)}</div>`:''}
  <button class="btn alt" id="cls">Close</button>`)}
 function whatsNew(){
- sheet(`<div class="cel"><div class="bigi">${cup('happy')}</div><h2>Szia Céline!</h2><p style="text-align:start">This is <b>Kulcs</b> («key»), made for you by András. I’m Pici, your little framed coach. Your Hungarian has four paths:</p></div>
+ sheet(`<div class="cel"><div class="bigi">${cup('happy')}</div><h2>Szia Céline!</h2><p style="text-align:start">This is <b>Kislábuj</b>, made for you by András. I’m Pici, your little framed coach. Your Hungarian has four paths:</p></div>
  <div class="wl">${PATHS.map(p=>`<div style="display:flex;gap:12px;align-items:center;background:${p.c};color:#fff;border-radius:14px;padding:12px">${IC[p.i].replace('<svg','<svg style="width:28px;height:28px;flex:none"')}<span><b>${esc(p.n)}</b><br><span style="font-size:14px;opacity:.9">${esc(p.s)}</span></span></div>`).join('')}
  <div style="display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:12px">${IC.cup.replace('<svg','<svg style="width:28px;height:28px;flex:none"')}<span><b>Opening night</b><br><span style="font-size:14px;color:var(--mut)">Hungarian visitors at the gallery: can you understand them?</span></span></div></div>
  <p class="note" style="margin:0 0 14px">Good news first: Hungarian has no der, die, das and no he or she. Its hard part is the endings, and the keys teach them one by one.</p>
