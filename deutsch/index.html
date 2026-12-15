@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schlüssel — German keys</title>
-<meta name="claude:search" content="A playful game for learning German vocabulary through sound correspondences with English, called keys, such as t becomes z or ss (water to Wasser). The player unlocks keys, decodes words in short rounds with combos, a coffee-cup mascot, sound effects, a daily chest and recorded voice audio, and plays café orders in Standard German and Zürich Swiss German. A progress tab tracks levels, daily XP, a streak calendar, mastered and weak words, badges and a backup code. Red and white Swiss-style mobile app, similar to Duolingo.">
+<meta name="claude:search" content="A playful German learning app with four paths: keys that turn English words into German (water to Wasser), everyday conversation, couple life and sweet words, and grammar as mini-games with rule cards. Exercises include multiple choice, listening, sentence building with word tiles, gap fills and best-reply dialogues, with a coffee-cup mascot, combos, a daily chest and recorded voice. A Memory tab uses spaced repetition boxes to show what is known and what to repeat today; a Progress tab shows levels, charts, a streak calendar and badges. Red and white Swiss-style mobile app, similar to Duolingo.">
 <meta name="theme-color" content="#d52b1e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -119,16 +119,71 @@ mark{background:var(--yel);color:#161616;border-radius:4px;padding:0 2px}
 </style>
 <main id="home" class="wrap">
  <div class="greet"><div id="mas"></div><div class="bub" id="hello"></div></div>
- <div class="go">
-  <button class="btn" id="start">Play a round</button>
-  <button class="btn alt boss" id="bossb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><span id="bosst">Café rush</span></button>
-  <button class="btn alt" id="weakb"></button>
- </div>
+ <div class="go" id="today"></div>
+ <h2 class="sec">Your paths</h2>
+ <div class="paths" id="paths"></div>
+ <div class="go" style="margin-top:22px"><button class="btn alt boss" id="bossb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><span id="bosst">Café rush</span></button></div>
  <div class="mission" id="mis"></div>
- <h2 class="sec">Your keys</h2>
- <div class="keys" id="keys"></div>
- <p class="foot">Tap a key to see and hear its words. Progress is saved in this browser; use the backup code in Progress to move it. On iPhone: Share → Add to Home Screen.</p>
+ <p class="foot">Progress is saved in this browser; use the backup code in Progress to move it. On iPhone: Share → Add to Home Screen.</p>
 </main>
+
+<style>
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pc{border-radius:20px;padding:14px;color:#fff;text-align:start;display:grid;gap:8px;min-height:158px;align-content:space-between;box-shadow:0 5px 0 rgba(0,0,0,.28);transition:transform .08s}
+.pc:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.pc svg{width:30px;height:30px}
+.pc h3{font-size:21px}
+.pc small{display:block;opacity:.92;font-size:13px;line-height:1.3;margin-top:3px}
+.pc>span{display:grid;gap:6px}
+.pb{display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}
+.pb i{display:block;height:100%;background:var(--yel);border-radius:99px}
+.pn{font-size:12px;font-weight:800}
+#path{padding-block:16px 30px}
+.pv{border-radius:22px;color:#fff;padding:18px;margin:12px 0 18px;display:grid;gap:8px}
+.pv h2{font-size:34px}
+.pv p{margin:0;opacity:.92}
+.units{display:grid;gap:10px}
+.un{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;padding:12px;text-align:start;width:100%}
+.un .no{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff}
+.un .no svg{width:24px;height:24px}
+.un b{display:block;font-size:17px;line-height:1.2}
+.un small{color:var(--mut);font-size:13px;display:block;line-height:1.3;margin-top:2px}
+.un.cur{border-color:var(--yel)}
+.un.lock{opacity:.5;border-style:dashed;border-bottom-width:2px}
+.us{display:flex;gap:1px}.us svg{width:16px;height:16px;color:var(--line)}.us svg.on{color:var(--yel)}
+.rt{border-collapse:collapse;width:100%;margin:8px 0}
+.rt td{padding:7px 8px;border-bottom:1px solid var(--line);font-size:16px}
+.rule p{margin:8px 0}
+</style>
+<main id="path" class="wrap" hidden></main>
+
+<style>
+#mem{padding-block:22px 30px}
+.mh{background:var(--card);border-radius:22px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:12px;align-items:center;margin-bottom:12px}
+.mh b{font-size:60px;line-height:1;display:block;color:var(--red)}
+.mh span{font-weight:600}
+.fc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.fc div{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center}
+.fc b{display:block;font-size:24px}
+.fc span{font-size:12px;color:var(--mut);line-height:1.2;display:block}
+.ms{display:grid;gap:10px}
+.ms div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;font-weight:600}
+.grp{border-bottom:1px solid var(--line)}
+.grp summary{font-weight:800;font-size:18px;padding:14px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.grp summary::-webkit-details-marker{display:none}
+.grp summary i{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:8px}
+.grp[open] summary span:last-child{transform:rotate(90deg)}
+.il{display:grid;gap:6px;padding-bottom:14px}
+.il button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:8px 12px;text-align:start}
+.il b{display:block;font-size:15px;line-height:1.3}
+.il span{font-size:13px;color:var(--mut)}
+.il .bx{text-align:end;white-space:nowrap}
+.bx i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--line);margin-left:2px}
+.bx i.on{background:var(--ok)}
+.bx small{display:block;font-size:11px;color:var(--mut)}
+</style>
+<main id="mem" class="wrap" hidden></main>
+
 
 <style>
 #prog{padding-block:22px 30px}
@@ -188,9 +243,12 @@ textarea{width:100%;min-height:84px;border-radius:12px;border:2px solid var(--li
 .tabs button{flex:1;max-width:280px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;font-size:12px;font-weight:800;color:var(--mut)}
 .tabs svg{width:26px;height:26px}
 .tabs button.on{color:var(--red)}
+.tw{position:relative;display:inline-block;height:26px}
+.tb{position:absolute;top:-4px;left:18px;background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px;line-height:1.4}
 </style>
 <nav class="tabs" id="tabs">
  <button id="t-home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="7.5" cy="12" r="4.5"/><path d="M12 12h10M18 12v4M21 12v3"/></svg>Learn</button>
+ <button id="t-mem"><span class="tw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><b class="tb" id="memc" hidden></b></span>Memory</button>
  <button id="t-prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress</button>
 </nav>
 
@@ -211,6 +269,15 @@ textarea{width:100%;min-height:84px;border-radius:12px;border:2px solid var(--li
 .qp .ib{background:var(--card)}
 .qs{color:var(--mut);margin:8px 0 18px}
 .blur{filter:blur(9px);user-select:none}
+.qp h2.long{font-size:clamp(24px,7vw,32px);line-height:1.15}
+.blank{display:inline-block;min-width:64px;border-bottom:4px solid var(--red);text-align:center;color:var(--red)}
+.ans{min-height:62px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;margin-bottom:16px;align-content:flex-start}
+.ans.ok{border-color:var(--ok)}.ans.no{border-color:var(--bad)}
+.pool{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}
+.tile{padding:6px 14px;border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;font-size:18px;font-weight:600;background:var(--bg)}
+.tile.used{visibility:hidden}
+.bigspk{width:84px!important;height:84px;border-radius:50%!important;background:var(--red)!important;color:#fff;margin:6px 0}
+.bigspk svg{width:38px;height:38px}
 .reveal{font-size:14px;font-weight:600;text-decoration:underline;color:var(--mut)}
 .opts{display:grid;gap:10px}
 .opt{text-align:start;padding:12px 16px;border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;font-size:18px;font-weight:600;transition:transform .08s}
@@ -337,7 +404,245 @@ const MISSIONS=[
 'Catch one word ending in -li from a customer.'
 ];
 
-const GOAL=60,INT=[0,0,1,3,7,14],LS='schluessel-v1';
+const UNITS=[
+// ---------- Gespräch ----------
+{id:'t1',p:'talk',n:'Hallo & Tschüss',d:'Greet, ask how it goes, say goodbye',it:[
+ {de:"Hallo! Wie geht's?",en:'Hi! How are you?'},
+ {de:"Mir geht's gut, danke.",en:"I'm fine, thanks."},
+ {de:'Und dir?',en:'And you?'},
+ {de:'Nicht so gut.',en:'Not so good.'},
+ {de:'Freut mich!',en:'Nice to meet you!'},
+ {de:'Bis später!',en:'See you later!'},
+ {de:"Wie gaht's?",en:'How are you? (Zürich)',ch:1},
+ {r:"Wie geht's dir, András?",en:'How are you, András?',a:'Gut, danke! Und dir?',o:['Ich heiße Anna.','Um sieben Uhr.','In Zürich.']}]},
+{id:'t2',p:'talk',n:'Über mich',d:'Say who you are, where you live, what you do',it:[
+ {de:'Ich heiße András.',en:'My name is András.'},
+ {de:'Ich komme aus Ungarn.',en:"I'm from Hungary."},
+ {de:'Ich wohne in Zürich.',en:'I live in Zurich.'},
+ {de:'Ich arbeite in einem Café.',en:'I work in a café.'},
+ {de:'Meine Freundin heißt Céline.',en:'My girlfriend is called Céline.'},
+ {de:'Ich spreche ein bisschen Deutsch.',en:'I speak a little German.'},
+ {de:'Ich bin Kunsthistoriker.',en:"I'm an art historian."},
+ {r:'Woher kommst du?',en:'Where are you from?',a:'Aus Ungarn.',o:['Mir geht es gut.','Morgen.','Ja, gerne.']}]},
+{id:'t3',p:'talk',n:'Fragen',d:'The questions you need every day',it:[
+ {de:'Was machst du heute?',en:'What are you doing today?'},
+ {de:'Wo bist du?',en:'Where are you?'},
+ {de:'Wie war dein Tag?',en:'How was your day?'},
+ {de:'Was möchtest du essen?',en:'What would you like to eat?'},
+ {de:'Hast du Zeit?',en:'Do you have time?'},
+ {de:'Warum?',en:'Why?'},
+ {de:'Wann kommst du nach Hause?',en:'When are you coming home?'},
+ {r:'Wie war dein Tag, András?',en:'How was your day, András?',a:'Lang, aber schön. Und deiner?',o:['Um acht Uhr.','Ich komme aus Ungarn.','Prost!']}]},
+{id:'t4',p:'talk',n:'Verstehen',d:'Stay in the conversation when you miss something',it:[
+ {de:'Wie bitte?',en:'Sorry? (Pardon?)'},
+ {de:'Langsamer, bitte.',en:'Slower, please.'},
+ {de:'Ich verstehe nicht.',en:"I don't understand."},
+ {de:'Was bedeutet das?',en:'What does that mean?'},
+ {de:'Wie sagt man das auf Deutsch?',en:'How do you say that in German?'},
+ {de:'Kannst du das wiederholen?',en:'Can you repeat that?'},
+ {de:'Genau!',en:'Exactly!'},
+ {r:'Verstehst du mich?',en:'Do you understand me?',a:'Ja, aber langsamer, bitte.',o:['Ich habe Hunger.','Bis später!','Ich wohne in Zürich.']}]},
+{id:'t5',p:'talk',n:'Zeit & Pläne',d:'Today, tomorrow and the weekend',it:[
+ {de:'Heute Abend gehen wir essen.',en:"Tonight we're going out to eat."},
+ {de:'Morgen arbeite ich.',en:"Tomorrow I'm working."},
+ {de:'Am Wochenende habe ich frei.',en:"I'm off at the weekend."},
+ {de:'Um wie viel Uhr?',en:'At what time?'},
+ {de:'Um sieben Uhr.',en:"At seven o'clock."},
+ {de:'Im Sommer gehen Céline und ich segeln.',en:'In summer Céline and I are going sailing.'},
+ {de:'Gömmer?',en:'Shall we go? (Zürich)',ch:1},
+ {r:'Hast du am Samstag Zeit?',en:'Are you free on Saturday?',a:'Ja, am Nachmittag.',o:['Nein, ich heiße Tom.','Das schmeckt lecker.','Aus Ungarn.']}]},
+{id:'t6',p:'talk',n:'Essen zu Hause',d:'Cook, eat and share a meal',it:[
+ {de:'Ich habe Hunger.',en:"I'm hungry."},
+ {de:'Céline, was kochen wir heute?',en:'Céline, what are we cooking today?'},
+ {de:'Ich koche heute.',en:"I'm cooking today."},
+ {de:'Das schmeckt lecker!',en:'That tastes delicious!'},
+ {de:'Möchtest du noch etwas?',en:'Would you like some more?'},
+ {de:'Kannst du einkaufen gehen?',en:'Can you go grocery shopping?'},
+ {de:'En Guete!',en:'Enjoy your meal! (Zürich)',ch:1},
+ {r:'Möchtest du noch etwas?',en:'Would you like some more?',a:'Nein danke, ich bin satt.',o:['Ja, ich bin müde.','Wo ist das?','Freut mich!']}]},
+// ---------- Zu zweit ----------
+{id:'l1',p:'love',n:'Süße Wörter',d:'Pet names and little compliments',it:[
+ {de:'Schatz',en:'Darling (literally: treasure)'},
+ {de:'Liebling',en:'Darling / my love'},
+ {de:'Schätzli',en:'Sweetheart (Zürich)',ch:1},
+ {de:'Du bist süß.',en:"You're sweet."},
+ {de:'Du bist wunderschön, Céline.',en:"You're beautiful, Céline."},
+ {de:'Ich vermisse dich.',en:'I miss you.'},
+ {de:'Ich denke an dich.',en:"I'm thinking of you."},
+ {r:'Ich vermisse dich, András.',en:'Céline: I miss you, András.',a:'Ich dich auch, Céline.',o:['Ich habe Hunger.','Um sieben Uhr.','Wie bitte, Chef?']}]},
+{id:'l2',p:'love',n:'Ich liebe dich',d:'Say the big things',it:[
+ {de:'Céline, ich liebe dich.',en:'Céline, I love you.'},
+ {de:'Ich hab dich lieb.',en:'I love you (softer, warm).'},
+ {de:'Ich ha di gärn.',en:'I love you (Zürich)',ch:1},
+ {de:'Du machst mich glücklich.',en:'You make me happy.'},
+ {de:'Mit dir ist alles schöner.',en:'Everything is nicer with you.'},
+ {de:'Ich bin stolz auf dich.',en:"I'm proud of you."},
+ {de:'Du bist mein Ein und Alles.',en:'You are my everything.'},
+ {r:'Ich liebe dich, András.',en:'Céline: I love you, András.',a:'Ich liebe dich auch, Céline.',o:['Danke, gleichfalls.','Ich verstehe nicht.','Bis morgen.']}]},
+{id:'l3',p:'love',n:'Alltag zu zweit',d:'From morning coffee to good night',it:[
+ {de:'Guten Morgen, Céline!',en:'Good morning, Céline!'},
+ {de:'Hast du gut geschlafen?',en:'Did you sleep well?'},
+ {de:'Ich mache uns einen Kaffee.',en:"I'll make us a coffee."},
+ {de:'Wann bist du zu Hause?',en:'When will you be home?'},
+ {de:'Ich bin gleich da.',en:"I'll be there in a minute."},
+ {de:'Soll ich etwas mitbringen?',en:'Should I bring something?'},
+ {de:'Schlaf gut! Träum was Schönes.',en:'Sleep well! Sweet dreams.'},
+ {r:'Hast du gut geschlafen, András?',en:'Céline: Did you sleep well, András?',a:'Ja, wie ein Baby. Und du?',o:['Ja, einen Kaffee.','Nein, ich wohne hier.','Um wie viel Uhr?']}]},
+{id:'l4',p:'love',n:'Date',d:'Ask Céline out and make it a lovely evening',it:[
+ {de:'Céline, hast du heute Abend Zeit?',en:'Céline, are you free tonight?'},
+ {de:'Wollen wir ins Museum gehen?',en:'Shall we go to the museum?'},
+ {de:'Ich lade dich ein.',en:"It's my treat."},
+ {de:'Ich habe einen Tisch reserviert.',en:"I've booked a table."},
+ {de:'Du siehst toll aus.',en:'You look great.'},
+ {de:'Ich freue mich auf dich.',en:"I'm looking forward to seeing you."},
+ {de:'Das war ein schöner Abend.',en:'That was a lovely evening.'},
+ {r:'Wollen wir am See spazieren gehen?',en:'Céline: Shall we walk by the lake?',a:'Ja, gerne!',o:['Nein, ich bin Kaffee.','Freut mich!','Ich komme aus Ungarn.']}]},
+{id:'l5',p:'love',n:'Gefühle',d:'Feelings, bad days and making up',it:[
+ {de:'Es tut mir leid.',en:"I'm sorry."},
+ {de:'Das war nicht so gemeint.',en:"I didn't mean it like that."},
+ {de:'Was ist los?',en:"What's wrong?"},
+ {de:'Bist du sauer?',en:'Are you upset?'},
+ {de:'Ich bin müde.',en:"I'm tired."},
+ {de:'Komm, ich umarme dich.',en:"Come here, I'll hug you."},
+ {de:'Alles wird gut.',en:'Everything will be fine.'},
+ {r:'Es tut mir leid, András.',en:"Céline: I'm sorry, András.",a:'Schon gut, Céline. Ich liebe dich.',o:['Gern geschehen!','Prost!','Um sieben Uhr.']}]},
+{id:'l6',p:'love',n:'Besondere Tage',d:'Birthdays, surprises and celebrations',it:[
+ {de:'Alles Gute zum Geburtstag, Céline!',en:'Happy birthday, Céline!'},
+ {de:'Ich habe eine Überraschung für dich.',en:'I have a surprise for you.'},
+ {de:'Mach die Augen zu.',en:'Close your eyes.'},
+ {de:'Das ist für dich.',en:'This is for you.'},
+ {de:'Frohe Weihnachten!',en:'Merry Christmas!'},
+ {de:'Danke für alles.',en:'Thank you for everything.'},
+ {de:'Für immer.',en:'Forever.'},
+ {r:'Das ist für dich, Céline.',en:'You: This is for you, Céline. What does she say?',a:'Oh, wie schön! Danke, András!',o:['Wie bitte? Langsamer!','Ich habe keine Zeit.','Guten Morgen, Chef!']}]},
+// ---------- Grammatik ----------
+{id:'g1',p:'gram',n:'sein — to be',d:'The most important verb. Learn it like a song.',
+ r:'<table class="rt"><tr><td>ich</td><td><b>bin</b></td><td>wir</td><td><b>sind</b></td></tr><tr><td>du</td><td><b>bist</b></td><td>ihr</td><td><b>seid</b></td></tr><tr><td>er · sie · es</td><td><b>ist</b></td><td>sie · Sie</td><td><b>sind</b></td></tr></table><p>Trick: <b>bin – bist – ist</b> sounds like a little song. Say it out loud three times.</p>',
+ it:[
+ {g:'Ich ___ müde.',a:'bin',o:['bist','ist','sind'],en:"I'm tired.",h:'ich → bin'},
+ {g:'Céline, du ___ süß.',a:'bist',o:['bin','ist','seid'],en:"Céline, you're sweet.",h:'du → bist'},
+ {g:'Das ___ lecker.',a:'ist',o:['bin','bist','sind'],en:'That is delicious.',h:'das (it) → ist'},
+ {g:'Wir ___ zu Hause.',a:'sind',o:['ist','seid','bin'],en:"We're at home.",h:'wir → sind'},
+ {g:'Ihr ___ lustig.',a:'seid',o:['sind','ist','bist'],en:'You (all) are funny.',h:'ihr → seid'},
+ {g:'Mein Chef ___ nett.',a:'ist',o:['bin','sind','bist'],en:'My boss is nice.',h:'er (he) → ist'},
+ {b:'Ich bin so glücklich.',en:"I'm so happy."},
+ {b:'Bist du müde?',en:'Are you tired?'}]},
+{id:'g2',p:'gram',n:'haben — to have',d:'The second most useful verb',
+ r:'<table class="rt"><tr><td>ich</td><td><b>habe</b></td><td>wir</td><td><b>haben</b></td></tr><tr><td>du</td><td><b>hast</b></td><td>ihr</td><td><b>habt</b></td></tr><tr><td>er · sie · es</td><td><b>hat</b></td><td>sie · Sie</td><td><b>haben</b></td></tr></table><p>German “has” feelings: <b>Hunger haben</b> (be hungry), <b>Durst haben</b> (be thirsty), <b>Zeit haben</b> (be free).</p>',
+ it:[
+ {g:'Ich ___ Hunger.',a:'habe',o:['hast','hat','haben'],en:"I'm hungry.",h:'ich → habe'},
+ {g:'Céline, du ___ schöne Augen.',a:'hast',o:['habe','hat','habt'],en:'Céline, you have beautiful eyes.',h:'du → hast'},
+ {g:'Wir ___ heute frei.',a:'haben',o:['hat','habt','hast'],en:"We're off today.",h:'wir → haben'},
+ {g:'___ du Zeit?',a:'Hast',o:['Habe','Hat','Haben'],en:'Do you have time?',h:'du → hast. Verb first = question.'},
+ {g:'Er ___ Durst.',a:'hat',o:['habe','hast','haben'],en:"He's thirsty.",h:'er → hat'},
+ {g:'Ihr ___ Glück!',a:'habt',o:['haben','hat','hast'],en:"You're lucky!",h:'ihr → habt'},
+ {b:'Ich habe eine Idee.',en:'I have an idea.'},
+ {b:'Hast du Hunger?',en:'Are you hungry?'}]},
+{id:'g3',p:'gram',n:'Verbs: -e, -st, -t',d:'One pattern for almost every verb',
+ r:'<p>Take <b>-en</b> off the verb, then add the ending:</p><table class="rt"><tr><td>ich</td><td>koch<b>e</b></td><td>wir</td><td>koch<b>en</b></td></tr><tr><td>du</td><td>koch<b>st</b></td><td>ihr</td><td>koch<b>t</b></td></tr><tr><td>er · sie · es</td><td>koch<b>t</b></td><td>sie · Sie</td><td>koch<b>en</b></td></tr></table><p>Rhythm to remember: <b>e – st – t – en – t – en</b>. If the stem ends in t or d, add an e: du arbeit<b>e</b>st.</p>',
+ it:[
+ {g:'Ich ___ heute.',v:'kochen',a:'koche',o:['kochst','kocht','kochen'],en:"I'm cooking today.",h:'ich → -e'},
+ {g:'Du ___ so gut!',v:'kochen',a:'kochst',o:['koche','kocht','kochen'],en:'You cook so well!',h:'du → -st'},
+ {g:'Céline ___ in Zürich.',v:'wohnen',a:'wohnt',o:['wohne','wohnst','wohnen'],en:'Céline lives in Zurich.',h:'Céline = sie (she) → -t'},
+ {g:'Wir ___ Deutsch.',v:'lernen',a:'lernen',o:['lerne','lernst','lernt'],en:"We're learning German.",h:'wir → -en'},
+ {g:'Was ___ du?',v:'machen',a:'machst',o:['mache','macht','machen'],en:'What are you doing?',h:'du → -st'},
+ {g:'Du ___ zu viel.',v:'arbeiten',a:'arbeitest',o:['arbeitst','arbeite','arbeiten'],en:'You work too much.',h:'Stem ends in t → du arbeit-e-st'},
+ {b:'Ich lerne jeden Tag Deutsch.',en:'I learn German every day.',alt:['Jeden Tag lerne ich Deutsch.']},
+ {b:'Wir kochen zusammen.',en:'We cook together.',alt:['Zusammen kochen wir.']}]},
+{id:'g4',p:'gram',n:'The verb is guest no. 2',d:'German word order in one rule',
+ r:'<p>In a normal sentence the verb always sits in <b>position 2</b>. Put something else first (a time, a place) and the subject jumps behind the verb.</p><table class="rt"><tr><td>1</td><td><b>2 = verb</b></td><td>rest</td></tr><tr><td>Ich</td><td><b>koche</b></td><td>heute.</td></tr><tr><td>Heute</td><td><b>koche</b></td><td>ich.</td></tr><tr><td>Am Abend</td><td><b>gehen</b></td><td>wir spazieren.</td></tr></table>',
+ it:[
+ {b:'Heute koche ich.',en:"Today I'm cooking.",alt:['Ich koche heute.']},
+ {b:'Morgen arbeite ich nicht.',en:"Tomorrow I'm not working.",alt:['Ich arbeite morgen nicht.']},
+ {b:'Am Abend gehen wir spazieren.',en:'In the evening we go for a walk.',alt:['Wir gehen am Abend spazieren.']},
+ {b:'Jetzt habe ich Hunger.',en:"Now I'm hungry.",alt:['Ich habe jetzt Hunger.']},
+ {pk:1,en:"Today I'm tired.",a:'Heute bin ich müde.',o:['Heute ich bin müde.','Ich heute bin müde.','Bin heute ich müde.']},
+ {pk:1,en:"Tomorrow we're going out to eat.",a:'Morgen gehen wir essen.',o:['Morgen wir gehen essen.','Wir morgen gehen essen.','Morgen gehen essen wir.']},
+ {pk:1,en:"At the weekend I'm off.",a:'Am Wochenende habe ich frei.',o:['Am Wochenende ich habe frei.','Ich am Wochenende habe frei.','Am Wochenende frei habe ich.']},
+ {pk:1,en:'Afterwards we drink a coffee.',a:'Danach trinken wir einen Kaffee.',o:['Danach wir trinken einen Kaffee.','Danach trinken einen Kaffee wir.','Wir danach trinken einen Kaffee.']}]},
+{id:'g5',p:'gram',n:'der, die, das',d:'Every noun has a gender — here are the tricks',
+ r:'<table class="rt"><tr><td><b>der</b></td><td>masculine</td><td>der Kaffee</td></tr><tr><td><b>die</b></td><td>feminine</td><td>die Tasse</td></tr><tr><td><b>das</b></td><td>neuter</td><td>das Wasser</td></tr></table><p>Tricks: <b>-chen</b> and <b>-li</b> are always <b>das</b>. <b>-ung, -heit, -keit</b> are always <b>die</b>. Plural is always <b>die</b>. Learn each noun with its article, like a first name with a surname.</p>',
+ it:[
+ {g:'___ Kaffee',a:'der',o:['die','das'],en:'the coffee',h:'der Kaffee'},
+ {g:'___ Tasse',a:'die',o:['der','das'],en:'the cup',h:'die Tasse'},
+ {g:'___ Brötchen',a:'das',o:['der','die'],en:'the bread roll',h:'-chen → always das'},
+ {g:'___ Zeitung',a:'die',o:['der','das'],en:'the newspaper',h:'-ung → always die'},
+ {g:'___ Mädchen',a:'das',o:['die','der'],en:'the girl',h:'-chen → das, even for a girl!'},
+ {g:'___ Liebe',a:'die',o:['der','das'],en:'love',h:'die Liebe'},
+ {g:'___ Kuchen',a:'der',o:['die','das'],en:'the cake',h:'der Kuchen'},
+ {g:'___ Wasser',a:'das',o:['der','die'],en:'the water',h:'das Wasser'}]},
+{id:'g6',p:'gram',n:'einen, eine, ein',d:'Asking for things (accusative)',
+ r:'<p>After verbs like <b>möchten, haben, kaufen, brauchen</b>, only the masculine changes:</p><table class="rt"><tr><td>der</td><td>→</td><td><b>einen</b> Kaffee</td></tr><tr><td>die</td><td>→</td><td><b>eine</b> Tasse</td></tr><tr><td>das</td><td>→</td><td><b>ein</b> Wasser</td></tr></table><p>Shortcut: if it is <b>der</b>, add <b>-en</b>.</p>',
+ it:[
+ {g:'Ich möchte ___ Kaffee.',a:'einen',o:['ein','eine','einem'],en:"I'd like a coffee.",h:'der Kaffee → einen'},
+ {g:'Ich habe ___ Idee.',a:'eine',o:['einen','ein','einer'],en:'I have an idea.',h:'die Idee → eine'},
+ {g:'Ich kaufe ___ Brot.',a:'ein',o:['einen','eine','einem'],en:"I'm buying a loaf of bread.",h:'das Brot → ein'},
+ {g:'Ich mache dir ___ Tee.',a:'einen',o:['ein','eine','einer'],en:"I'll make you a tea.",h:'der Tee → einen'},
+ {g:'Wir sehen ___ Film.',a:'einen',o:['ein','eine','einem'],en:"We're watching a film.",h:'der Film → einen'},
+ {g:'Ich brauche ___ Pause.',a:'eine',o:['einen','ein','einem'],en:'I need a break.',h:'die Pause → eine'},
+ {b:'Ich möchte einen Kaffee, bitte.',en:"I'd like a coffee, please."},
+ {b:'Hast du einen Schirm?',en:'Do you have an umbrella?'}]},
+{id:'g7',p:'gram',n:'Modal verbs',d:'möchten, können, wollen: the 2nd verb goes last',
+ r:'<p>The modal verb takes <b>position 2</b>. The action verb jumps to the <b>very end</b>.</p><table class="rt"><tr><td>Ich</td><td><b>möchte</b></td><td>mit dir</td><td><b>tanzen</b>.</td></tr><tr><td>Wir</td><td><b>wollen</b></td><td>ins Kino</td><td><b>gehen</b>.</td></tr></table><p>ich möchte · du möchtest — ich kann · du kannst — ich will · du willst</p>',
+ it:[
+ {b:'Ich möchte mit dir tanzen.',en:"I'd like to dance with you."},
+ {b:'Kannst du mir helfen?',en:'Can you help me?'},
+ {b:'Wir wollen ins Kino gehen.',en:'We want to go to the cinema.'},
+ {g:'Ich ___ dich sehen, Céline.',v:'wollen',a:'will',o:['willst','wollen','wollt'],en:'I want to see you, Céline.',h:'ich → will'},
+ {g:'Du ___ gut kochen.',v:'können',a:'kannst',o:['kann','können','könnt'],en:'You can cook well.',h:'du → kannst'},
+ {g:'Was ___ du trinken?',v:'möchten',a:'möchtest',o:['möchte','möchten','möchtet'],en:'What would you like to drink?',h:'du → möchtest'},
+ {pk:1,en:'I can speak German.',a:'Ich kann Deutsch sprechen.',o:['Ich kann sprechen Deutsch.','Ich Deutsch kann sprechen.','Kann ich sprechen Deutsch.']},
+ {pk:1,en:"I'd like to cook for Céline.",a:'Ich möchte für Céline kochen.',o:['Ich möchte kochen für Céline.','Ich für Céline möchte kochen.','Möchte ich kochen für Céline.']}]},
+{id:'g8',p:'gram',n:'nicht & kein',d:'Saying no the German way',
+ r:'<p><b>kein</b> means “no / not a” in front of a noun: <i>Ich habe keine Zeit.</i> It follows the ein pattern: kein · keine · keinen.</p><p><b>nicht</b> means “not” for everything else: <i>Ich bin nicht müde. Heute arbeite ich nicht.</i></p>',
+ it:[
+ {g:'Ich habe ___ Zeit.',a:'keine',o:['nicht','kein','keinen'],en:"I don't have time.",h:'die Zeit → keine'},
+ {g:'Ich bin ___ müde.',a:'nicht',o:['kein','keine','keinen'],en:"I'm not tired.",h:'adjective → nicht'},
+ {g:'Das ist ___ Problem.',a:'kein',o:['nicht','keine','keinen'],en:"That's no problem.",h:'das Problem → kein'},
+ {g:'Ich trinke ___ Kaffee.',a:'keinen',o:['kein','keine','nicht'],en:"I don't drink coffee.",h:'der Kaffee → keinen'},
+ {g:'Heute arbeite ich ___.',a:'nicht',o:['kein','keine','keinen'],en:"I'm not working today.",h:'verb → nicht'},
+ {g:'Ich habe ___ Hunger.',a:'keinen',o:['nicht','kein','keine'],en:"I'm not hungry.",h:'der Hunger → keinen'},
+ {b:'Ich habe keine Lust.',en:"I don't feel like it."},
+ {b:'Das ist nicht schlimm.',en:"That's no big deal."}]},
+{id:'g9',p:'gram',n:'Perfekt: the past',d:'Tell what you did yesterday',
+ r:'<p><b>haben</b> in position 2 + <b>ge…t</b> at the end: <i>Ich habe gekocht.</i></p><p>Movement from A to B takes <b>sein</b>: <i>Ich bin nach Hause gegangen.</i></p><p>Many everyday verbs end in <b>-en</b>: geschlafen, gegessen, gesehen. Verbs starting with ver- take no ge-: vermisst.</p>',
+ it:[
+ {g:'Ich ___ gekocht.',a:'habe',o:['bin','hast','ist'],en:'I cooked.',h:'kochen → haben'},
+ {g:'Wir ___ ins Kino gegangen.',a:'sind',o:['haben','seid','hat'],en:'We went to the cinema.',h:'gehen (movement) → sein'},
+ {g:'Hast du gut ___?',a:'geschlafen',o:['schlafen','geschlaft','schläfst'],en:'Did you sleep well?',h:'schlafen → geschlafen'},
+ {g:'Ich habe dich ___.',a:'vermisst',o:['vermissen','gevermisst','vermisse'],en:'I missed you.',h:'ver- verbs take no ge-'},
+ {g:'Was hast du heute ___?',a:'gemacht',o:['machen','gemachen','macht'],en:'What did you do today?',h:'machen → gemacht'},
+ {b:'Ich habe dich vermisst.',en:'I missed you.'},
+ {b:'Céline und ich haben viel gelacht.',en:'Céline and I laughed a lot.'},
+ {pk:1,en:'I went home.',a:'Ich bin nach Hause gegangen.',o:['Ich habe nach Hause gegangen.','Ich bin gegangen nach Hause.','Ich bin nach Hause gegeht.']}]},
+{id:'g10',p:'gram',n:'du or Sie?',d:'Céline gets du, customers get Sie',
+ r:'<p><b>du</b>: Céline, friends, family, children.</p><p><b>Sie</b> (always with a capital S): customers, strangers, your boss at first.</p><p>The verb changes too: <i>Kommst du? — Kommen Sie?</i></p>',
+ it:[
+ {g:'Möchten ___ einen Kaffee?',a:'Sie',o:['du','dich','dir'],en:'Would you like a coffee? (to a customer)',h:'customer → Sie'},
+ {g:'Hast ___ Hunger, Céline?',a:'du',o:['Sie','dich','dir'],en:'Are you hungry, Céline?',h:'Céline → du'},
+ {g:'Können ___ das wiederholen?',a:'Sie',o:['du','dich','dir'],en:'Could you repeat that? (formal)',h:'können → Sie'},
+ {g:'Kommst ___ mit?',a:'du',o:['Sie','dich','dir'],en:'Are you coming along?',h:'kommst → du'},
+ {pk:1,en:'To a customer: Would you like milk?',a:'Möchten Sie Milch?',o:['Möchtest du Milch?','Möchten du Milch?','Möchtest Sie Milch?']},
+ {pk:1,en:'To Céline: Would you like milk?',a:'Möchtest du Milch?',o:['Möchten Sie Milch?','Möchten du Milch?','Möchtest Sie Milch?']},
+ {b:'Wie geht es Ihnen?',en:'How are you? (formal)'},
+ {b:'Wie geht es dir, Céline?',en:'How are you, Céline?'}]}
+];
+
+const MISS=MISSIONS.concat([
+'Tell Céline «Ich vermisse dich» or «Ich denke an dich» today.',
+'Ask Céline «Wie war dein Tag?» in German tonight.',
+'Say «Guten Morgen, Céline!» before anything else tomorrow.',
+'Ask someone «Wie war dein Tag?» and listen to the whole answer.',
+'Say three sentences about your day in German, out loud.',
+'Before dinner with Céline, say «En Guete!»',
+'Send one text message in German today, even a short one.'
+]);
+const PATHS=[
+ {id:'keys',n:'Schlüssel',s:'Decode words with keys',c:'#d52b1e',i:'key'},
+ {id:'talk',n:'Gespräch',s:'Everyday conversation',c:'#1f6fd1',i:'chat'},
+ {id:'love',n:'Zu zweit',s:'Couple life and sweet words',c:'#d93a72',i:'heart'},
+ {id:'gram',n:'Grammatik',s:'Rules as mini-games',c:'#2e2e2e',i:'blocks'}];
+const GOAL=60,INT=[0,0,1,3,7,14],BOX=[0,1,2,4,7,15,30],LS='schluessel-v1';
 const LV=[0,100,250,450,700,1000,1400,1900,2500,3200,4000,5000,6200,7600,9200,11000];
 const TITLES=['Neuling','Lehrling','Kafi-Kenner','Gipfeli-Fan','Milchschaum-Profi','Barista','Stammgast-Liebling','Chef de Service','Sprachdetektiv','Schlüsselmeister','Züri-Original','Legende'];
 const CHEER=['Super gmacht!','Bravo!','Genau!','Läck, guet!','Perfekt!','Hopp, wiiter!','Richtig!','Mega!'];
@@ -352,10 +657,17 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 const pick=a=>a[Math.random()*a.length|0];
 const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return fmt(d)};
+const ddiff=d=>Math.round((new Date(d+'T12:00')-new Date(day()+'T12:00'))/864e5);
 const slug=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const wid=(k,w)=>k.ch?strip(w[2]):strip(w[1]);
 const WMAP={};KEYS.forEach(k=>k.w.forEach(w=>{const id=wid(k,w);if(!WMAP[id])WMAP[id]=[k,w]}));
-const TOTAL=Object.keys(WMAP).length;
+const ITEMS={};UNITS.forEach(u=>u.it.forEach((it,i)=>ITEMS[u.id+'.'+i]={it,u}));
+const ALL=[...Object.keys(WMAP).map(w=>'k:'+w),...Object.keys(ITEMS)];
+const TOTAL=ALL.length;
+const fill=it=>it.g.replace('___',it.a);
+const aud=it=>it.g?fill(it):it.pk?it.a:(it.b||it.r||it.de);
+const ofPath=id=>id.startsWith('k:')?'keys':ITEMS[id].u.p;
+const P=id=>PATHS.find(p=>p.id===id);
 const IC={
  spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
  mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
@@ -365,16 +677,24 @@ const IC={
  shield:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/></svg>',
  cup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/></svg>',
  bolt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
- book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></svg>'
+ book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></svg>',
+ chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+ heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>',
+ blocks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><rect x="8" y="3" width="8" height="8" rx="1.5"/></svg>',
+ rep:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'
 };
 function cup(cls=''){return `<svg class="cup ${cls}" viewBox="0 0 120 120" aria-hidden="true"><g class="steam" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".7"><path d="M48 26c-7-8 7-11 0-20"/><path d="M68 26c-7-8 7-11 0-20"/></g><g class="bd"><ellipse cx="58" cy="106" rx="42" ry="7" fill="var(--line)"/><path d="M98 54c16 0 16 26-3 26" fill="none" stroke="#161616" stroke-width="6"/><path d="M98 54c16 0 16 26-3 26" fill="none" stroke="var(--cup)" stroke-width="2.5"/><path d="M18 36h82l-8 56a12 12 0 0 1-12 10H38a12 12 0 0 1-12-10z" fill="var(--cup)" stroke="#161616" stroke-width="4" stroke-linejoin="round"/><path d="M21 52h76" stroke="var(--red)" stroke-width="7"/><circle cx="38" cy="76" r="6" fill="#ffb4a8"/><circle cx="82" cy="76" r="6" fill="#ffb4a8"/><g fill="#161616"><circle class="e-n" cx="46" cy="68" r="5"/><circle class="e-n" cx="74" cy="68" r="5"/></g><g fill="none" stroke="#161616" stroke-width="4" stroke-linecap="round"><path class="e-h" d="M40 70q6-8 12 0M68 70q6-8 12 0"/><path class="e-s" d="M40 66l10 4M80 66l-10 4"/><path class="m-n" d="M52 80q8 7 16 0"/><path class="m-h" d="M50 78q10 14 20 0z" fill="#161616"/><path class="m-s" d="M52 86q8-7 16 0"/></g></g></svg>`}
+const starsHtml=n=>`<span class="us">${[1,2,3].map(i=>`<svg class="${i<=n?'on':''}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`).join('')}</span>`;
 
 // ---------- state ----------
 let S=load(),R=null,Q=[];
 function load(){let d=null;try{d=JSON.parse(localStorage.getItem(LS))}catch(e){}return fix(d)}
 function fix(d){
- const s=Object.assign({xp:0,days:{},log:{},streak:0,bestStreak:0,shield:0,lastGoal:'',open:1,keys:{},solved:{},w:{},mission:{},chest:{},ach:{},sound:true,fx:true,voice:'rec',best:0,rounds:0,perfect:0,rush:0,rushP:0,intro:false},d||{});
+ const s=Object.assign({xp:0,days:{},log:{},streak:0,bestStreak:0,shield:0,lastGoal:'',open:1,keys:{},solved:{},w:{},m:{},u:{},mission:{},chest:{},ach:{},sound:true,fx:true,voice:'rec',best:0,rounds:0,perfect:0,rush:0,rushP:0,reviews:0,intro:false,v3:false,keyIntro:false,lastPath:''},d||{});
  for(const id in s.solved)if(!s.w[id])s.w[id]={c:1,x:0,s:1};
+ for(const id in s.w){const k='k:'+id,w=s.w[id];if(!s.m[k])s.m[k]={b:w.s>=2?3:1,c:w.c||0,x:w.x||0,due:w.s>=2?day(2):day()}}
  return s}
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function ks(id){return S.keys[id]||(S.keys[id]={lvl:0,due:day()})}
@@ -388,11 +708,25 @@ function gain(n){S.xp+=n;const d=day();S.days[d]=(S.days[d]||0)+n;lg(d).xp+=n;
   S.bestStreak=Math.max(S.bestStreak,S.streak)}
  save()}
 const streak=()=>(S.lastGoal===day()||S.lastGoal===day(-1)||(S.lastGoal===day(-2)&&S.shield>0))?S.streak:0;
-function level(xp=S.xp){let l=1;while(xp>=need(l))l++;const a=need(l-1),b=need(l);return{l,t:TITLES[Math.min(l-1,TITLES.length-1)],p:(xp-a)/(b-a),left:b-xp}}
 function need(l){return l<LV.length?LV[l]:LV[LV.length-1]+(l-LV.length+1)*2000}
-const wst=id=>{const w=S.w[id];return !w?'n':w.s>=2?'k':'l'};
-const known=()=>Object.keys(S.w).filter(id=>wst(id)==='k').length;
-const weakList=()=>Object.entries(S.w).filter(([id,w])=>w.x>0&&w.s<2&&WMAP[id]).sort((a,b)=>(b[1].x-b[1].c)-(a[1].x-a[1].c)||(b[1].t||0)-(a[1].t||0)).map(([id])=>id);
+function level(xp=S.xp){let l=1;while(xp>=need(l))l++;const a=need(l-1),b=need(l);return{l,t:TITLES[Math.min(l-1,TITLES.length-1)],p:(xp-a)/(b-a),left:b-xp}}
+
+// ---------- memory (Leitner boxes) ----------
+const valid=id=>id.startsWith('k:')?!!WMAP[id.slice(2)]:!!ITEMS[id];
+function srs(id,ok){const t=day(),m=S.m[id]||(S.m[id]={b:0,c:0,x:0,due:t});m.t=Date.now();
+ if(ok){m.c++;if(m.b===0||m.due<=t){m.b=Math.min(6,m.b+1);m.due=day(BOX[m.b])}}
+ else{m.x++;m.b=1;m.due=t}}
+const stat=id=>{const m=S.m[id];return !m?'n':m.b<=2?'l':m.b<=4?'s':'m'};
+const dueIds=()=>Object.keys(S.m).filter(id=>valid(id)&&S.m[id].due<=day()).sort((a,b)=>S.m[a].due.localeCompare(S.m[b].due)||S.m[a].b-S.m[b].b);
+const learned=()=>Object.keys(S.m).filter(id=>valid(id)&&S.m[id].c>0).length;
+const solid=()=>Object.keys(S.m).filter(id=>valid(id)&&S.m[id].b>=3).length;
+function lab(id){
+ if(id.startsWith('k:')){const [k,w]=WMAP[id.slice(2)];return{de:id.slice(2),en:k.ch?w[0]+' · Züritüütsch':strip(w[0]),say:id.slice(2),ch:k.ch}}
+ const {it,u}=ITEMS[id];return{de:it.r?it.r+' → '+it.a:aud(it),en:it.en,say:aud(it),ch:it.ch||0}}
+const unitDone=u=>!!(S.u[u.id]&&S.u[u.id].d);
+const uOf=p=>UNITS.filter(u=>u.p===p);
+const unlocked=u=>{const l=uOf(u.p),i=l.indexOf(u);return i===0||unitDone(l[i-1])};
+const nextUnit=p=>uOf(p).find(u=>!unitDone(u))||null;
 
 // ---------- voice ----------
 let voices=[];
@@ -402,10 +736,10 @@ function bestVoice(ch){
  const de=voices.filter(v=>/^de/i.test(v.lang));if(!de.length)return null;
  const sc=v=>(/premium|enhanced|natural|neural|online/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(ch&&/de-CH/i.test(v.lang)?3:0)+(/de-DE/i.test(v.lang)?1:0)+(v.localService===false?1:0);
  return de.sort((a,b)=>sc(b)-sc(a))[0]}
-function tts(t,ch){try{const u=new SpeechSynthesisUtterance(t),v=bestVoice(ch);if(v)u.voice=v;u.lang=v?v.lang:'de-DE';u.rate=.92;u.pitch=1.02;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function tts(t,ch){try{const u=new SpeechSynthesisUtterance(t),v=bestVoice(ch);if(v)u.voice=v;u.lang=v?v.lang:'de-DE';u.rate=.92;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 let cur=null;
 function say(t,ch){
- if(!S.sound)return;
+ if(!S.sound||!t)return;
  if(S.voice==='phone')return tts(t,ch);
  try{if(cur)cur.pause();let done=false;const fb=()=>{if(!done){done=true;tts(t,ch)}};
   cur=new Audio('audio/'+slug(t)+'.mp3');cur.onerror=fb;const p=cur.play();if(p&&p.catch)p.catch(fb)}catch(e){tts(t,ch)}}
@@ -419,7 +753,7 @@ function sfx(kind){
   const now=AC.currentTime;
   seq.forEach(([f,t,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=kind==='bad'?'square':'triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,now+t);g.gain.exponentialRampToValueAtTime(kind==='bad'?.08:.22,now+t+.012);g.gain.exponentialRampToValueAtTime(.0001,now+t+d);o.connect(g).connect(AC.destination);o.start(now+t);o.stop(now+t+d+.05)});
  }catch(e){}
- try{if(navigator.vibrate)navigator.vibrate(kind==='bad'?[40,40,40]:kind==='tap'?8:20)}catch(e){}
+ try{if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;if(navigator.vibrate)navigator.vibrate(kind==='bad'?[40,40,40]:kind==='tap'?8:20)}catch(e){}
 }
 
 // ---------- confetti ----------
@@ -427,7 +761,7 @@ const cv=$('#fx'),cx=cv.getContext('2d');let parts=[],raf=0;
 function confetti(n=120){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;
- const C=['#d52b1e','#ffd23f','#ffffff','#161616','#ff8a00'];
+ const C=['#d52b1e','#ffd23f','#ffffff','#161616','#ff8a00','#d93a72'];
  for(let i=0;i<n;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*80,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,c:pick(C),a:Math.random()*6,va:(Math.random()-.5)*.4,life:0});
  if(!raf)raf=requestAnimationFrame(tick)}
 function tick(){
@@ -438,17 +772,25 @@ function tick(){
  raf=parts.length?requestAnimationFrame(tick):0;if(!raf)cx.clearRect(0,0,cv.width,cv.height)}
 
 // ---------- badges ----------
+const doneIn=p=>uOf(p).filter(unitDone).length;
 const BADGES=[
- {id:'first',n:'First key',d:'Finish a round',i:'key',t:()=>S.rounds>=1},
+ {id:'first',n:'First round',d:'Finish a round',i:'key',t:()=>S.rounds>=1},
  {id:'c5',n:'On fire',d:'5 right in a row',i:'fire',t:()=>S.best>=5},
  {id:'c12',n:'Unstoppable',d:'12 right in a row',i:'fire',t:()=>S.best>=12},
  {id:'perf',n:'Perfekt!',d:'A round with no mistakes',i:'star',t:()=>S.perfect>=1},
- {id:'w50',n:'50 words',d:'Decode 50 words',i:'book',t:()=>Object.keys(S.w).filter(i=>S.w[i].c>0).length>=50},
- {id:'w100',n:'100 words',d:'Decode 100 words',i:'book',t:()=>Object.keys(S.w).filter(i=>S.w[i].c>0).length>=100},
- {id:'m50',n:'Memory',d:'Master 50 words',i:'star',t:()=>known()>=50},
+ {id:'w50',n:'50 learned',d:'Learn 50 words or phrases',i:'book',t:()=>learned()>=50},
+ {id:'w150',n:'150 learned',d:'Learn 150 words or phrases',i:'book',t:()=>learned()>=150},
+ {id:'m30',n:'Long memory',d:'30 items in box 3 or higher',i:'star',t:()=>solid()>=30},
+ {id:'rev10',n:'Memory keeper',d:'Finish 10 memory reviews',i:'shield',t:()=>S.reviews>=10},
  {id:'s3',n:'3-day streak',d:'Hit your goal 3 days in a row',i:'fire',t:()=>S.bestStreak>=3},
  {id:'s7',n:'Week warrior',d:'7-day streak',i:'shield',t:()=>S.bestStreak>=7},
  {id:'s30',n:'Monthly',d:'30-day streak',i:'shield',t:()=>S.bestStreak>=30},
+ {id:'talk1',n:'Small talk',d:'Finish a Gespräch unit',i:'chat',t:()=>doneIn('talk')>=1},
+ {id:'talk6',n:'Chatterbox',d:'Finish all Gespräch units',i:'chat',t:()=>doneIn('talk')>=6},
+ {id:'love1',n:'Romantic',d:'Finish a Zu zweit unit',i:'heart',t:()=>doneIn('love')>=1},
+ {id:'love6',n:'Charmeur',d:'Finish all Zu zweit units',i:'heart',t:()=>doneIn('love')>=6},
+ {id:'gram3',n:'Grammar fan',d:'Finish 3 grammar units',i:'blocks',t:()=>doneIn('gram')>=3},
+ {id:'gram10',n:'Grammar boss',d:'Finish all grammar units',i:'blocks',t:()=>doneIn('gram')>=10},
  {id:'cafe',n:'First rush',d:'Finish a café rush',i:'cup',t:()=>S.rush>=1},
  {id:'cafeP',n:'Star waiter',d:'A perfect café rush',i:'cup',t:()=>S.rushP>=1},
  {id:'swiss',n:'Züri-Ohr',d:'Unlock all 6 Swiss keys',i:'key',t:()=>KEYS.slice(0,S.open).filter(k=>k.ch).length>=6},
@@ -458,61 +800,101 @@ const BADGES=[
 function checkBadges(){const n=[];for(const b of BADGES)if(!S.ach[b.id]&&b.t()){S.ach[b.id]=day();n.push(b)}save();return n}
 
 // ---------- views ----------
+const VIEWS=['home','path','mem','prog','play','done'];
 function show(id){
- ['home','prog','play','done'].forEach(x=>$('#'+x).hidden=x!==id);
+ VIEWS.forEach(x=>$('#'+x).hidden=x!==id);
  $('#top').hidden=id!=='home';
  $('#tabs').hidden=id==='play'||id==='done';
  document.body.classList.toggle('playing',id==='play'||id==='done');
- $('#t-home').classList.toggle('on',id==='home');$('#t-prog').classList.toggle('on',id==='prog');
+ $('#t-home').classList.toggle('on',id==='home'||id==='path');$('#t-mem').classList.toggle('on',id==='mem');$('#t-prog').classList.toggle('on',id==='prog');
+ const d=dueIds().length;$('#memc').hidden=!d;$('#memc').textContent=d>99?'99+':d;
  scrollTo(0,0)}
 function header(){
- const n=Object.keys(S.w).filter(i=>S.w[i].c>0).length,L=level();
+ const n=learned(),L=level(),d=dueIds().length;
  $('#cnt').textContent=n;
- $('#cntl').textContent=`German words decoded · ${TOTAL-n} still locked away`;
+ $('#cntl').textContent=`words & phrases learned · ${TOTAL-n} to discover`;
  const xp=S.days[day()]||0,p=Math.min(1,xp/GOAL),C=2*Math.PI*40;
  $('#ring').innerHTML=`<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="9"/><circle cx="46" cy="46" r="40" fill="none" stroke="#ffd23f" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}"/></svg><b><span>${Math.min(xp,999)}</span>/ ${GOAL} XP</b>`;
- $('#chips').innerHTML=`<span class="chip">${IC.fire}${streak()} day streak${S.shield?` · ${IC.shield}${S.shield}`:''}</span><span class="chip">${IC.bolt}Level ${L.l} · ${esc(L.t)}</span><span class="chip">${IC.key}${S.open}/${KEYS.length} keys</span>`;
+ $('#chips').innerHTML=`<span class="chip">${IC.fire}${streak()} day streak${S.shield?` · ${IC.shield}${S.shield}`:''}</span><span class="chip">${IC.bolt}Level ${L.l} · ${esc(L.t)}</span><span class="chip">${IC.rep}${d} to repeat</span>`;
  $('#snd').innerHTML=S.sound?IC.spk:IC.mute}
 function hello(){
- const xp=S.days[day()]||0,due=KEYS.slice(0,S.open).filter(k=>ks(k.id).due<=day()).length,st=streak();
- if(!S.rounds)return 'Grüezi! I am Kafi. Play your first round and let’s open some words.';
- if(xp>=GOAL)return `Tagesziel erreicht! ${st} day streak. Anything more today is bonus XP.`;
+ const xp=S.days[day()]||0,due=dueIds().length,st=streak();
+ if(!S.rounds)return 'Grüezi András! I am Kafi. Pick a path: café keys, conversation, Zu zweit or grammar.';
+ if(due>=5)return `${due} things want a quick repeat. Two minutes, and they stay in your memory.`;
+ if(xp>=GOAL)return `Tagesziel erreicht! ${st} day streak. Anything more today is bonus.`;
  if(xp>0)return `Hopp! ${GOAL-xp} XP to today’s goal${st?` — keep your ${st}-day streak alive`:''}.`;
- if(st)return `Grüezi! Your ${st}-day streak is waiting. One round keeps it going.`;
- return due?`Grüezi! ${due} key${due>1?'s':''} want a review today.`:'Grüezi! Ready for a few new words?'}
+ if(st)return `Grüezi András! Your ${st}-day streak is waiting. One round keeps it going.`;
+ return 'Grüezi András! A new unit or a quick repeat?'}
+function pathProg(p){if(p==='keys')return{done:S.open,all:KEYS.length,next:S.open<KEYS.length?'Next key: '+KEYS[S.open-1].r+' → ?':'All keys open'};
+ const l=uOf(p),nu=nextUnit(p);return{done:l.filter(unitDone).length,all:l.length,next:nu?'Next: '+nu.n:'Path complete!'}}
 function home(){
  show('home');header();
  $('#mas').innerHTML=cup('idle');$('#hello').textContent=hello();
+ const due=dueIds().length;let h='';
+ h+=due?`<button class="btn" id="review">Repeat ${Math.min(due,12)} from memory${due>12?` · ${due} due`:''}</button>`:'<button class="btn alt" disabled>Memory is fresh — nothing to repeat</button>';
+ const lp=S.lastPath||'love';
+ if(lp==='keys')h+=`<button class="btn ${due?'alt':''}" id="start">Continue · Schlüssel round</button>`;
+ else{const nu=nextUnit(lp)||PATHS.slice(1).map(p=>nextUnit(p.id)).find(Boolean);
+  if(nu)h+=`<button class="btn ${due?'alt':''}" data-go="${nu.id}">Continue · ${esc(P(nu.p).n)}: ${esc(nu.n)}</button>`}
+ $('#today').innerHTML=h;
+ $('#paths').innerHTML=PATHS.map(p=>{const g=pathProg(p.id);return `<button class="pc" data-p="${p.id}" style="background:${p.c}">${IC[p.i]}<span><h3>${esc(p.n)}</h3><small>${esc(p.s)}</small></span><span><span class="pn">${g.done}/${g.all} ${p.id==='keys'?'keys':'units'}</span><span class="pb"><i style="width:${g.done/g.all*100}%"></i></span><small>${esc(g.next)}</small></span></button>`}).join('');
  const bossOk=S.open>=3;$('#bossb').disabled=!bossOk;
  $('#bosst').textContent=bossOk?'Café rush — real orders':'Café rush · opens with key 3';
- const wk=weakList().length;$('#weakb').disabled=wk<3;
- $('#weakb').textContent=wk>=3?`Fix my ${wk} weak words`:'Fix weak words · none yet';
- const mi=MISSIONS[Math.floor(Date.now()/864e5)%MISSIONS.length],md=S.mission[day()];
- $('#mis').innerHTML=`<span class="lbl">Today at the café</span><p>${esc(mi)}</p><button id="misb" ${md?'disabled':''}>${md?'Done · +20 XP':'I did it · +20 XP'}</button>`;
- const t=day();
- let h=KEYS.slice(0,S.open).map(k=>{const st=ks(k.id),w=k.w[0];
-  return `<button class="key${k.ch?' ch':''}" data-k="${k.id}"><span class="r">${esc(k.r)}</span><span>${k.ch?'<span class="tag">Züritüütsch</span>':''}<span class="ex">${k.ch?`${esc(strip(w[1]))} → <b>${esc(strip(w[2]))}</b>`:`${esc(strip(w[0]))} → <b>${esc(strip(w[1]))}</b>`} · ${k.w.filter(x=>wst(wid(k,x))==='k').length}/${k.w.length} mastered</span></span><span><span class="lv">${[1,2,3,4,5].map(i=>`<i class="${i<=st.lvl?'on':''}"></i>`).join('')}</span>${st.due<=t?'<span class="due" style="display:block">Review</span>':''}</span></button>`}).join('');
- if(S.open<KEYS.length){const c=KEYS[S.open-1];h+=`<div class="key lock"><div class="r">? → ?</div><div class="ex">Next key unlocks when «${esc(c.r)}» reaches 2 dots</div><div></div></div>`;
-  if(KEYS.length-S.open>1)h+=`<p class="more">${KEYS.length-S.open-1} more keys after that</p>`}
- $('#keys').innerHTML=h}
+ const mi=MISS[Math.floor(Date.now()/864e5)%MISS.length],md=S.mission[day()];
+ $('#mis').innerHTML=`<span class="lbl">Today’s mission</span><p>${esc(mi)}</p><button id="misb" ${md?'disabled':''}>${md?'Done · +20 XP':'I did it · +20 XP'}</button>`}
+
+function pathView(pid){
+ show('path');const p=P(pid),g=pathProg(pid),t=day();
+ let h=`<div class="ph"><button class="ib" id="back" aria-label="Back">${IC.back}</button><b style="font-size:18px">Paths</b></div>
+ <div class="pv" style="background:${p.c}">${IC[p.i].replace('<svg','<svg style="width:34px;height:34px"')}<h2>${esc(p.n)}</h2><p>${esc(p.s)} · ${g.done}/${g.all} ${pid==='keys'?'keys':'units'}</p><span class="pb"><i style="width:${g.done/g.all*100}%"></i></span></div>`;
+ if(pid==='keys'){
+  h+=`<div class="go"><button class="btn" id="start">Play a key round</button></div><div class="keys">`+KEYS.slice(0,S.open).map(k=>{const st=ks(k.id),w=k.w[0],m=k.w.filter(x=>/[sm]/.test(stat('k:'+wid(k,x)))).length;
+   return `<button class="key${k.ch?' ch':''}" data-k="${k.id}"><span class="r">${esc(k.r)}</span><span>${k.ch?'<span class="tag">Züritüütsch</span>':''}<span class="ex">${k.ch?`${esc(strip(w[1]))} → <b>${esc(strip(w[2]))}</b>`:`${esc(strip(w[0]))} → <b>${esc(strip(w[1]))}</b>`} · ${m}/${k.w.length} solid</span></span><span><span class="lv">${[1,2,3,4,5].map(i=>`<i class="${i<=st.lvl?'on':''}"></i>`).join('')}</span>${st.due<=t?'<span class="due" style="display:block">Review</span>':''}</span></button>`}).join('');
+  if(S.open<KEYS.length){const c=KEYS[S.open-1];h+=`<div class="key lock"><div class="r">? → ?</div><div class="ex">Next key unlocks when «${esc(c.r)}» reaches 2 dots</div><div></div></div>`;if(KEYS.length-S.open>1)h+=`<p class="more">${KEYS.length-S.open-1} more keys after that</p>`}
+  h+='</div>';
+ }else{
+  h+='<div class="units">'+uOf(pid).map((u,i)=>{const st=S.u[u.id],inM=u.it.filter((_,j)=>stat(u.id+'.'+j)!=='n').length;
+   if(!unlocked(u))return `<div class="un lock"><span class="no" style="background:var(--line);color:var(--mut)">${i+1}</span><span><b>${esc(u.n)}</b><small>Finish the unit above to open it</small></span><span></span></div>`;
+   return `<button class="un${st&&st.d?'':' cur'}" data-u="${u.id}"><span class="no" style="background:${p.c}">${st&&st.d?IC.check:i+1}</span><span><b>${esc(u.n)}</b><small>${esc(u.d)}</small><small>${inM}/${u.it.length} in memory</small></span>${starsHtml(st?st.st:0)}</button>`}).join('')+'</div>';
+ }
+ $('#path').innerHTML=h;
+ if(pid==='keys'&&!S.keyIntro){S.keyIntro=true;save();if(!S.open||!Object.keys(S.keys).some(k=>S.keys[k].lvl))setTimeout(()=>unlock(KEYS[0],true),250)}}
+
+// ---------- memory view ----------
+function memView(){
+ show('mem');const due=dueIds(),t=day();
+ const cnt={n:0,l:0,s:0,m:0};ALL.forEach(id=>cnt[stat(id)]++);
+ const up=[0,0,0];Object.keys(S.m).forEach(id=>{if(!valid(id))return;const d=ddiff(S.m[id].due);if(d===1)up[0]++;else if(d>1&&d<=7)up[1]++;else if(d>7)up[2]++});
+ const row=id=>{const L=lab(id),m=S.m[id],dd=ddiff(m.due);return `<button data-say="${esc(L.say)}" data-ch="${L.ch?1:''}"><span><b>${esc(L.de)}</b><span>${esc(L.en)}</span></span><span class="bx">${[1,2,3,4,5,6].map(i=>`<i class="${i<=m.b?'on':''}"></i>`).join('')}<small>${dd<=0?'today':dd===1?'tomorrow':'in '+dd+' days'}</small></span></button>`};
+ const grp=(name,col,ids,open)=>`<details class="grp"${open?' open':''}><summary><span><i style="background:${col}"></i>${name} · ${ids.length}</span><span>›</span></summary>${ids.length?`<div class="il">${ids.map(row).join('')}</div>`:'<p class="note" style="padding-bottom:14px">Nothing here yet.</p>'}</details>`;
+ const by=st=>Object.keys(S.m).filter(id=>valid(id)&&stat(id)===st).sort((a,b)=>S.m[a].due.localeCompare(S.m[b].due));
+ $('#mem').innerHTML=`<h2 class="sec" style="margin-top:0">Memory</h2>
+ <div class="mh"><div><b>${due.length}</b><span>${due.length?'to repeat today':'nothing to repeat today'}</span></div><div>${cup(due.length?'idle':'happy')}</div></div>
+ <button class="btn" id="review" ${due.length?'':'disabled'}>${due.length?`Repeat ${Math.min(due.length,12)} now`:'All fresh — come back tomorrow'}</button>
+ <div class="fc"><div><b>${up[0]}</b><span>tomorrow</span></div><div><b>${up[1]}</b><span>this week</span></div><div><b>${up[2]}</b><span>later</span></div><div><b>${cnt.n}</b><span>not seen yet</span></div></div>
+ <h2 class="sec">What you know</h2>
+ <div class="stack"><i style="width:${cnt.m/TOTAL*100}%;background:var(--ok)"></i><i style="width:${cnt.s/TOTAL*100}%;background:#1f6fd1"></i><i style="width:${cnt.l/TOTAL*100}%;background:var(--yel)"></i></div>
+ <div class="kl"><span><b style="background:var(--ok)"></b>${cnt.m} mastered</span><span><b style="background:#1f6fd1"></b>${cnt.s} solid</span><span><b style="background:var(--yel)"></b>${cnt.l} learning</span><span><b style="background:var(--line)"></b>${cnt.n} new</span></div>
+ <div class="ms" style="margin-top:16px">${PATHS.map(p=>{const ids=ALL.filter(id=>ofPath(id)===p.id),c={n:0,l:0,s:0,m:0};ids.forEach(id=>c[stat(id)]++);return `<div><span>${esc(p.n)}</span><span class="stack" style="height:12px"><i style="width:${c.m/ids.length*100}%;background:var(--ok)"></i><i style="width:${c.s/ids.length*100}%;background:#1f6fd1"></i><i style="width:${c.l/ids.length*100}%;background:var(--yel)"></i></span></div>`}).join('')}</div>
+ <h2 class="sec">Your lists</h2>
+ ${grp('Repeat today','var(--red)',due,true)}${grp('Learning','var(--yel)',by('l'))}${grp('Solid','#1f6fd1',by('s'))}${grp('Mastered','var(--ok)',by('m'))}
+ <p class="note" style="margin-top:14px">How it works: each right answer moves an item up one box and pushes its next repeat further away (1 → 2 → 4 → 7 → 15 → 30 days). A mistake sends it back to box 1, so it comes back today. Tap any line to hear it.</p>`}
 
 // ---------- progress ----------
 function prog(){
  show('prog');const L=level(),t=day();
- const dec=Object.keys(S.w).filter(i=>S.w[i].c>0).length,kn=known(),lrn=Object.keys(S.w).filter(i=>wst(i)==='l').length;
  let q=0,ok=0,sec=0,ord=0;for(const d in S.log){const l=S.log[d];q+=l.q;ok+=l.ok;sec+=l.sec;ord+=l.o}
  const days=[...Array(14)].map((_,i)=>day(i-13)),mx=Math.max(GOAL*1.5,...days.map(d=>S.days[d]||0));
  const met=days.filter(d=>(S.days[d]||0)>=GOAL).length;
- const today=new Date(),dow=(today.getDay()+6)%7,start=-(11*7+dow);
+ const dow=(new Date().getDay()+6)%7,start=-(11*7+dow);
  const heat=[...Array(12*7)].map((_,i)=>{const n=start+i;if(n>0)return '<i class="fut"></i>';const x=S.days[day(n)]||0;return `<i class="${x>=GOAL*1.5?'h3':x>=GOAL?'h2':x>0?'h1':''}" title="${day(n)}: ${x} XP"></i>`}).join('');
- const wk=weakList();
  $('#prog').innerHTML=`
- <h2 class="sec">Your progress</h2>
+ <h2 class="sec" style="margin-top:0">Your progress</h2>
  <div class="lvl"><div class="n">${L.l}</div><div><h3>${esc(L.t)}</h3><p>${S.xp} XP · ${L.left} XP to level ${L.l+1}${L.l<TITLES.length?` (${esc(TITLES[L.l])})`:''}</p><div class="xpb"><i style="width:${(L.p*100).toFixed(1)}%"></i></div></div></div>
  <h2 class="sec">Totals</h2>
  <div class="grid">
-  <div class="st"><b>${dec}<small style="font-size:16px;color:var(--mut)"> / ${TOTAL}</small></b><span>words decoded</span></div>
-  <div class="st"><b>${kn}</b><span>words mastered (right twice in a row)</span></div>
+  <div class="st"><b>${learned()}<small style="font-size:16px;color:var(--mut)"> / ${TOTAL}</small></b><span>words & phrases learned</span></div>
+  <div class="st"><b>${solid()}</b><span>in long-term memory (box 3+)</span></div>
   <div class="st"><b>${q?Math.round(ok/q*100):0}%</b><span>accuracy · ${q} answers</span></div>
   <div class="st"><b>${Math.round(sec/60)}</b><span>minutes practised</span></div>
   <div class="st"><b>${streak()}<small style="font-size:16px;color:var(--mut)"> best ${S.bestStreak}</small></b><span>day streak${S.shield?` · ${S.shield} shield${S.shield>1?'s':''}`:''}</span></div>
@@ -525,14 +907,8 @@ function prog(){
  <h2 class="sec">12-week calendar</h2>
  <div class="heat">${heat}</div>
  <div class="legend"><span>Less</span><span>Goal met = dark red</span><span>More</span></div>
- <h2 class="sec">Words</h2>
- <div class="stack"><i style="width:${kn/TOTAL*100}%;background:var(--ok)"></i><i style="width:${lrn/TOTAL*100}%;background:var(--yel)"></i></div>
- <div class="kl"><span><b style="background:var(--ok)"></b>${kn} mastered</span><span><b style="background:var(--yel)"></b>${lrn} learning</span><span><b style="background:var(--line)"></b>${TOTAL-kn-lrn} not seen yet</span></div>
- <h3 style="font-size:18px;margin-top:22px">Words to fix</h3>
- ${wk.length?`<div class="weak">${wk.slice(0,8).map(id=>{const [k,w]=WMAP[id],x=S.w[id];return `<div><b>${esc(id)}</b><span>${esc(k.ch?w[0]:strip(w[0]))} · missed ${x.x}×</span></div>`}).join('')}</div>`:'<p class="note">No weak words yet. Mistakes you make show up here.</p>'}
- <button class="btn alt" id="weakp" ${wk.length<3?'disabled':''}>${wk.length>=3?`Practise these ${Math.min(wk.length,8)} words`:'Needs 3 weak words'}</button>
- <h2 class="sec">Keys</h2>
- <div class="km">${KEYS.slice(0,S.open).map(k=>{const m=k.w.filter(x=>wst(wid(k,x))==='k').length;return `<div><b>${esc(k.r)}</b><span class="t"><i style="width:${m/k.w.length*100}%"></i></span><span>${m}/${k.w.length}</span></div>`}).join('')}</div>${S.open<KEYS.length?`<p class="note">${KEYS.length-S.open} more keys still locked</p>`:''}
+ <h2 class="sec">Paths</h2>
+ <div class="km">${PATHS.map(p=>{const g=pathProg(p.id);return `<div><b>${esc(p.n)}</b><span class="t"><i style="width:${g.done/g.all*100}%;background:${p.c}"></i></span><span>${g.done}/${g.all}</span></div>`}).join('')}</div>
  <h2 class="sec">Badges · ${Object.keys(S.ach).length}/${BADGES.length}</h2>
  <div class="badges">${BADGES.map(b=>`<div class="bdg${S.ach[b.id]?' got':''}"><div class="bi">${IC[b.i]}</div><b>${esc(b.n)}</b><span>${esc(b.d)}</span></div>`).join('')}</div>
  <h2 class="sec">Backup</h2>
@@ -541,16 +917,31 @@ function prog(){
  <div class="two"><button class="btn alt" id="copy">Copy my code</button><button class="btn alt" id="paste">Load code</button></div>
  <p class="note" id="cmsg"></p>`}
 
-// ---------- rounds ----------
+// ---------- questions ----------
 function opts(a,arr){const c=shuffle([...new Set(arr)].filter(x=>x.toLowerCase()!==a.toLowerCase())).slice(0,3);return shuffle([a,...c])}
-function makeQ(k,w,rev){
- const pool=KEYS.slice(0,S.open).filter(x=>!!x.ch===!!k.ch).flatMap(x=>x.w);
- if(!k.ch){const en=strip(w[0]),de=strip(w[1]);
-  return rev?{k,w,p:en,s:'Use the key: which is the German word?',a:de,o:opts(de,pool.map(x=>strip(x[1]))),say:de}
-            :{k,w,p:de,s:'What does it mean?',a:en,o:opts(en,pool.map(x=>strip(x[0]))),say:de}}
- const en=w[0],hd=strip(w[1]),cw=strip(w[2]);
- return rev?{k,w,p:hd,s:`(${en}) — how do they say it in Zürich?`,a:cw,o:opts(cw,pool.map(x=>strip(x[2]))),say:cw,ch:1}
-           :{k,w,p:cw,s:'Heard at the counter — what does it mean?',a:en,o:opts(en,pool.map(x=>x[0])),say:cw,ch:1}}
+function qKey(k,w,rev){
+ const pool=KEYS.slice(0,S.open).filter(x=>!!x.ch===!!k.ch).flatMap(x=>x.w),id='k:'+wid(k,w);
+ if(!k.ch){const en=strip(w[0]),de=strip(w[1]),b={id,key:k,kind:'mc',chip:'Schlüssel · '+k.r,say:de,fb:`<div class="pair">${mk(w[0])} → ${mk(w[1])}</div><p>${esc(k.h)}</p>`};
+  return rev?{...b,p:en,s:'Use the key: which is the German word?',a:de,o:opts(de,pool.map(x=>strip(x[1])))}:{...b,p:de,spk:1,s:'What does it mean?',a:en,o:opts(en,pool.map(x=>strip(x[0])))}}
+ const en=w[0],hd=strip(w[1]),cw=strip(w[2]),b={id,key:k,kind:'mc',ch:1,chip:'Züritüütsch · '+k.r,say:cw,fb:`<div class="pair">${mk(w[1])} → ${mk(w[2])}</div><p>${esc(w[0])} · ${esc(k.h)}</p>`};
+ return rev?{...b,p:hd,s:`(${en}) — how do they say it in Zürich?`,a:cw,o:opts(cw,pool.map(x=>strip(x[2])))}:{...b,p:cw,spk:1,s:'Heard at the counter — what does it mean?',a:en,o:opts(en,pool.map(x=>x[0]))}}
+function qItem(id,mode){
+ const {it,u}=ITEMS[id],chip=P(u.p).n+' · '+u.n,ch=it.ch?1:0;
+ if(it.de){
+  const n=it.de.split(' ').length,modes=['mean','mean','rev','listen'];if(n>=3&&n<=8)modes.push('build','build');
+  const m=mode||pick(modes),ph=uOf(u.p).flatMap(x=>x.it).filter(x=>x.de);
+  const b={id,chip,ch,say:it.de,fb:`<div class="pair">${esc(it.de)}</div><p>${esc(it.en)}</p>`};
+  if(m==='rev')return{...b,kind:'mc',p:it.en,s:'Which is the German?',a:it.de,o:opts(it.de,ph.map(x=>x.de))};
+  if(m==='listen')return{...b,kind:'mc',listen:1,p:'',s:'Listen — what does it mean?',a:it.en,o:opts(it.en,ph.map(x=>x.en)),first:it.de};
+  if(m==='build')return{...b,kind:'build',p:it.en,s:'Tap the words in the right order',a:it.de,alt:[]};
+  return{...b,kind:'mc',p:it.de,spk:1,s:'What does it mean?',a:it.en,o:opts(it.en,ph.map(x=>x.en))}}
+ if(it.r)return{id,chip,ch,kind:'mc',p:it.r,spk:1,first:it.r,s:`“${it.en}” — what’s the best answer?`,a:it.a,o:shuffle([it.a,...it.o]),say:it.a,fb:`<div class="pair">${esc(it.r)}<br>→ ${esc(it.a)}</div>`};
+ if(it.g)return{id,chip,ch,kind:'mc',gap:1,p:it.g,s:it.en+(it.v?` · verb: ${it.v}`:''),a:it.a,o:shuffle([it.a,...it.o]),say:fill(it),rule:u.id,fb:`<div class="pair">${esc(it.g).replace('___','<mark>'+esc(it.a)+'</mark>')}</div><p>${esc(it.h||'')}</p>`};
+ if(it.b)return{id,chip,ch,kind:'build',p:it.en,s:'Tap the words in the right order',a:it.b,alt:it.alt||[],say:it.b,rule:u.r?u.id:null,fb:`<div class="pair">${esc(it.b)}</div>${(it.alt||[]).length?`<p>Also right: ${esc(it.alt.join(' · '))}</p>`:''}`};
+ return{id,chip,ch,kind:'mc',p:it.en,s:'Which sentence is right?',a:it.a,o:shuffle([it.a,...it.o]),say:it.a,rule:u.id,fb:`<div class="pair">${esc(it.a)}</div>`}}
+const qAny=id=>{if(id.startsWith('k:')){const [k,w]=WMAP[id.slice(2)];return qKey(k,w,Math.random()<.4)}return qItem(id)};
+
+// ---------- rounds ----------
 function begin(mode,qs,extra={}){R=Object.assign({mode,qs,i:0,ok:0,combo:0,best:0,xp:0,per:{},xp0:S.xp,t0:Date.now(),blitz:0},extra);show('play');ask()}
 function startRound(){
  const open=KEYS.slice(0,S.open),newest=open[open.length-1],t=day();
@@ -560,74 +951,102 @@ function startRound(){
  for(let i=0;i<8;i++){
   const k=(ks(newest.id).lvl<2&&i%2===0)?newest:pick(pool);
   let w,tries=0;
-  do{const un=k.w.filter(x=>wst(wid(k,x))!=='k');w=pick(un.length&&Math.random()<.75?un:k.w);tries++}while(used.has(wid(k,w))&&tries<12);
-  used.add(wid(k,w));qs.push(makeQ(k,w,Math.random()<.4))}
- begin('keys',qs,{newest:newest.id})}
-function startWeak(){const ids=weakList().slice(0,8);let qs=ids.map(id=>makeQ(...WMAP[id],Math.random()<.4));while(qs.length<6)qs=qs.concat(ids.map(id=>makeQ(...WMAP[id],true))).slice(0,6);begin('weak',qs)}
-function startBoss(){begin('boss',shuffle(ORDERS).slice(0,6).map(o=>({o,a:o.a,opts:shuffle([o.a,...o.o])})))}
+  do{const un=k.w.filter(x=>!/[sm]/.test(stat('k:'+wid(k,x))));w=pick(un.length&&Math.random()<.75?un:k.w);tries++}while(used.has(wid(k,w))&&tries<12);
+  used.add(wid(k,w));qs.push(qKey(k,w,Math.random()<.4))}
+ S.lastPath='keys';begin('keys',qs,{newest:newest.id})}
+function startUnit(uid){
+ const u=UNITS.find(x=>x.id===uid),ids=u.it.map((_,j)=>uid+'.'+j);
+ let qs=shuffle(ids).map(id=>qItem(id));
+ const ph=ids.filter(id=>ITEMS[id].it.de);
+ if(ph.length)qs=qs.concat(shuffle(ph).slice(0,2).map(id=>qItem(id,ITEMS[id].it.de.split(' ').length>=3?'build':'listen')));
+ S.lastPath=u.p;begin('unit',qs,{unit:uid})}
+function startReview(){const ids=dueIds().slice(0,12);if(!ids.length)return home();begin('review',shuffle(ids).map(qAny))}
+function startBoss(){begin('boss',shuffle(ORDERS).slice(0,6).map(o=>({kind:'mc',boss:1,order:o,a:o.a,o:shuffle([o.a,...o.o]),first:o.t,ch:o.ch})))}
 function comboUI(){const c=$('#combo');c.innerHTML=R.combo>=2?`${IC.fire}${R.combo}`:'';c.classList.remove('pulse');void c.offsetWidth;if(R.combo>=2)c.classList.add('pulse')}
 function ask(){
- const q=R.qs[R.i];R.done=false;R.peek=false;R.qt=Date.now();
+ const q=R.qs[R.i];R.done=false;R.peek=false;R.qt=Date.now();R.sel=[];
  $('#pbar').style.width=(R.i/R.qs.length*100)+'%';comboUI();
- if(R.mode==='boss'){
-  $('#q').innerHTML=`<span class="qk${q.o.ch?' ch':''}">${q.o.ch?'Züritüütsch':'Hochdeutsch'} · customer ${R.i+1} of ${R.qs.length}</span>
-  <div class="qp"><button class="ib" id="say" aria-label="Play the order" style="width:64px;height:64px;border-radius:50%;background:var(--red);color:#fff">${IC.spk}</button><h2 style="font-size:24px">What does the customer want?</h2></div>
-  <p class="qs"><span id="otxt" class="blur" style="font-size:20px;color:var(--ink)">${esc(q.o.t)}</span><br><button class="reveal" id="peek">Show the words (half XP)</button></p>
-  <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fb"></div>`;
-  say(q.o.t,q.o.ch);
+ const chip=`<span class="qk${q.ch?' ch':''}">${R.mode==='review'?'Memory · ':''}${esc(q.boss?(q.ch?'Züritüütsch':'Hochdeutsch')+' · customer '+(R.i+1)+' of '+R.qs.length:q.chip)}</span>`;
+ const rule=q.rule?`<button class="reveal" id="rule">Rule card</button>`:'';
+ const optsH=`<div class="opts">${(q.o||[]).map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fb"></div>`;
+ if(q.boss){
+  $('#q').innerHTML=`${chip}<div class="qp"><button class="ib bigspk" id="say" aria-label="Play the order">${IC.spk}</button><h2 style="font-size:24px">What does the customer want?</h2></div>
+  <p class="qs"><span id="otxt" class="blur" style="font-size:20px;color:var(--ink)">${esc(q.order.t)}</span><br><button class="reveal" id="peek">Show the words (half XP)</button></p>${optsH}`;
+ }else if(q.kind==='build'){
+  const words=q.a.replace(/[.!?]$/,'').split(' ');let t=shuffle(words);for(let n=0;n<6&&words.length>1&&t.join(' ')===words.join(' ');n++)t=shuffle(words);R.tiles=t;
+  $('#q').innerHTML=`${chip}<div class="qp"><h2 class="long">${esc(q.p)}</h2></div><p class="qs">${esc(q.s)} ${rule}</p><div class="ans" id="ans"></div><div class="pool" id="pool"></div><button class="btn" id="chk" disabled>Check</button><div id="fb"></div>`;
+  tiles();
  }else{
-  $('#q').innerHTML=`<span class="qk${q.ch?' ch':''}">${R.mode==='weak'?'Fix it · ':''}${q.ch?'Züritüütsch · ':'Key · '}${esc(q.k.r)}</span>
-  <div class="qp"><h2>${esc(q.p)}</h2>${q.p===q.say?`<button class="ib" id="say" aria-label="Hear it">${IC.spk}</button>`:''}</div>
-  <p class="qs">${esc(q.s)}</p>
-  <div class="opts">${q.o.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fb"></div>`}}
-function answer(i){
+  const head=q.listen?`<button class="ib bigspk" id="say" aria-label="Listen again">${IC.spk}</button>`
+   :q.gap?`<h2 class="long">${esc(q.p).replace('___','<span class="blank">?</span>')}</h2>`
+   :`<h2 class="${q.p.length>16?'long':''}">${esc(q.p)}</h2>${q.spk?`<button class="ib" id="say" aria-label="Hear it">${IC.spk}</button>`:''}`;
+  $('#q').innerHTML=`${chip}<div class="qp">${head}</div><p class="qs">${esc(q.s)} ${rule}</p>${optsH}`;
+ }
+ if(q.first)say(q.first,q.ch)}
+function tiles(){
+ $('#ans').innerHTML=R.sel.map(i=>`<button class="tile" data-s="${i}">${esc(R.tiles[i])}</button>`).join('');
+ $('#pool').innerHTML=R.tiles.map((w,i)=>`<button class="tile${R.sel.includes(i)?' used':''}" data-t="${i}">${esc(w)}</button>`).join('');
+ $('#chk').disabled=!R.sel.length||R.done}
+function check(){
+ const q=R.qs[R.i],norm=t=>t.replace(/[.!?]$/,'').replace(/\s+/g,' ').trim().toLowerCase(),got=norm(R.sel.map(i=>R.tiles[i]).join(' '));
+ resolve([q.a,...q.alt].some(x=>norm(x)===got),-1)}
+function resolve(ok,i){
  if(R.done)return;R.done=true;
- const q=R.qs[R.i],list=R.mode==='boss'?q.opts:q.o,ok=list[i]===q.a,fast=Date.now()-R.qt<4000;
- document.querySelectorAll('.opt').forEach((b,j)=>{if(list[j]===q.a)b.classList.add('ok');else if(j===i)b.classList.add('no')});
+ const q=R.qs[R.i];
+ if(q.kind==='mc')document.querySelectorAll('.opt').forEach((b,j)=>{if(q.o[j]===q.a)b.classList.add('ok');else if(j===i)b.classList.add('no')});
+ else{$('#ans').classList.add(ok?'ok':'no');$('#chk').disabled=true;document.querySelectorAll('.tile').forEach(b=>b.disabled=true)}
  let pts=0,bonus=0;
  if(ok){R.ok++;R.combo++;R.best=Math.max(R.best,R.combo);
-  pts=(R.mode==='boss'?(R.peek?5:10):5)+Math.min(5,R.combo-1);
-  if(fast&&R.mode!=='boss'){bonus=2;R.blitz++}
+  pts=(q.boss?(R.peek?5:10):5)+Math.min(5,R.combo-1);
+  if(!q.boss&&Date.now()-R.qt<(q.kind==='build'?9000:4000)){bonus=2;R.blitz++}
   R.xp+=pts+bonus;gain(pts+bonus);
   sfx(R.combo===3||R.combo===6||R.combo===10?'combo':'ok');
   const p=document.createElement('div');p.className='pop';p.innerHTML=`+${pts+bonus}${bonus?'<small>Blitz!</small>':''}`;document.body.appendChild(p);setTimeout(()=>p.remove(),950);
   if(R.combo===6||R.combo===10)confetti(60)}
  else{R.combo=0;sfx('bad')}
  comboUI();
- let body;
- if(R.mode==='boss'){$('#otxt').classList.remove('blur');const p=$('#peek');if(p)p.remove();body=`<div class="pair">${esc(q.o.t)}</div><p>${esc(q.a)}</p>`}
- else{const id=wid(q.k,q.w),w=S.w[id]||(S.w[id]={c:0,x:0,s:0});w.t=Date.now();
-  if(ok){w.c++;w.s++}else{w.x++;w.s=0}
-  R.per[q.k.id]=R.per[q.k.id]||[0,0];R.per[q.k.id][1]++;if(ok)R.per[q.k.id][0]++;save();
-  body=q.k.ch?`<div class="pair">${mk(q.w[1])} → ${mk(q.w[2])}</div><p>${esc(q.w[0])} · ${esc(q.k.h)}</p>`
-             :`<div class="pair">${mk(q.w[0])} → ${mk(q.w[1])}</div><p>${esc(q.k.h)}</p>`;
-  say(q.say,q.ch)}
+ if(q.id)srs(q.id,ok);
+ if(q.key){R.per[q.key.id]=R.per[q.key.id]||[0,0];R.per[q.key.id][1]++;if(ok)R.per[q.key.id][0]++}
+ save();
+ let body=q.fb;
+ if(q.boss){$('#otxt').classList.remove('blur');const pk=$('#peek');if(pk)pk.remove();body=`<div class="pair">${esc(q.order.t)}</div><p>${esc(q.a)}</p>`}
+ else say(q.say,q.ch);
  const mood=ok?(R.combo>=3?'happy fire':'happy'):'sad';
- $('#fb').innerHTML=`<div class="fb ${ok?'good':'bad'}"><div>${cup(mood)}</div><div><h3>${ok?pick(CHEER):pick(OOPS)+' It’s: '+esc(q.a)}</h3>${body}</div><button class="btn bt" id="next">${R.i+1<R.qs.length?'Weiter':'See results'}</button></div>`;
+ $('#fb').innerHTML=`<div class="fb ${ok?'good':'bad'}"><div>${cup(mood)}</div><div><h3>${ok?pick(CHEER):pick(OOPS)+' It’s: '+esc(q.a)}</h3>${body}</div>${q.rule&&!ok?'<button class="reveal bt" id="rule">Look at the rule card</button>':''}<button class="btn bt" id="next">${R.i+1<R.qs.length?'Weiter':'See results'}</button></div>`;
  $('#next').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function finish(){
- S.best=Math.max(S.best,R.best);const L0=level(R.xp0),n=R.qs.length,perfect=R.ok===n;
+ S.best=Math.max(S.best,R.best);const L0=level(R.xp0),n=R.qs.length,perfect=R.ok===n,acc=R.ok/n;
  const l=lg();l.q+=n;l.ok+=R.ok;l.sec+=Math.min((Date.now()-R.t0)/1000,n*45);l.r++;
  S.rounds++;if(perfect)S.perfect++;
- const rows=[];let opened=null;
+ const rows=[];let opened=null,unitMsg='',nextU=null;
  if(R.mode==='boss'){S.rush++;l.o+=R.ok;if(perfect)S.rushP++}
+ if(R.mode==='review')S.reviews++;
  if(R.mode==='keys'){const t=day();
   for(const id in R.per){const [o,m]=R.per[id],st=ks(id),k=KEYS.find(x=>x.id===id),was=st.lvl;
    if(o/m>=.75){if(st.due<=t||(id===R.newest&&st.lvl<2)){st.lvl=Math.min(5,st.lvl+1);st.due=day(INT[st.lvl])}}
    else{st.lvl=Math.max(0,st.lvl-1);st.due=t}
    rows.push(`<div><span>${esc(k.r)} · ${o}/${m}</span><span class="${st.lvl>was?'up':st.lvl<was?'dn':''}">${st.lvl>was?'+1 dot':st.lvl<was?'−1 dot':'·'}</span></div>`)}
   const last=KEYS[S.open-1];if(ks(last.id).lvl>=2&&S.open<KEYS.length){S.open++;opened=KEYS[S.open-1];ks(opened.id)}}
+ const stars=perfect?3:acc>=.75?2:acc>=.5?1:0;
+ if(R.mode==='unit'){const u=UNITS.find(x=>x.id===R.unit),was=S.u[u.id];
+  if(acc>=.7){S.u[u.id]={d:1,st:Math.max(was?was.st:0,stars)};const l2=uOf(u.p),nu=l2[l2.indexOf(u)+1];
+   if(!(was&&was.d)){unitMsg=nu?`Unit complete! «${nu.n}» is now open.`:`You finished the whole ${P(u.p).n} path!`;Q.push(()=>unitWin(u,nu))}
+   nextU=nu||null}
+  else unitMsg='Get 70% to complete the unit — your mistakes are already in Memory for repeating.'}
  if(perfect&&R.mode!=='boss'){gain(10);R.xp+=10}
  save();
- const nb=checkBadges(),L1=level(),acc=R.ok/n,stars=perfect?3:acc>=.75?2:acc>=.5?1:0;
- const msg=perfect?'Perfekt! +10 bonus':stars===2?'Sehr guet!':stars===1?'Gut gemacht':'Weiter so — mistakes go to “Words to fix”';
+ const nb=checkBadges(),L1=level(),left=dueIds().length;
+ const msg=perfect?'Perfekt! +10 bonus':stars===2?'Sehr guet!':stars===1?'Gut gemacht':'Weiter so — mistakes go to Memory';
+ let again=R.mode==='boss'?'Next rush':R.mode==='review'?(left?`Repeat ${Math.min(left,12)} more`:''):R.mode==='unit'?'Play this unit again':'Another round';
  $('#done').innerHTML=`<div class="dm">${cup(stars>=2?'happy':stars?'idle':'sad')}</div>
- <div class="stars">${[1,2,3].map(i=>`<svg class="${i<=stars?'on':''}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`).join('')}</div>
+ ${starsHtml(stars).replace('class="us"','class="stars"')}
  <p style="font-weight:800;font-size:20px;margin:0 0 8px">${msg}</p><div class="big">+<span id="xpc">0</span> XP</div>
- <div class="stats"><div><b>${R.ok}/${n}</b><span>correct</span></div><div><b>${R.best}</b><span>best combo</span></div><div><b>${R.mode==='boss'?R.ok:R.blitz}</b><span>${R.mode==='boss'?'orders understood':'blitz answers'}</span></div></div>
+ <div class="stats"><div><b>${R.ok}/${n}</b><span>correct</span></div><div><b>${R.best}</b><span>best combo</span></div><div><b>${left}</b><span>left to repeat today</span></div></div>
+ ${unitMsg?`<div class="newb">${esc(unitMsg)}</div>`:''}
  ${nb.map(b=>`<div class="newb">New badge: ${esc(b.n)} — ${esc(b.d)}</div>`).join('')}
  ${rows.length?`<div class="res">${rows.join('')}</div>`:''}
- <button class="btn" id="again">${R.mode==='boss'?'Next rush':R.mode==='weak'?'Fix more':'Another round'}</button><button class="btn alt" id="gohome">Home</button>`;
+ ${nextU?`<button class="btn" data-go="${nextU.id}">Next unit: ${esc(nextU.n)}</button>`:''}
+ ${again?`<button class="btn ${nextU?'alt':''}" id="again">${again}</button>`:''}<button class="btn alt" id="gohome">Home</button>`;
  show('done');
  const tgt=R.xp,t0=performance.now();(function cnt(t){const p=Math.min(1,(t-t0)/700);const e=$('#xpc');if(e)e.textContent=Math.round(tgt*p);if(p<1)requestAnimationFrame(cnt)})(t0);
  sfx(stars>=2?'combo':'tap');if(perfect||nb.length)confetti(perfect?140:70);
@@ -637,9 +1056,22 @@ function finish(){
  setTimeout(next,700)}
 
 // ---------- sheets ----------
-function sheet(h){$('#sheet').innerHTML=h;$('#ov').hidden=false}
+function sheet(h){$('#sheet').innerHTML=h;$('#ov').hidden=false;$('#sheet').scrollTop=0}
 function hide(){$('#ov').hidden=true;setTimeout(next,150)}
 function next(){if($('#ov').hidden&&Q.length)Q.shift()()}
+const wrow=(t,top,sub,st,ch)=>`<button data-say="${esc(t)}" data-ch="${ch?1:''}"><i class="${st}"></i><span><b>${top}</b>${sub?`<br><span style="color:var(--mut);font-size:13px">${esc(sub)}</span>`:''}</span>${IC.spk}</button>`;
+const dot=id=>{const s=stat(id);return s==='s'||s==='m'?'k':s==='l'?'l':''};
+function unitSheet(uid){
+ const u=UNITS.find(x=>x.id===uid),p=P(u.p),i=uOf(u.p).indexOf(u),list=u.r?u.it.map((it,j)=>[it,j]).filter(([it])=>it.b||it.pk).slice(0,3):u.it.map((it,j)=>[it,j]);
+ sheet(`<div class="kbig" style="background:${p.c}"><small>${esc(p.n)} · Unit ${i+1}</small><h2 style="font-size:34px">${esc(u.n)}</h2><p>${esc(u.d)}</p></div>
+ ${u.r?`<div class="rule">${u.r}</div>`:''}
+ <p style="font-weight:800;margin:14px 0 0">${u.r?'Examples':'In this unit — tap to hear'}</p>
+ <div class="wl">${list.map(([it,j])=>wrow(aud(it),esc(it.r?it.r+' → '+it.a:aud(it))+(it.ch?' <span class="tag" style="display:inline">Züri</span>':''),it.en,dot(uid+'.'+j),it.ch)).join('')}</div>
+ <button class="btn" id="ugo" data-u="${uid}">Los geht's</button>`)}
+function ruleSheet(uid){const u=UNITS.find(x=>x.id===uid);
+ sheet(`<div class="kbig" style="background:${P(u.p).c}"><small>Rule card</small><h2 style="font-size:30px">${esc(u.n)}</h2><p>${esc(u.d)}</p></div><div class="rule">${u.r||''}</div><button class="btn alt" id="cls" style="margin-top:12px">Back to the question</button>`)}
+function unitWin(u,nu){sfx('lvl');confetti(150);
+ sheet(`<div class="cel"><div class="bigi">${cup('happy')}</div><p style="margin:0;font-weight:800;color:${P(u.p).c}">UNIT COMPLETE</p><h2>${esc(u.n)}</h2><p>${nu?`Next up: <b>${esc(nu.n)}</b>. Its words are now in your Memory too.`:'You finished the whole path. Wunderbar!'}</p><button class="btn" id="cls">Super</button></div>`)}
 function unlock(k,first){
  sfx('open');confetti(90);
  sheet(`<div class="kbig"><small>${first?'Your first key':'New key unlocked'}${k.ch?' · Züritüütsch':''}</small><h2>${esc(k.r)}</h2><p>${esc(k.h)}</p></div>
@@ -661,9 +1093,14 @@ function openChest(){
 function keySheet(id){
  const k=KEYS.find(x=>x.id===id);
  sheet(`<div class="kbig"><small>${k.ch?'Züritüütsch key':'Key'}</small><h2>${esc(k.r)}</h2><p>${esc(k.h)}</p></div>
- <div class="kl"><span><b style="background:var(--ok)"></b>mastered</span><span><b style="background:var(--yel)"></b>learning</span><span><b style="background:var(--line)"></b>new</span></div>
- <div class="wl">${k.w.map(w=>{const s=wst(wid(k,w)),t=k.ch?strip(w[2]):strip(w[1]);return `<button data-say="${esc(t)}" data-ch="${k.ch?1:''}"><i class="${s}"></i><span>${k.ch?esc(w[0])+' · '+mk(w[1])+' → '+mk(w[2]):mk(w[0])+' → '+mk(w[1])}</span>${IC.spk}</button>`}).join('')}</div>
+ <div class="kl"><span><b style="background:var(--ok)"></b>solid</span><span><b style="background:var(--yel)"></b>learning</span><span><b style="background:var(--line)"></b>new</span></div>
+ <div class="wl">${k.w.map(w=>{const t=wid(k,w);return wrow(t,k.ch?esc(w[0])+' · '+mk(w[1])+' → '+mk(w[2]):mk(w[0])+' → '+mk(w[1]),'',dot('k:'+t),k.ch)}).join('')}</div>
  <button class="btn alt" id="cls">Close</button>`)}
+function whatsNew(){
+ sheet(`<div class="cel"><div class="bigi">${cup('happy')}</div><h2>Neu in Schlüssel</h2><p style="text-align:start">Three new paths and a memory system:</p></div>
+ <div class="wl">${PATHS.slice(1).map(p=>`<div style="display:flex;gap:12px;align-items:center;background:${p.c};color:#fff;border-radius:14px;padding:12px">${IC[p.i].replace('<svg','<svg style="width:28px;height:28px;flex:none"')}<span><b>${esc(p.n)}</b><br><span style="font-size:14px;opacity:.9">${esc(p.s)}</span></span></div>`).join('')}
+ <div style="display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:12px">${IC.rep.replace('<svg','<svg style="width:28px;height:28px;flex:none"')}<span><b>Memory tab</b><br><span style="font-size:14px;color:var(--mut)">What you know, and what to repeat today so it sticks</span></span></div></div>
+ <button class="btn" id="cls">Los geht's</button>`)}
 function settings(){
  sheet(`<h2 style="font-size:28px;margin-bottom:12px">Settings</h2>
  <div class="row"><span>Read German aloud</span><button class="sw" id="tsnd">${S.sound?'On':'Off'}</button></div>
@@ -677,19 +1114,23 @@ function settings(){
 // ---------- events ----------
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,.ov');if(!b)return;
- if(b.classList.contains('opt'))return answer(+b.dataset.i);
- if(b.dataset.k)return keySheet(b.dataset.k);
- if(b.dataset.say)return say(b.dataset.say,!!b.dataset.ch);
+ if(b.classList.contains('opt'))return resolve(R.qs[R.i].o[+b.dataset.i]===R.qs[R.i].a,+b.dataset.i);
+ if(b.dataset.t!==undefined&&!R.done){R.sel.push(+b.dataset.t);sfx('tap');return tiles()}
+ if(b.dataset.s!==undefined&&!R.done){R.sel=R.sel.filter(i=>i!==+b.dataset.s);return tiles()}
  switch(b.id){
   case 'start':return startRound();
+  case 'review':return startReview();
   case 'bossb':return startBoss();
-  case 'weakb':case 'weakp':return startWeak();
+  case 'chk':return check();
   case 'next':R.i++;return R.i<R.qs.length?ask():finish();
   case 'quit':R=null;return home();
-  case 'again':return R.mode==='boss'?startBoss():R.mode==='weak'?(weakList().length>=3?startWeak():startRound()):startRound();
-  case 'gohome':case 't-home':return home();
+  case 'again':return R.mode==='boss'?startBoss():R.mode==='review'?startReview():R.mode==='unit'?startUnit(R.unit):startRound();
+  case 'gohome':case 't-home':case 'back':return home();
   case 't-prog':return prog();
-  case 'say':{const q=R.qs[R.i];return R.mode==='boss'?say(q.o.t,q.o.ch):say(q.say,q.ch)}
+  case 't-mem':return memView();
+  case 'rule':return ruleSheet(R.qs[R.i].rule);
+  case 'ugo':$('#ov').hidden=true;return startUnit(b.dataset.u);
+  case 'say':{const q=R.qs[R.i];return say(q.boss?q.order.t:(q.first||q.say),q.ch)}
   case 'peek':R.peek=true;$('#otxt').classList.remove('blur');b.remove();return;
   case 'misb':S.mission[day()]=1;gain(20);sfx('coin');confetti(50);checkBadges();home();if(S.days[day()]>=GOAL&&!S.chest[day()])chest();return;
   case 'snd':S.sound=!S.sound;save();$('#snd').innerHTML=S.sound?IC.spk:IC.mute;return;
@@ -698,7 +1139,7 @@ document.addEventListener('click',e=>{
   case 'tvoice':S.voice=S.voice==='rec'?'phone':'rec';save();b.textContent=S.voice==='rec'?'Recorded':'Phone';return say('Grüezi! Einen Kaffee, bitte.');
   case 'tvtest':return say('Grüezi! Einen Kaffee, bitte.');
   case 'tfx':S.fx=!S.fx;save();b.textContent=S.fx?'On':'Off';return sfx('ok');
-  case 'reset':if(b.dataset.c){try{localStorage.removeItem(LS)}catch(x){}S=load();$('#ov').hidden=true;home();setTimeout(()=>unlock(KEYS[0],true),200)}else{b.dataset.c=1;b.textContent='Tap again to erase'}return;
+  case 'reset':if(b.dataset.c){try{localStorage.removeItem(LS)}catch(x){}S=load();S.intro=true;S.v3=true;save();$('#ov').hidden=true;return home()}b.dataset.c=1;b.textContent='Tap again to erase';return;
   case 'chestb':return openChest();
   case 'copy':{const c=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('#code').value=c;$('#code').select();
    try{navigator.clipboard.writeText(c).then(()=>$('#cmsg').textContent='Copied. Paste it in Notes or send it to yourself.',()=>$('#cmsg').textContent='Code is in the box — select it and copy.')}catch(x){$('#cmsg').textContent='Code is in the box — select it and copy.'}return}
@@ -708,15 +1149,20 @@ document.addEventListener('click',e=>{
   case 'kgo':case 'cls':$('#ov').hidden=true;if(!$('#home').hidden)home();return setTimeout(next,200);
   case 'ov':if(e.target.id==='ov')hide();return;
  }
+ if(b.dataset.go){$('#ov').hidden=true;return unitSheet(b.dataset.go)}
+ if(b.dataset.p)return pathView(b.dataset.p);
+ if(b.dataset.u)return unitSheet(b.dataset.u);
+ if(b.dataset.k)return keySheet(b.dataset.k);
+ if(b.dataset.say)return say(b.dataset.say,!!b.dataset.ch);
 });
 document.addEventListener('keydown',e=>{
  if($('#play').hidden||!R)return;
  if(/^[1-4]$/.test(e.key)&&!R.done){const b=document.querySelectorAll('.opt')[+e.key-1];if(b)b.click()}
- if(e.key==='Enter'&&R.done){const n=$('#next');if(n)n.click()}
+ if(e.key==='Enter'){const n=R.done?$('#next'):$('#chk');if(n&&!n.disabled)n.click()}
 });
 
 home();
-if(!S.intro){S.intro=true;save();setTimeout(()=>unlock(KEYS[0],true),300)}
+if(!S.v3){S.v3=true;S.intro=true;save();setTimeout(whatsNew,300)}
 }
 </script>
 </body>
