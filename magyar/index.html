@@ -489,7 +489,7 @@ const UNITS=[
  {de:'Büszke vagyok rád.',en:'I’m proud of you.'},
  {de:'Te vagy a mindenem.',en:'You are my everything.'},
  {de:'Puszi!',en:'Kiss! (how Hungarians end a message)'},
- {r:'Szeretlek, Céline.',en:'András: I love you, Céline.',a:'Én is szeretlek, András.',o:['Köszönöm, viszont.','Nem értem.','Holnap találkozunk.']}]},
+ {r:'Boldog vagy, Céline?',en:'András: Are you happy, Céline?',a:'Igen, nagyon. Veled minden szebb.',o:['Köszönöm, viszont.','Nem értem.','Holnap találkozunk.']}]},
 {id:'l3',p:'love',n:'Hétköznapok',d:'From morning coffee to good night',it:[
  {de:'Jó reggelt, András!',en:'Good morning, András!'},
  {de:'Jól aludtál?',en:'Did you sleep well?'},
@@ -750,7 +750,11 @@ function bestVoice(ch){
  return de.sort((a,b)=>sc(b)-sc(a))[0]}
 function tts(t,ch){try{const u=new SpeechSynthesisUtterance(t.replace(/Céline/g,'Szelin').replace(/Kunsthaus/g,'Kunszthausz').replace(/Zürich/g,'Zürih').replace(/Vasarely/g,'Vazareli')),v=bestVoice(ch);if(v)u.voice=v;u.lang=v?v.lang:'hu-HU';u.rate=S.slow?.72:.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 let cur=null;
-function say(t,ch){if(!S.sound||!t)return;tts(t,ch)}
+function say(t,ch){
+ if(!S.sound||!t)return;
+ if(S.voice==='phone')return tts(t,ch);
+ try{if(cur)cur.pause();let done=false;const fb=()=>{if(!done){done=true;tts(t,ch)}};
+  cur=new Audio('audio/'+slug(t)+'.mp3');cur.playbackRate=S.slow?.82:1;cur.onerror=fb;const p=cur.play();if(p&&p.catch)p.catch(fb)}catch(e){tts(t,ch)}}
 
 // ---------- sound effects ----------
 let AC=null;
@@ -1116,11 +1120,12 @@ function settings(){
  const hv=voices.filter(v=>/^hu/i.test(v.lang)),bv=bestVoice();
  sheet(`<h2 style="font-size:28px;margin-bottom:12px">Settings</h2>
  <div class="row"><span>Read Hungarian aloud</span><button class="sw" id="tsnd">${S.sound?'On':'Off'}</button></div>
+ <div class="row"><span>Voice</span><button class="sw" id="tvoice">${S.voice==='phone'?'Phone':'András'}</button></div>
  <div class="row"><span>Slower voice</span><button class="sw" id="tslow">${S.slow?'On':'Off'}</button></div>
  <div class="row"><span>Game sounds and vibration</span><button class="sw" id="tfx">${S.fx?'On':'Off'}</button></div>
  <div class="row"><span>Try the voice${bv?`<br><small style="color:var(--mut)">${esc(bv.name)}</small>`:''}</span><button class="sw" id="tvtest">Play</button></div>
  <div class="row"><span>Start again from zero</span><button class="danger" id="reset">Reset</button></div>
- <p class="foot" style="margin-top:14px">${hv.length?'The app uses your phone’s best Hungarian voice.':'<b style="color:var(--bad)">No Hungarian voice found on this device yet.</b>'} On iPhone, get a better one: Settings → Accessibility → Spoken Content (or Read &amp; Speak) → Voices → Hungarian, then download «Tünde (Enhanced)». On Android: Settings → Text-to-speech → Google → install Hungarian.</p>
+ <p class="foot" style="margin-top:14px">«András» plays András’s voice, saved with the app. «Phone» uses your phone’s Hungarian voice${hv.length?'':' (<b style="color:var(--bad)">none found on this device yet</b>)'}. To get a better phone voice on iPhone: Settings → Accessibility → Spoken Content (or Read &amp; Speak) → Voices → Hungarian, then download «Tünde (Enhanced)». On Android: Settings → Text-to-speech → Google → install Hungarian.</p>
  <button class="btn alt" id="cls" style="margin-top:12px">Close</button>`)}
 
 // ---------- events ----------
@@ -1148,6 +1153,7 @@ document.addEventListener('click',e=>{
   case 'snd':S.sound=!S.sound;save();$('#snd').innerHTML=S.sound?IC.spk:IC.mute;return;
   case 'gear':return settings();
   case 'tsnd':S.sound=!S.sound;save();b.textContent=S.sound?'On':'Off';$('#snd').innerHTML=S.sound?IC.spk:IC.mute;return;
+  case 'tvoice':S.voice=S.voice==='phone'?'rec':'phone';save();b.textContent=S.voice==='phone'?'Phone':'András';return say('Szia Céline! Hogy vagy?');
   case 'tslow':S.slow=!S.slow;save();b.textContent=S.slow?'On':'Off';return say('Szia Céline! Hogy vagy?');
   case 'tvtest':return say('Szia Céline! Hogy vagy?');
   case 'tfx':S.fx=!S.fx;save();b.textContent=S.fx?'On':'Off';return sfx('ok');
