@@ -126,7 +126,8 @@ mark{background:var(--yel);color:#161616;border-radius:4px;padding:0 2px}
  <div class="paths" id="paths"></div>
  <div class="go" style="margin-top:22px"><button class="btn alt boss" id="bossb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l-.6 6.2a3.4 3.4 0 0 1-6.8 0z"/><path d="M12 12.6V20M8.5 21h7"/></svg><span id="bosst">Opening night</span></button></div>
  <div class="mission" id="mis"></div>
- <p class="foot">Progress is saved in this browser; use the backup code in Progress to move it. On iPhone: Share → Add to Home Screen.</p>
+ <p class="foot" id="shl"></p>
+ <p class="foot" style="margin-top:8px">Progress is saved in this browser; use the backup code in Progress to move it. On iPhone: Share → Add to Home Screen.</p>
 </main>
 
 <style>
@@ -704,7 +705,8 @@ const starsHtml=n=>`<span class="us">${[1,2,3].map(i=>`<svg class="${i<=n?'on':'
 let S=load(),R=null,Q=[];
 function load(){let d=null;try{d=JSON.parse(localStorage.getItem(LS))}catch(e){}return fix(d)}
 function fix(d){
- const s=Object.assign({xp:0,days:{},log:{},streak:0,bestStreak:0,shield:0,lastGoal:'',open:1,keys:{},solved:{},w:{},m:{},u:{},mission:{},chest:{},ach:{},sound:true,fx:true,voice:'rec',best:0,rounds:0,perfect:0,rush:0,rushP:0,reviews:0,intro:false,v3:false,keyIntro:false,lastPath:''},d||{});
+ const s=Object.assign({xp:0,days:{},log:{},streak:0,bestStreak:0,shield:0,lastGoal:'',open:1,keys:{},solved:{},w:{},m:{},u:{},mission:{},chest:{},ach:{},sound:true,fx:true,voice:'rec',best:0,rounds:0,perfect:0,rush:0,rushP:0,reviews:0,intro:false,v3:false,keyIntro:false,lastPath:'',share:false,shareSeen:0,dev:''},d||{});
+ if(!s.dev){try{s.dev=crypto.randomUUID()}catch(e){s.dev='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,14)}}
  for(const id in s.solved)if(!s.w[id])s.w[id]={c:1,x:0,s:1};
  for(const id in s.w){const k='k:'+id,w=s.w[id];if(!s.m[k])s.m[k]={b:w.s>=2?3:1,c:w.c||0,x:w.x||0,due:w.s>=2?day(2):day()}}
  return s}
@@ -739,6 +741,24 @@ const unitDone=u=>!!(S.u[u.id]&&S.u[u.id].d);
 const uOf=p=>UNITS.filter(u=>u.p===p);
 const unlocked=u=>{const l=uOf(u.p),i=l.indexOf(u);return i===0||unitDone(l[i-1])};
 const nextUnit=p=>uOf(p).find(u=>!unitDone(u))||null;
+
+// ---------- sharing with András ----------
+const SB='https://tllvgetutngweuwwdstt.supabase.co',SBK='sb_publishable_aUKROGbZmwCztzPPRExEAg_JfCgqhSU';
+function summary(){
+ let q=0,ok=0,sec=0,ord=0;for(const d in S.log){const l=S.log[d];q+=l.q;ok+=l.ok;sec+=l.sec;ord+=l.o}
+ const days={};for(let i=-59;i<=0;i++){const d=day(i),l=S.log[d];if(S.days[d]||l)days[d]={xp:S.days[d]||0,min:Math.round(((l&&l.sec)||0)/60),q:(l&&l.q)||0,ok:(l&&l.ok)||0}}
+ const cnt={n:0,l:0,s:0,m:0};ALL.forEach(id=>cnt[stat(id)]++);
+ const ids=Object.keys(S.m).filter(valid);
+ const weak=ids.filter(id=>S.m[id].x>0).sort((a,b)=>S.m[b].x-S.m[a].x||S.m[a].b-S.m[b].b).slice(0,12).map(id=>{const L=lab(id);return{hu:L.de,en:L.en,miss:S.m[id].x,ok:S.m[id].c,box:S.m[id].b}});
+ const last=Math.max(0,...ids.map(id=>S.m[id].t||0));const L=level();
+ return{v:1,at:new Date().toISOString(),last:last?new Date(last).toISOString():null,xp:S.xp,level:L.l,title:L.t,next:TITLES[Math.min(L.l,TITLES.length-1)],toNext:L.left,streak:streak(),best:S.bestStreak,shield:S.shield,today:S.days[day()]||0,goal:GOAL,learned:learned(),solid:solid(),total:TOTAL,mem:cnt,acc:q?Math.round(ok/q*100):null,answers:q,minutes:Math.round(sec/60),rounds:S.rounds,perfect:S.perfect,rush:S.rush,orders:ord,keys:S.open,keysAll:KEYS.length,
+  paths:PATHS.map(p=>{const g=pathProg(p.id);return{id:p.id,n:p.n,c:p.c,done:g.done,all:g.all,next:g.next}}),badges:BADGES.filter(b=>S.ach[b.id]).map(b=>b.n),badgesAll:BADGES.length,due:dueIds().length,missions:Object.keys(S.mission).length,days,weak,voice:S.voice}}
+let pushT=0;
+function push(now){if(!S.share||!S.dev)return;clearTimeout(pushT);pushT=setTimeout(()=>{try{fetch(SB+'/rest/v1/rpc/kulcs_push',{method:'POST',keepalive:true,headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify({p_id:S.dev,p_data:summary()})}).catch(()=>{})}catch(e){}},now?0:1500)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push(true)});
+function shareSheet(){
+ sheet(`<div class="cel"><div class="bigi">${cup('happy')}</div><h2>Share with András?</h2><p style="text-align:start">András would love to follow your Hungarian and cheer you on. If you say yes, Kulcs sends him your learning stats: level, streak, minutes practised, what you have learned and the words you find hard. Nothing else from your phone.</p>
+ <button class="btn" id="shy">Yes, share my progress</button><button class="btn alt" id="shn" style="margin-top:12px">Not now</button><p class="note" style="margin-top:12px">You can change this any time in Settings.</p></div>`)}
 
 // ---------- voice ----------
 let voices=[];
@@ -853,6 +873,7 @@ function home(){
  const bossOk=S.open>=3;$('#bossb').disabled=!bossOk;
  $('#bosst').textContent=bossOk?'Opening night — visitor questions':'Opening night · opens with key 3';
  const mi=MISS[Math.floor(Date.now()/864e5)%MISS.length],md=S.mission[day()];
+ $('#shl').innerHTML=S.share?`<b style="color:var(--red)">♥ Progress shared with András</b> · change in Settings`:'Progress not shared with András · change in Settings';
  $('#mis').innerHTML=`<span class="lbl">Today’s mission</span><p>${esc(mi)}</p><button id="misb" ${md?'disabled':''}>${md?'Done · +20 XP':'I did it · +20 XP'}</button>`}
 
 function pathView(pid){
@@ -1065,7 +1086,7 @@ function finish(){
  if(L1.l>L0.l)Q.push(()=>levelUp(L1));
  if((S.days[day()]||0)>=GOAL&&!S.chest[day()])Q.push(chest);
  if(opened)Q.push(()=>unlock(opened));
- setTimeout(next,700)}
+ setTimeout(next,700);push()}
 
 // ---------- sheets ----------
 function sheet(h){$('#sheet').innerHTML=h;$('#ov').hidden=false;$('#sheet').scrollTop=0}
@@ -1102,7 +1123,7 @@ function chest(){
 function openChest(){
  if(S.chest[day()])return;const b=pick([10,10,15,15,20,25,30]);S.chest[day()]=b;gain(b);
  const c=$('#chestb');c.classList.remove('shake');c.classList.add('open');sfx('open');confetti(120);
- $('#chestr').textContent=`+${b} bonus XP${b>=25?' — jackpot!':''}`;$('#cls').hidden=false}
+ $('#chestr').textContent=`+${b} bonus XP${b>=25?' — jackpot!':''}`;push();$('#cls').hidden=false}
 function keySheet(id){
  const k=KEYS.find(x=>x.id===id);
  sheet(`<div class="kbig"><small>${k.ch?'Suffix key':'Key'}</small><h2>${esc(k.r)}</h2><p>${esc(k.h)}</p></div>
@@ -1124,6 +1145,7 @@ function settings(){
  <div class="row"><span>Slower voice</span><button class="sw" id="tslow">${S.slow?'On':'Off'}</button></div>
  <div class="row"><span>Game sounds and vibration</span><button class="sw" id="tfx">${S.fx?'On':'Off'}</button></div>
  <div class="row"><span>Try the voice${bv?`<br><small style="color:var(--mut)">${esc(bv.name)}</small>`:''}</span><button class="sw" id="tvtest">Play</button></div>
+ <div class="row"><span>Share progress with András</span><button class="sw" id="tshare">${S.share?'On':'Off'}</button></div>
  <div class="row"><span>Start again from zero</span><button class="danger" id="reset">Reset</button></div>
  <p class="foot" style="margin-top:14px">«András» plays András’s voice, saved with the app. «Phone» uses your phone’s Hungarian voice${hv.length?'':' (<b style="color:var(--bad)">none found on this device yet</b>)'}. To get a better phone voice on iPhone: Settings → Accessibility → Spoken Content (or Read &amp; Speak) → Voices → Hungarian, then download «Tünde (Enhanced)». On Android: Settings → Text-to-speech → Google → install Hungarian.</p>
  <button class="btn alt" id="cls" style="margin-top:12px">Close</button>`)}
@@ -1149,11 +1171,14 @@ document.addEventListener('click',e=>{
   case 'ugo':$('#ov').hidden=true;return startUnit(b.dataset.u);
   case 'say':{const q=R.qs[R.i];return say(q.boss?q.order.t:(q.first||q.say),q.ch)}
   case 'peek':R.peek=true;$('#otxt').classList.remove('blur');b.remove();return;
-  case 'misb':S.mission[day()]=1;gain(20);sfx('coin');confetti(50);checkBadges();home();if(S.days[day()]>=GOAL&&!S.chest[day()])chest();return;
+  case 'misb':S.mission[day()]=1;gain(20);sfx('coin');confetti(50);checkBadges();home();push();if(S.days[day()]>=GOAL&&!S.chest[day()])chest();return;
   case 'snd':S.sound=!S.sound;save();$('#snd').innerHTML=S.sound?IC.spk:IC.mute;return;
   case 'gear':return settings();
   case 'tsnd':S.sound=!S.sound;save();b.textContent=S.sound?'On':'Off';$('#snd').innerHTML=S.sound?IC.spk:IC.mute;return;
   case 'tvoice':S.voice=S.voice==='phone'?'rec':'phone';save();b.textContent=S.voice==='phone'?'Phone':'András';return say('Szia Céline! Hogy vagy?');
+  case 'tshare':S.share=!S.share;S.shareSeen=1;save();b.textContent=S.share?'On':'Off';if(S.share)push(true);return;
+  case 'shy':S.share=true;S.shareSeen=1;save();push(true);sfx('coin');$('#ov').hidden=true;home();return setTimeout(next,200);
+  case 'shn':S.share=false;S.shareSeen=1;save();$('#ov').hidden=true;home();return setTimeout(next,200);
   case 'tslow':S.slow=!S.slow;save();b.textContent=S.slow?'On':'Off';return say('Szia Céline! Hogy vagy?');
   case 'tvtest':return say('Szia Céline! Hogy vagy?');
   case 'tfx':S.fx=!S.fx;save();b.textContent=S.fx?'On':'Off';return sfx('ok');
@@ -1180,7 +1205,9 @@ document.addEventListener('keydown',e=>{
 });
 
 home();
-if(!S.v3){S.v3=true;S.intro=true;save();setTimeout(whatsNew,300)}
+if(!S.v3){S.v3=true;S.intro=true;save();if(!S.shareSeen)Q.push(shareSheet);setTimeout(whatsNew,300)}
+else if(!S.shareSeen)setTimeout(shareSheet,400);
+setTimeout(()=>push(true),2500);
 }
 </script>
 </body>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kulcs — Céline’s progress</title>
+<meta name="claude:search" content="A private progress dashboard for a Hungarian learning app: after a password, it shows the learner’s level, streak, daily practice over the last four weeks, progress on each learning path, memory status, the words she finds hardest and badges earned. Green and gold mobile dashboard, like a Duolingo progress report.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2e6e4e">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#161616,#f3f1ec);--mut:light-dark(#666,#a5a5a5);--card:light-dark(#f3f1ed,#1e1e1e);--line:light-dark(#e2ded6,#2e2e2e);--g:#2e6e4e;--r:#c8102e;--y:#ffd23f;--ok:light-dark(#127a3a,#4fd283)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-left))}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--g);color:#fff;padding:22px 0 26px}
+header h1{font-size:34px}
+header p{margin:6px 0 0;opacity:.92}
+.hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.hero div{background:rgba(255,255,255,.14);border-radius:16px;padding:12px}
+.hero b{display:block;font-size:30px;line-height:1.1}
+.hero span{font-size:13px;opacity:.92}
+@media(max-width:560px){.hero{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header><div class="wrap"><h1 id="h">Céline’s Hungarian</h1><p id="sub">Private progress page</p><div class="hero" id="hero" hidden></div></div></header>
+
+<style>
+main{padding:22px 0 40px}
+.login{background:var(--card);border-radius:20px;padding:20px;max-width:420px}
+.login input{width:100%;font-size:16px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);margin:10px 0}
+.btn{display:block;width:100%;padding:12px 18px;border-radius:14px;font-weight:800;font-size:17px;background:var(--g);color:#fff}
+.err{color:var(--r);font-weight:600;font-size:14px;margin:8px 0 0}
+.note{color:var(--mut);font-size:14px;margin:8px 0 0}
+h2.sec{font-size:22px;margin:30px 0 12px}
+.lvl{background:var(--card);border-radius:20px;padding:18px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center}
+.lvl .n{width:64px;height:64px;border-radius:50%;background:var(--y);color:#161616;display:grid;place-items:center;font-size:30px;font-weight:800}
+.lvl h3{font-size:22px}
+.lvl p{margin:2px 0 8px;color:var(--mut);font-size:14px}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--g)}
+.bars{display:grid;grid-template-columns:repeat(28,minmax(0,1fr));gap:3px;align-items:end;height:140px;position:relative;border-bottom:2px solid var(--line)}
+.bars div{background:var(--line);border-radius:4px 4px 0 0;min-height:2px}
+.bars div.met{background:var(--g)}
+.gl{position:absolute;left:0;right:0;border-top:2px dashed var(--mut);opacity:.6}
+.gl span{position:absolute;right:0;top:-20px;font-size:12px;color:var(--mut)}
+.bl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st{background:var(--card);border-radius:16px;padding:14px}
+.st b{display:block;font-size:26px;line-height:1.1}
+.st span{font-size:13px;color:var(--mut)}
+.paths{display:grid;gap:12px}
+.paths div{display:grid;grid-template-columns:120px minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:15px}
+.paths b{font-weight:800}
+.paths small{grid-column:2/-1;color:var(--mut);font-size:13px;margin-top:-8px}
+.stack{display:flex;height:18px;border-radius:99px;overflow:hidden;background:var(--line)}
+.stack i{display:block;height:100%}
+.kl{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
+.kl b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.weak{display:grid;gap:6px}
+.weak div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;background:var(--card);border-radius:12px;padding:10px 12px}
+.weak b{display:block}
+.weak span{color:var(--mut);font-size:14px}
+.weak em{font-style:normal;color:var(--r);font-weight:800;white-space:nowrap}
+.bdg{display:flex;flex-wrap:wrap;gap:8px}
+.bdg span{background:var(--y);color:#161616;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
+.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:30px;color:var(--mut);font-size:14px}
+.foot button{background:var(--card);border-radius:12px;padding:0 14px;font-weight:700}
+select{font:inherit;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+</style>
+<main class="wrap">
+ <form class="login" id="login">
+  <h2 style="font-size:22px">Your private dashboard</h2>
+  <p class="note">Enter the password Claude gave you. It is remembered on this device.</p>
+  <input type="password" id="pw" autocomplete="current-password" aria-label="Password" placeholder="Password">
+  <button class="btn" type="submit" id="go">Open</button>
+  <p class="err" id="err"></p>
+ </form>
+ <div id="out" hidden></div>
+</main>
+
+<script>
+{
+const SB='https://tllvgetutngweuwwdstt.supabase.co',SBK='sb_publishable_aUKROGbZmwCztzPPRExEAg_JfCgqhSU',KEY='kulcs-dash-pw';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=x=>Number.isFinite(+x)?+x:0;
+const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return fmt(d)};
+function ago(iso){if(!iso)return 'not yet';const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<2)return 'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' h ago';const d=Math.round(h/24);return d===1?'yesterday':d+' days ago'}
+let rows=[],sel=0;
+async function load(pw){
+ $('#err').textContent='';$('#go').disabled=true;$('#go').textContent='Opening…';
+ try{
+  const r=await fetch(SB+'/rest/v1/rpc/kulcs_read',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify({p_pass:pw})});
+  if(!r.ok){const t=await r.text();throw new Error(/denied/.test(t)?'denied':'net')}
+  rows=await r.json();try{localStorage.setItem(KEY,pw)}catch(e){}
+  $('#login').hidden=true;$('#out').hidden=false;sel=0;draw();
+ }catch(e){$('#err').textContent=e.message==='denied'?'That password is not right.':'Could not reach the server. Check the connection and try again.';try{if(e.message==='denied')localStorage.removeItem(KEY)}catch(x){}}
+ $('#go').disabled=false;$('#go').textContent='Open'}
+function draw(){
+ if(!rows.length){$('#hero').hidden=true;$('#out').innerHTML=`<div class="login"><h2 style="font-size:22px">Nothing yet</h2><p class="note">Céline hasn’t shared any progress yet. Her app asks her once, the next time she opens it; she can also switch on «Share progress with András» in Settings. Data arrives after her first round.</p></div>${foot()}`;return}
+ const R=rows[sel],D=R.data||{};
+ $('#sub').textContent=`Last practised ${ago(D.last)} · updated ${ago(R.updated_at)}`;
+ const today=num(D.today),goal=num(D.goal)||60;
+ $('#hero').hidden=false;
+ $('#hero').innerHTML=[[num(D.streak),'day streak'],[`${today}<small style="font-size:15px;opacity:.85"> / ${goal}</small>`,'XP today'],[num(D.learned),`of ${num(D.total)} learned`],[num(D.minutes),'minutes in total']].map(([b,s])=>`<div><b>${b}</b><span>${esc(s)}</span></div>`).join('');
+ const days=D.days||{},list=[...Array(28)].map((_,i)=>day(i-27)),mx=Math.max(goal*1.5,...list.map(d=>num(days[d]&&days[d].xp)));
+ const met=list.filter(d=>num(days[d]&&days[d].xp)>=goal).length,mins=list.reduce((a,d)=>a+num(days[d]&&days[d].min),0),active=list.filter(d=>num(days[d]&&days[d].xp)>0).length;
+ const mem=D.mem||{n:0,l:0,s:0,m:0},T=num(D.total)||1;
+ const weekXp=list.slice(-7).reduce((a,d)=>a+num(days[d]&&days[d].xp),0);
+ $('#out').innerHTML=`
+ ${rows.length>1?`<p class="note" style="margin:0 0 12px">Devices: <select id="dev">${rows.map((r,i)=>`<option value="${i}"${i===sel?' selected':''}>Device ${i+1} · updated ${esc(ago(r.updated_at))}</option>`).join('')}</select></p>`:''}
+ <div class="lvl"><div class="n">${num(D.level)}</div><div><h3>${esc(D.title)}</h3><p>${num(D.xp)} XP · ${num(D.toNext)} XP to ${esc(D.next)} · best streak ${num(D.best)} days</p></div></div>
+ <h2 class="sec">Last 4 weeks · active ${active} day${active===1?'':'s'} · goal met ${met}×</h2>
+ <div class="bars">${list.map(d=>{const x=num(days[d]&&days[d].xp);return `<div class="${x>=goal?'met':''}" style="height:${Math.max(1.5,x/mx*100)}%" title="${d}: ${x} XP, ${num(days[d]&&days[d].min)} min"></div>`}).join('')}<div class="gl" style="bottom:${goal/mx*100}%"><span>daily goal ${goal} XP</span></div></div>
+ <div class="bl"><span>4 weeks ago</span><span>${mins} min in 4 weeks · ${weekXp} XP this week</span><span>today</span></div>
+ <h2 class="sec">Paths</h2>
+ <div class="paths">${(D.paths||[]).map(p=>`<div><b>${esc(p.n)}</b><span class="bar"><i style="width:${num(p.done)/Math.max(1,num(p.all))*100}%;background:${/^#[0-9a-f]{6}$/i.test(p.c)?p.c:'var(--g)'}"></i></span><span>${num(p.done)}/${num(p.all)}</span><small>${esc(p.next)}</small></div>`).join('')}</div>
+ <h2 class="sec">Memory</h2>
+ <div class="stack"><i style="width:${num(mem.m)/T*100}%;background:var(--ok)"></i><i style="width:${num(mem.s)/T*100}%;background:#1f6fd1"></i><i style="width:${num(mem.l)/T*100}%;background:var(--y)"></i></div>
+ <div class="kl"><span><b style="background:var(--ok)"></b>${num(mem.m)} mastered</span><span><b style="background:#1f6fd1"></b>${num(mem.s)} solid</span><span><b style="background:var(--y)"></b>${num(mem.l)} learning</span><span><b style="background:var(--line)"></b>${num(mem.n)} not seen</span><span>${num(D.due)} due for repeat today</span></div>
+ <h2 class="sec">Totals</h2>
+ <div class="grid">
+  <div class="st"><b>${D.acc==null?'–':num(D.acc)+'%'}</b><span>accuracy · ${num(D.answers)} answers</span></div>
+  <div class="st"><b>${num(D.rounds)}</b><span>rounds played · ${num(D.perfect)} perfect</span></div>
+  <div class="st"><b>${num(D.keys)}/${num(D.keysAll)}</b><span>keys unlocked</span></div>
+  <div class="st"><b>${num(D.rush)}</b><span>opening nights · ${num(D.orders)} visitor questions</span></div>
+  <div class="st"><b>${num(D.missions)}</b><span>daily missions done</span></div>
+  <div class="st"><b>${(D.badges||[]).length}/${num(D.badgesAll)}</b><span>badges</span></div>
+ </div>
+ <h2 class="sec">Words she finds hard</h2>
+ ${(D.weak||[]).length?`<div class="weak">${D.weak.map(w=>`<div><span><b>${esc(w.hu)}</b><span>${esc(w.en)}</span></span><em>${num(w.miss)}× missed</em></div>`).join('')}</div><p class="note">Use them at home: say them in a sentence, or ask her what they mean.</p>`:'<p class="note">No mistakes yet. Szuper!</p>'}
+ <h2 class="sec">Badges</h2>
+ ${(D.badges||[]).length?`<div class="bdg">${D.badges.map(b=>`<span>${esc(b)}</span>`).join('')}</div>`:'<p class="note">None yet.</p>'}
+ ${foot()}`;
+ const dv=$('#dev');if(dv)dv.onchange=()=>{sel=+dv.value;draw()}}
+const foot=()=>`<div class="foot"><span>Updates each time Céline finishes a round.</span><span><button id="ref">Refresh</button> <button id="out2">Log out</button></span></div>`;
+$('#login').onsubmit=e=>{e.preventDefault();const v=$('#pw').value.trim();if(v)load(v)};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='ref'){let p='';try{p=localStorage.getItem(KEY)||''}catch(x){}if(p)load(p)}
+ if(b.id==='out2'){try{localStorage.removeItem(KEY)}catch(x){}rows=[];$('#out').hidden=true;$('#hero').hidden=true;$('#login').hidden=false;$('#sub').textContent='Private progress page'}});
+let saved='';try{saved=localStorage.getItem(KEY)||''}catch(e){}
+if(saved)load(saved);
+}
+</script>
+</body>
+</html>
