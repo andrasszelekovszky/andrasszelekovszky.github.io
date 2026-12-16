@@ -62,18 +62,24 @@ export function buildLesson(fresh, due, all) {
 }
 export const buildReview = (cards, all) => shuffle(cards.map(c => q(pick(['rev', 'listen', 'build', 'mean']), c, all)));
 export const buildRush = cards => shuffle(cards).slice(0, 8).map(card => ({ kind: 'say', card, answer: card.front }));
-// A key round: use the key to find the right form, then say what it means.
+// A key round. Passage keys (bridge): decode the new word back to one you know, then build it with the key.
+// Other keys: find the form the key makes, then say what it means.
 export function buildKey(key) {
   const pairs = (key.pairs || []).filter(p => p.to);
-  const cards = pairs.map((p, i) => ({ id: `k:${key.id}:${i}`, front: strip(p.to), back: p.meaning, note: '', from: p.from, to: p.to }));
-  const tos = cards.map(c => c.front), means = cards.map(c => c.back).filter(Boolean);
+  const cards = pairs.map((p, i) => ({ id: `k:${key.id}:${i}`, front: strip(p.to), back: p.meaning, note: p.via ? `Standard: ${strip(p.via)}` : '', from: p.from, via: p.via, to: p.to }));
+  const tos = cards.map(c => c.front), froms = cards.map(c => strip(c.from)), means = cards.map(c => c.back).filter(Boolean);
   const out = [];
   cards.forEach(c => {
-    out.push({ kind: 'kform', card: c, from: c.from, rule: key.rule, answer: c.front, options: options(c.front, tos) });
-    if (c.back) out.push({ kind: 'mean', card: c, answer: c.back, options: options(c.back, means) });
+    if (key.kind === 'bridge') {
+      out.push({ kind: 'kdecode', card: c, lang: key.lang, answer: strip(c.from), options: options(strip(c.from), froms) });
+      out.push({ kind: 'kform', card: c, from: c.from, rule: key.rule, answer: c.front, options: options(c.front, tos) });
+    } else {
+      out.push({ kind: 'kform', card: c, from: c.from, rule: key.rule, answer: c.front, options: options(c.front, tos) });
+      if (c.back) out.push({ kind: 'mean', card: c, answer: c.back, options: options(c.back, means) });
+    }
   });
-  const first = shuffle(out.filter(x => x.kind === 'kform')), rest = shuffle(out.filter(x => x.kind === 'mean'));
-  return [...first, ...rest].slice(0, 12);
+  const a = shuffle(out.filter((x, i) => i % 2 === 0)), b = shuffle(out.filter((x, i) => i % 2 === 1));
+  return [...a.slice(0, 7), ...b.slice(0, 5)];
 }
 export function buildBlitz(cards, all) {
   let qs = [];
@@ -145,6 +151,10 @@ export function play(root, opts) {
     } else if (x.kind === 'mean') {
       $('#q').innerHTML = `${chip}<div class="qp"><h2 class="${c.front.length > 22 ? 'long' : ''}">${esc(c.front)}</h2>${voiceBtn}</div><p class="qs">What does it mean?</p>${optsH}`;
       if (!blitz) opts.speak(c);
+    } else if (x.kind === 'kdecode') {
+      $('#q').innerHTML = `${chip}<p class="qs">Decode it with the key</p><div class="qp"><h2 class="long">${hl(c.to)}</h2>${voiceBtn}</div>
+        <p class="qs">${c.via ? 'What does it mean?' : `Which ${esc(x.lang || 'word')} word is it?`}</p>${optsH}`;
+      opts.speak(c);
     } else if (x.kind === 'kform') {
       $('#q').innerHTML = `${chip}<p class="qs">${esc(x.rule)}</p><div class="qp"><h2 class="long">${hl(x.from)}</h2></div><p class="qs">Which one follows the key?</p>${optsH}`;
     } else if (x.kind === 'rev') {
@@ -259,7 +269,7 @@ export function play(root, opts) {
     $('#fb').innerHTML = `<div class="fb ${ok ? 'good' : 'bad'}">
       <div class="fbk">${kin(ok ? 'happy' : 'sad')}</div>
       <div><h3>${ok ? pick(GOOD) : 'Not quite'}${ok && pts ? ` <small>+${pts} XP</small>` : ''}</h3>
-        <div class="pair">${x.card.to ? hl(x.card.to) : esc(x.card.front)}</div><p>${esc(x.card.back)}${x.card.note ? ` · ${esc(x.card.note)}` : ''}</p>${wordsHtml(x.card, true)}</div>
+        <div class="pair">${x.card.to ? `${x.card.from ? `<span class="kfrom">${hl(x.card.from)} → </span>` : ''}${hl(x.card.to)}` : esc(x.card.front)}</div><p>${esc(x.card.back)}${x.card.note ? ` · ${esc(x.card.note)}` : ''}</p>${wordsHtml(x.card, true)}</div>
       <button class="btn bt" id="next">Continue</button></div>`;
     $('#next').onclick = () => { R.i++; ask(); };
     $('#next').scrollIntoView({ behavior: 'smooth', block: 'end' });

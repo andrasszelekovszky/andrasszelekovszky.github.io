@@ -653,6 +653,7 @@ async function renderHome() {
   actions.blitz = () => startBlitz();
   actions.rush = () => startRush();
   actions.newkeys = (d, el) => findKeys(c, el);
+  actions.bridgekeys = (d, el) => findKeys(c, el, 'bridge');
   autoKeys(c, cd);
   actions.story = d => go(`#/story/${d.id}`);
   actions.unlock = (d, el) => unlockEpisode(c, el);
@@ -850,6 +851,8 @@ function runRound(mode, title, questions, scenarioId, keyId) {
       if (mode === 'blitz') st.blitz_best = Math.max(st.blitz_best, res.ok);
       if (mode === 'key' && keyId) {
         const prev = cd.keyStates.get(keyId);
+        const kk = cd.keys.find(x => x.id === keyId);
+        if (!prev && kk?.kind === 'bridge') setTimeout(() => toast(`+${(kk.pairs || []).length} words decoded`), 400);
         const row = { user_id: me(), key_id: keyId, rounds: (prev?.rounds || 0) + 1, best: Math.max(prev?.best || 0, res.n ? Math.round((res.ok / res.n) * 100) : 0), updated_at: new Date().toISOString() };
         cd.keyStates.set(keyId, row);
         sb.from('kl_key_state').upsert(row).then(({ error }) => error && console.error(error));
@@ -1271,11 +1274,32 @@ function keyLevel(k, cd) {
   const st = cd.keyStates.get(k.id);
   return !st ? 0 : st.best >= 90 ? 3 : st.best >= 60 ? 2 : 1;
 }
+// Words decoded: every pair of a passage key you have practised.
+const decoded = cd => (cd.keys || []).filter(k => k.kind === 'bridge' && cd.keyStates.has(k.id)).reduce((n, k) => n + (k.pairs || []).length, 0);
+const KEY_LABEL = { bridge: 'Passage key', word: 'Word key', grammar: 'Grammar' };
+const keyIcon = k => (k.kind === 'grammar' ? IC.link : IC.key);
+const SPEAK_CHOICES = ['English', 'French', 'German', 'Hungarian', 'Spanish', 'Italian', 'Portuguese', 'Dutch', 'Romanian', 'Polish', 'Russian', 'Arabic', 'Turkish'];
+function speaksPicker() {
+  const mine = S.profile.speaks || [];
+  return `<div class="plan stack speaks"><h3>Languages you already speak</h3>
+    <p class="mut small">Passage keys start from these: the words you already know become ${esc(course()?.target_name || 'new')} words.</p>
+    <div class="chips">${SPEAK_CHOICES.filter(l => l !== course()?.target_name).map(l => `<button class="pick ${mine.includes(l) ? 'on' : ''}" data-act="speak" data-l="${l}">${mine.includes(l) ? IC.check : ''}${l}</button>`).join('')}</div></div>`;
+}
+function bindSpeaks(again) {
+  actions.speak = async d => {
+    const mine = new Set(S.profile.speaks || []);
+    mine.has(d.l) ? mine.delete(d.l) : mine.add(d.l);
+    S.profile.speaks = [...mine];
+    sfx('tap');
+    again();
+    await q(sb.from('kl_profiles').update({ speaks: S.profile.speaks }).eq('id', me()));
+  };
+}
 const dots = n => `<span class="lv">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 function keyTile(k, cd) {
   const first = (k.pairs || [])[0];
   return `<a class="ktile ${k.kind}" href="#/k/${k.id}">
-    <span class="kk">${k.kind === 'grammar' ? IC.link : IC.key}<small>${k.kind === 'grammar' ? 'Grammar' : 'Word key'}</small></span>
+    <span class="kk">${keyIcon(k)}<small>${KEY_LABEL[k.kind] || 'Key'}${k.lang ? ` · from ${esc(k.lang)}` : ''}${k.kind === 'bridge' ? ` · ${plural((k.pairs || []).length, 'word')}` : ''}</small></span>
     <b>${esc(k.title)}</b>
     ${first ? `<span class="kp">${hl(first.from)} <i>→</i> ${hl(first.to)}</span>` : ''}
     ${dots(keyLevel(k, cd))}</a>`;
@@ -1283,22 +1307,24 @@ function keyTile(k, cd) {
 function keysSection(cd) {
   const keys = cd.keys || [];
   const learned = cd.cards.filter(x => x.status === 'active').length;
-  return `<h2 class="sec">Keys · how words connect</h2>
+  const dec = decoded(cd);
+  return `<h2 class="sec">Keys · how words connect${dec ? ` <small class="dec">${IC.key} ${dec} words decoded</small>` : ''}</h2>
     ${keys.length ? `<div class="keyrow">${keys.slice(-6).reverse().map(k => keyTile(k, cd)).join('')}</div>
       <div class="row2"><a class="btn alt" href="#/keys">All ${plural(keys.length, 'key')}</a><button class="btn alt" data-act="newkeys">${IC.sparkle} Find new keys</button></div>`
-      : `<div class="ktile empty"><span class="kk">${IC.key}<small>Keys</small></span><b>One key opens many words</b>
-        <p>Word families, endings, words that look like ones you know, and the grammar behind your phrases: found in what you learn.</p>
-        <button class="btn" data-act="newkeys" ${learned >= 5 ? '' : 'disabled'}>${learned >= 5 ? 'Find my first keys' : 'Learn 5 phrases first'}</button></div>`}`;
+      : `<div class="ktile empty bridge"><span class="kk">${IC.key}<small>Passage keys</small></span><b>You already know hundreds of words</b>
+        <p>One rule turns words you know into new ones: water → Wasser, curator → kurátor. Plus the endings and the grammar behind your phrases.</p>
+        <button class="btn" data-act="${learned >= 5 ? 'newkeys' : 'bridgekeys'}">Find my first keys</button></div>`}`;
 }
-async function findKeys(c, el) {
+async function findKeys(c, el, focus) {
+  const label = el?.innerHTML;
   if (el) { el.disabled = true; el.textContent = 'Looking for keys…'; }
   try {
-    const r = await ai('keys', { course_id: c.id });
+    const r = await ai('keys', { course_id: c.id, focus });
     await loadCourseData();
     sfx('open');
     toast(r.keys ? `${plural(r.keys, 'new key')} found.` : 'No new keys this time. Learn a few more phrases.');
     route();
-  } catch (e) { if (el) { el.disabled = false; el.innerHTML = `${IC.sparkle} Find new keys`; } throw e; }
+  } catch (e) { if (el) { el.disabled = false; el.innerHTML = label; } throw e; }
 }
 // The first keys arrive on their own once there are enough phrases.
 function autoKeys(c, cd) {
@@ -1315,16 +1341,23 @@ function autoKeys(c, cd) {
 async function renderKeys() {
   loading();
   const cd = await ensureCourseData();
-  const keys = cd.keys || [];
-  const word = keys.filter(k => k.kind !== 'grammar'), gram = keys.filter(k => k.kind === 'grammar');
-  view(`<div class="wrap pad">
-    <a class="back" href="#/today">${IC.back} Back</a>
-    <div class="uhead" style="--pc:#6a4fc9"><small>${plural(keys.length, 'key')} · ${[...cd.keyStates.values()].length} practised</small><h1>Your keys</h1><span class="pt">🗝️</span></div>
-    ${word.length ? `<h2 class="sec">Word keys</h2><div class="keygrid">${word.map(k => keyTile(k, cd)).join('')}</div>` : ''}
-    ${gram.length ? `<h2 class="sec">Grammar</h2><div class="keygrid">${gram.map(k => keyTile(k, cd)).join('')}</div>` : ''}
-    <button class="btn big" data-act="newkeys">${IC.sparkle} Find new keys</button>
-  </div>`, 'today');
-  actions.newkeys = (d, el) => findKeys(course(), el);
+  const paint = () => {
+    const keys = cd.keys || [];
+    const group = (kind, title, sub) => { const ks = keys.filter(k => k.kind === kind); return ks.length ? `<h2 class="sec">${title}</h2>${sub ? `<p class="mut small">${sub}</p>` : ''}<div class="keygrid">${ks.map(k => keyTile(k, cd)).join('')}</div>` : ''; };
+    view(`<div class="wrap pad">
+      <a class="back" href="#/today">${IC.back} Back</a>
+      <div class="uhead" style="--pc:#6a4fc9"><small>${plural(keys.length, 'key')} · ${decoded(cd)} words decoded</small><h1>Your keys</h1><span class="pt">🗝️</span></div>
+      ${speaksPicker()}
+      <div class="row2"><button class="btn" data-act="bridgekeys">${IC.key} Find passage keys</button><button class="btn alt" data-act="newkeys">${IC.sparkle} Mixed keys</button></div>
+      ${group('bridge', 'Passage keys', 'Éric Moreau’s «clés de passage»: one rule, and the words you know become new words.')}
+      ${group('word', 'Word keys')}
+      ${group('grammar', 'Grammar')}
+    </div>`, 'today');
+    actions.newkeys = (d, el) => findKeys(course(), el);
+    actions.bridgekeys = (d, el) => findKeys(course(), el, 'bridge');
+    bindSpeaks(paint);
+  };
+  paint();
 }
 async function renderKey(id) {
   loading();
@@ -1336,13 +1369,13 @@ async function renderKey(id) {
   view(`<div class="wrap pad">
     <a class="back" href="#/keys">${IC.back} Keys</a>
     <div class="khead ${k.kind}">
-      <span class="kk">${k.kind === 'grammar' ? IC.link : IC.key}<small>${k.kind === 'grammar' ? 'Grammar' : 'Word key'}</small></span>
+      <span class="kk">${keyIcon(k)}<small>${KEY_LABEL[k.kind] || 'Key'}${k.lang ? ` · from ${esc(k.lang)}` : ''}${k.kind === 'bridge' ? ` · opens ${plural((k.pairs || []).length, 'word')}` : ''}</small></span>
       <h1>${esc(k.title)}</h1>
       <p class="rule">${esc(k.rule)}</p>
     </div>
     <p class="khow">${esc(k.how)}</p>
     <div class="pairs">${(k.pairs || []).map((p, i) => `<button class="pairrow" data-act="sayk" data-i="${i}">
-      <span class="pf">${hl(p.from)}</span><span class="pa">${IC.arrow}</span><span class="pt2"><b>${hl(p.to)}</b><small>${esc(p.meaning)}</small></span>${IC.spk}</button>`).join('')}</div>
+      <span class="pf">${hl(p.from)}${p.via ? `<small>${hl(p.via)}</small>` : ''}</span><span class="pa">${IC.arrow}</span><span class="pt2"><b>${hl(p.to)}</b><small>${esc(p.meaning)}</small></span>${IC.spk}</button>`).join('')}</div>
     ${k.tip ? `<div class="mission"><span class="lbl">Remember it</span><p>${esc(k.tip)}</p></div>` : ''}
     ${ex.length ? `<h2 class="sec">In your phrases</h2><div class="keys">${ex.map(x => phraseRow(x, cd)).join('')}</div>` : ''}
     <button class="btn big" data-act="practise">${st ? `Practise again · best ${st.best}%` : 'Practise this key'}</button>
@@ -1542,6 +1575,7 @@ function renderMe() {
       <div class="chips">${[[20, 'Relaxed'], [50, 'Regular'], [100, 'Serious'], [150, 'Intense']].map(([n, l]) => `<button class="pick ${goal() === n ? 'on' : ''}" data-act="goal" data-n="${n}">${l} · ${n} XP</button>`).join('')}</div>
       <button class="pick ${prefs.fx ? 'on' : ''}" data-act="snd">${prefs.fx ? IC.spk : IC.mute} Sounds and vibration ${prefs.fx ? 'on' : 'off'}</button></div>
     ${reminderBox()}
+    ${speaksPicker()}
     ${c ? `<form data-form="life" class="plan stack"><h3>Your life in ${esc(c.target_name)}</h3>
       <p class="mut small">I write every phrase from this. Update it when something changes: a new job, a trip, new people.</p>
       <textarea name="context" rows="5">${esc(c.context)}</textarea>
@@ -1557,6 +1591,7 @@ function renderMe() {
   forms.life = async f => { Object.assign(c, await q(sb.from('kl_courses').update({ context: f.context.trim(), level: f.level }).eq('id', c.id).select().single())); toast('Saved. New phrases will follow it.'); };
   actions.goal = async d => { S.stats.goal = Number(d.n); localStorage.setItem('kl.goal', d.n); sfx('tap'); renderMe(); await saveStats(); };
   bindReminders();
+  bindSpeaks(renderMe);
   actions.snd = () => { prefs.fx = !prefs.fx; sfx('tap'); renderMe(); };
   actions.pick = d => { S.courseId = d.id; localStorage.setItem('kl.course', d.id); S.cd = null; go('#/today'); };
   actions.out = async () => { await sb.auth.signOut(); };

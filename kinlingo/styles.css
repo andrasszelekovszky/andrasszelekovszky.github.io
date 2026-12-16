@@ -495,3 +495,14 @@ mark { background: color-mix(in srgb, var(--yel) 60%, transparent); color: inher
 .ktile .lv i.on { background: #6a4fc9; }
 .ktile.grammar .lv i.on { background: #0e8a8a; }
 .intro .wds .wd { background: var(--bg); }
+/* passage keys */
+.ktile.bridge { background: color-mix(in srgb, #b5651d 10%, var(--bg)); }
+.bridge .kk { color: #b5651d; }
+.ktile.bridge .lv i.on { background: #b5651d; }
+.khead.bridge { background: #b5651d; }
+.sec .dec { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; color: #b5651d; background: color-mix(in srgb, #b5651d 12%, transparent); border-radius: 99px; padding: 2px 9px; vertical-align: middle; margin-left: 4px; }
+.sec .dec svg { width: 14px; height: 14px; }
+.kfrom { color: var(--mut); font-weight: 400; }
+.pairrow .pf small { display: block; font-size: 13px; margin-top: 2px; }
+.speaks .chips .pick svg { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
+.khead.bridge .kk, .khead.grammar .kk, .khead .kk { color: rgba(255, 255, 255, .88); }
