@@ -8,7 +8,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const words = s => s.replace(/[.!?¿¡,;:«»"“”]/g, ' ').split(/\s+/).filter(Boolean);
 const norm = s => words(s).join(' ').toLowerCase();
 
-const GOOD = ['Nice!', 'Exactly!', 'Spot on!', 'Yes!', 'Perfect!', 'You got it!'];
+const GOOD = ['Right', 'Exactly', 'Well done', 'Yes', 'Correct'];
 
 function options(answer, pool) {
   const others = shuffle([...new Set(pool.filter(x => x && norm(x) !== norm(answer)))]).slice(0, 3);

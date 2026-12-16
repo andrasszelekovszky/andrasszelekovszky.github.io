@@ -1,4 +1,4 @@
-import { sb, q, ai, SITE, BUCKET } from './db.js';
+import { sb, q, ai, naturalVoice, SITE, BUCKET } from './db.js';
 import { LANGS, BASE_LANGS, langByCode } from './langs.js';
 import { CONTEXTS, packFor } from './packs.js';
 import { schedule, isKnown, dayKey } from './srs.js';
@@ -234,26 +234,56 @@ function voiceFor(card) {
 }
 const voiceName = card => { const r = voiceFor(card); return r ? firstName(personById(r.recorder)) : null; };
 let audio = null;
+let voicesOff = false; // set when the natural-voice service is not switched on
+const ttsPending = new Map();
+async function signed(path) {
+  let url = urlCache.get(path);
+  if (!url) { url = (await q(sb.storage.from(BUCKET).createSignedUrl(path, 3600))).signedUrl; urlCache.set(path, url); }
+  return url;
+}
+// The best voice for a phrase: someone you know, then a natural voice, then the phone's best voice.
+async function voiceUrl(card) {
+  const r = voiceFor(card);
+  if (r) return signed(r.path);
+  if (card.tts_path) return signed(card.tts_path);
+  if (voicesOff) return null;
+  if (!ttsPending.has(card.id)) {
+    ttsPending.set(card.id, naturalVoice(card.id).then(d => {
+      card.tts_path = d.path;
+      const c = S.cd?.cards.find(x => x.id === card.id);
+      if (c) c.tts_path = d.path;
+      urlCache.set(d.path, d.url);
+      return d.url;
+    }).catch(e => { if (e.code === 'no_key') voicesOff = true; ttsPending.delete(card.id); return null; }));
+  }
+  return ttsPending.get(card.id);
+}
+// Warm up the voices of a round so playback is instant.
+async function prefetchVoices(cards) {
+  for (const c of cards) { if (voicesOff) return; await voiceUrl(c).catch(() => {}); }
+}
+let phoneVoices = [];
+const loadVoices = () => { try { phoneVoices = speechSynthesis.getVoices(); } catch { /* none */ } };
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function bestPhoneVoice(tag) {
+  const base = tag.split('-')[0].toLowerCase();
+  const list = phoneVoices.filter(v => v.lang.toLowerCase().startsWith(base));
+  const score = v => (/premium|enhanced|natural|neural|online/i.test(v.name) ? 4 : 0) + (/google|siri/i.test(v.name) ? 2 : 0)
+    + (v.lang.toLowerCase() === tag.toLowerCase() ? 3 : 0) + (v.localService === false ? 1 : 0);
+  return list.sort((a, b) => score(b) - score(a))[0] || null;
+}
 async function speak(card) {
   try {
     speechSynthesis?.cancel();
     audio?.pause();
-    const r = voiceFor(card);
-    if (r) {
-      let url = urlCache.get(r.path);
-      if (!url) {
-        const { signedUrl } = await q(sb.storage.from(BUCKET).createSignedUrl(r.path, 3600));
-        url = signedUrl;
-        urlCache.set(r.path, url);
-      }
-      audio = new Audio(url);
-      await audio.play();
-      return;
-    }
-    const tts = langByCode(course()?.target_lang).tts;
-    if (!tts || !('speechSynthesis' in window)) return;
+    const url = await voiceUrl(card);
+    if (url) { audio = new Audio(url); await audio.play(); return; }
+    const tag = langByCode(course()?.target_lang).tts;
+    if (!tag || !('speechSynthesis' in window)) return;
     const u = new SpeechSynthesisUtterance(card.front);
-    u.lang = tts;
+    const v = bestPhoneVoice(tag);
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : tag;
     u.rate = 0.92;
     speechSynthesis.speak(u);
   } catch { /* audio is a bonus, never block the game */ }
@@ -405,7 +435,7 @@ async function writeCourse(c, picked) {
   try {
     const r = await ai('course', { course_id: c.id, places: picked.map(x => x.title) });
     await loadCourseData();
-    sfx('open'); confetti(120);
+    sfx('open');
     toast(`Ready: ${plural(r.situations, 'situation')} and ${plural(r.phrases, 'phrase')}, written for you.`);
     go('#/today');
   } catch (e) {
@@ -500,7 +530,7 @@ async function renderHome() {
   <div class="wrap" id="home">
     <div class="greet">${kin(mood)}<div class="bub">${esc(hello)} ${esc(firstName(S.profile))}! ${esc(tip)}</div></div>
 
-    ${nudges.map(n => { const p = personById(n.from_user); return `<div class="dlg">${avatar(p)}<div class="b2"><small>${esc(firstName(p))} ${n.kind === 'cheer' ? 'cheers you on' : 'nudges you'}</small><b class="msg">${esc(n.message || (n.kind === 'cheer' ? 'Proud of you! 👏' : 'Time for your phrases? 😉'))}</b><button class="ib" data-act="seen" data-id="${n.id}" aria-label="Dismiss">${IC.x}</button></div></div>`; }).join('')}
+    ${nudges.map(n => { const p = personById(n.from_user); return `<div class="dlg">${avatar(p)}<div class="b2"><small>${esc(firstName(p))} ${n.kind === 'cheer' ? 'cheers you on' : 'nudges you'}</small><b class="msg">${esc(n.message || (n.kind === 'cheer' ? 'Proud of you.' : 'Time for your phrases?'))}</b><button class="ib" data-act="seen" data-id="${n.id}" aria-label="Dismiss">${IC.x}</button></div></div>`; }).join('')}
 
     ${empty ? `<form data-form="lifewrite" class="plan stack">
       <h3>Let's write your course</h3>
@@ -535,7 +565,7 @@ async function renderHome() {
 
     <h2 class="sec">This week</h2>
     ${S.kin.length ? `<div class="plan duel">${week.map((w, i) => `<a class="du" href="${w.p.id === me() ? '#/progress' : `#/p/${w.p.id}`}">
-        ${avatar(w.p, 'sm')}<span class="dn"><b>${w.p.id === me() ? 'You' : esc(firstName(w.p))}${i === 0 && w.week ? ' 👑' : ''}</b><small>${w.streakNow ? `${IC.fire} ${w.streakNow}` : ''} Level ${level(w.xp).l}</small></span>
+        ${avatar(w.p, 'sm')}<span class="dn"><b>${w.p.id === me() ? 'You' : esc(firstName(w.p))}</b><small>${w.streakNow ? `${IC.fire} ${w.streakNow}` : ''} Level ${level(w.xp).l}</small></span>
         <span class="dbar"><i style="width:${(w.week / maxWeek) * 100}%;background:${esc(w.p.color)}"></i></span><b class="dx">${w.week} XP</b></a>`).join('')}</div>`
       : `<div class="invite"><h3>${IC.heart} Learn with your people</h3><p>Invite your partner or a friend: they record phrases in their voice, you follow each other's progress and race for the week's crown.</p><a class="btn white" href="#/people">Invite someone</a></div>`}
     <p class="foot">Level ${L.l} · ${L.t} · ${L.left} XP to the next level.</p>
@@ -552,7 +582,7 @@ async function renderHome() {
     const mm = mission(cd);
     localStorage.setItem(mm.key, JSON.stringify({ id: mm.id, done: true }));
     const reached = gain(20);
-    sfx('coin'); confetti(80);
+    sfx('coin');
     await saveStats();
     toast('+20 XP. Real life is the best teacher!');
     if (reached) return chest(() => renderHome());
@@ -608,7 +638,7 @@ function newSituation(c) {
       const r = await ai('situation', { course_id: c.id, title: f.title.trim() });
       close();
       await loadCourseData();
-      sfx('open'); confetti(80);
+      sfx('open');
       toast(`${plural(r.phrases, 'phrase')} written for "${f.title.trim()}".`);
       go(`#/s/${r.scenario_id}`);
     } catch (e) {
@@ -654,6 +684,7 @@ function runRound(mode, title, questions, scenarioId) {
   const L0 = level();
   tabs.hidden = true;
   const idx = cd.scenarios.findIndex(x => x.id === scenarioId);
+  prefetchVoices([...new Map(questions.map(x => [x.card.id, x.card])).values()]);
   play(main, {
     mode, title, questions,
     color: idx >= 0 ? PATH_COLORS[idx % PATH_COLORS.length] : 'var(--brand)',
@@ -692,7 +723,7 @@ function runRound(mode, title, questions, scenarioId) {
 
 function done(mode, res, cont) {
   sfx(res.perfect ? 'lvl' : 'coin');
-  if (res.perfect || mode === 'blitz') confetti(res.perfect ? 140 : 80);
+  if (res.perfect) confetti(60);
   const acc = res.n ? Math.round((res.ok / res.n) * 100) : 0;
   view(`<div class="wrap done">
     <div class="bigi">${kin(acc >= 60 ? 'happy' : 'sad')}</div>
@@ -710,11 +741,11 @@ function done(mode, res, cont) {
   $('#cont').onclick = cont;
 }
 function levelUp(L, next) {
-  sfx('lvl'); confetti(160);
+  sfx('lvl'); confetti(70);
   sheet(`<div class="cel"><div class="bigi">${kin('happy')}</div><p class="kick">LEVEL UP</p><h2>Level ${L.l} · ${esc(L.t)}</h2><p>${L.left} XP to the next level. Weiter so!</p><button class="btn" data-close>Super</button></div>`, next);
 }
 function badgeSheet(b, next) {
-  sfx('coin'); confetti(90);
+  sfx('coin');
   sheet(`<div class="cel"><div class="bdg got big"><span class="bi">${IC[b.i]}</span></div><p class="kick">NEW BADGE</p><h2>${esc(b.n)}</h2><p>${esc(b.d)}</p><button class="btn" data-close>Nice</button></div>`, next);
 }
 function chest(next) {
@@ -732,7 +763,7 @@ function chest(next) {
     saveStats().catch(fail);
     const ch = $('#chestb', el);
     ch.classList.remove('shake'); ch.classList.add('open');
-    sfx('open'); confetti(120);
+    sfx('open'); confetti(50);
     $('#chestr', el).textContent = `+${b} bonus XP${b >= 25 ? ' — jackpot!' : ''}`;
     $('#chestok', el).hidden = false;
   };
@@ -1037,7 +1068,7 @@ async function joinWith(code, relation) {
   const other = await q(sb.rpc('kl_join', { p_code: code.trim().toUpperCase(), p_relation: relation }));
   localStorage.removeItem('kl.join');
   await loadKin();
-  sfx('open'); confetti(100);
+  sfx('open');
   toast(`You and ${firstName(other)} are connected.`);
   go(`#/p/${other.id}`);
 }
@@ -1078,7 +1109,7 @@ async function renderPerson(id) {
     </div></header>
     <div class="wrap pad">
       <div class="greet small">${kin(a.week > mine.week ? 'sad' : 'happy')}<div class="bub">${esc(lead)}</div></div>
-      <div class="row2"><button class="btn" data-act="cheer">👏 Cheer</button><button class="btn alt" data-act="nudge">👉 Nudge</button></div>
+      <div class="row2"><button class="btn" data-act="cheer">Cheer</button><button class="btn alt" data-act="nudge">Nudge</button></div>
       <form data-form="msg" class="inline"><input name="message" placeholder="Or send a short note" maxlength="140" aria-label="Note"><button class="btn small" type="submit">Send</button></form>
       ${tc ? `
         ${theirCourses.length > 1 ? `<div class="chips">${theirCourses.map(c => `<button class="pick ${c.id === tc.id ? 'on' : ''}" data-act="tc" data-id="${c.id}">${esc(c.target_name)}</button>`).join('')}</div>` : ''}

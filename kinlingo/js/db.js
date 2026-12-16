@@ -31,3 +31,16 @@ export async function ai(mode, payload = {}) {
   }
   return data;
 }
+
+// A natural voice for a phrase (see the kl-voice edge function). Returns a signed link.
+export async function naturalVoice(cardId) {
+  const { data, error } = await sb.functions.invoke('kl-voice', { body: { card_id: cardId } });
+  if (error) {
+    let code;
+    try { code = (await error.context.json()).code; } catch { /* not JSON */ }
+    const e = new Error(error.message);
+    e.code = code;
+    throw e;
+  }
+  return data;
+}

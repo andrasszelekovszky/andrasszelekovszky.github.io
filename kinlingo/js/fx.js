@@ -22,10 +22,10 @@ export function sfx(kind) {
     const now = AC.currentTime;
     seq.forEach(([f, t, d]) => {
       const o = AC.createOscillator(), g = AC.createGain();
-      o.type = kind === 'bad' ? 'square' : 'triangle';
+      o.type = 'sine';
       o.frequency.value = f;
       g.gain.setValueAtTime(.0001, now + t);
-      g.gain.exponentialRampToValueAtTime(kind === 'bad' ? .08 : .22, now + t + .012);
+      g.gain.exponentialRampToValueAtTime(kind === 'bad' ? .04 : .1, now + t + .012);
       g.gain.exponentialRampToValueAtTime(.0001, now + t + d);
       o.connect(g).connect(AC.destination);
       o.start(now + t);
@@ -34,7 +34,7 @@ export function sfx(kind) {
   } catch { /* no audio */ }
   try {
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-    if (navigator.vibrate) navigator.vibrate(kind === 'bad' ? [40, 40, 40] : kind === 'tap' ? 8 : 20);
+    if (navigator.vibrate) navigator.vibrate(kind === 'bad' ? [25, 30, 25] : kind === 'tap' ? 5 : 12);
   } catch { /* no vibration */ }
 }
 
