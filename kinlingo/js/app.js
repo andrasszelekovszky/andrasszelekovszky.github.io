@@ -1,9 +1,9 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js';
-import { CONTEXTS, packFor, hasPacks } from './packs.js';
-import { schedule, isKnown, dayKey } from './srs.js';
-import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes } from './fx.js';
-import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612161737';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612161737';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612161737';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612161737';
+import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes } from './fx.js?v=202612161737';
+import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612161737';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
