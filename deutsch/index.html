@@ -1083,12 +1083,14 @@ function bestVoice(ch){
  const sc=v=>(/premium|enhanced|natural|neural|online/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(ch&&/de-CH/i.test(v.lang)?3:0)+(/de-DE/i.test(v.lang)?1:0)+(v.localService===false?1:0);
  return de.sort((a,b)=>sc(b)-sc(a))[0]}
 function tts(t,ch){try{const u=new SpeechSynthesisUtterance(t),v=bestVoice(ch);if(v)u.voice=v;u.lang=v?v.lang:'de-DE';u.rate=.92;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
-let cur=null;
+const AU=new Audio(),PACKED=!/github\.io$/.test(location.hostname);let PK=null;const BUF={};
+if(PACKED){fetch('audio/pack.json').then(r=>r.ok?r.json():null).then(j=>{if(!j)return;PK=j;[...new Set(Object.values(j).map(v=>v[0]))].forEach(n=>fetch('audio/pack'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b)BUF[n]=b}).catch(()=>{}))}).catch(()=>{})}
 function say(t,ch){
  if(!S.sound||!t)return;
  if(S.voice==='phone')return tts(t,ch);
- try{if(cur)cur.pause();let done=false;const fb=()=>{if(!done){done=true;tts(t,ch)}};
-  cur=new Audio('audio/'+slug(t)+'.mp3');cur.onerror=fb;const p=cur.play();if(p&&p.catch)p.catch(fb)}catch(e){tts(t,ch)}}
+ let url='audio/'+slug(t)+'.mp3';
+ if(PACKED){const e=PK&&PK[slug(t)];if(!e||!BUF[e[0]])return tts(t,ch);url=URL.createObjectURL(new Blob([BUF[e[0]].slice(e[1],e[1]+e[2])],{type:'audio/mpeg'}))}
+ try{AU.pause();let done=false;const fb=()=>{if(!done){done=true;tts(t,ch)}};AU.onerror=fb;AU.src=url;const p=AU.play();if(p&&p.catch)p.catch(fb)}catch(e){tts(t,ch)}}
 
 // ---------- sound effects ----------
 let AC=null;
