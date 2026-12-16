@@ -3,7 +3,7 @@ import { LANGS, BASE_LANGS, langByCode } from './langs.js';
 import { CONTEXTS, packFor } from './packs.js';
 import { schedule, isKnown, dayKey } from './srs.js';
 import { sfx, confetti, kin, IC, prefs } from './fx.js';
-import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, wordsHtml, hl } from './game.js';
+import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -140,6 +140,8 @@ async function loadCourseData(courseId = S.courseId) {
   (await fetchAll(() => sb.from('kl_card_state').select('*').eq('user_id', me()))).forEach(s => ids.has(s.card_id) && states.set(s.card_id, s));
   const recMap = new Map();
   recs.forEach(r => { if (!recMap.has(r.card_id)) recMap.set(r.card_id, []); recMap.get(r.card_id).push(r); });
+  const gTitle = new Map(keys.map(k => [k.id, k.title]));
+  cards.forEach(c => { c.gtitle = c.grammar_key ? gTitle.get(c.grammar_key) || '' : ''; });
   S.cd = { courseId, scenarios, cards, states, recs: recMap, keys, keyStates };
   return S.cd;
 }
@@ -343,6 +345,7 @@ const routes = [
   [/^#\/story\/([\w-]+)$/, renderStory],
   [/^#\/k\/([\w-]+)$/, renderKey],
   [/^#\/keys$/, renderKeys],
+  [/^#\/grammar$/, renderGrammar],
   [/^#\/start$/, renderStart],
   [/^#\/join\/(\w+)$/, renderJoin],
   [/^#\/newpass$/, renderNewPassword],
@@ -579,6 +582,7 @@ async function renderHome() {
   const nextSit = sits.find(x => x.next) || null;
   const m = mission(cd);
   const empty = !cd.cards.length;
+  const gNow = gCurrent(cd);
   const L = level();
   const hello = langByCode(c.target_lang).hello;
   const tip = empty ? "Tell me about your life and I'll write your first phrases."
@@ -606,12 +610,13 @@ async function renderHome() {
       <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <button class="btn" type="submit">Write my course</button></form>` : `
     <div class="plan">
-      <h3>Today's plan · ${[!due.length, !nextSit || todayXp() >= goal()].filter(Boolean).length}/2</h3>
+      <h3>Today's plan · ${[!due.length, !nextSit || todayXp() >= goal(), !gNow || gDoneToday(cd)].filter(Boolean).length}/3</h3>
       <button class="pr0 ${due.length ? 'next' : 'ok'}" data-act="review" ${due.length ? '' : 'disabled'}>
         <span class="n">${due.length ? '1' : IC.check}</span><span><b>${due.length ? `Repeat ${plural(due.length, 'phrase')}` : 'Memory is fresh'}</b><small>${due.length ? 'Before they slip away' : 'Nothing to repeat right now'}</small></span>${due.length ? IC.arrow : ''}</button>
       ${nextSit ? `<button class="pr0 ${due.length ? '' : 'next'}" data-act="lesson" data-id="${nextSit.s.id}">
         <span class="n">2</span><span><b>${esc(nextSit.s.emoji)} ${esc(nextSit.s.title)}</b><small>${nextSit.seen}/${nextSit.cards.length} phrases · next: ${esc(nextSit.next.front)}</small></span>${IC.arrow}</button>`
         : `<button class="pr0 ok" disabled><span class="n">${IC.check}</span><span><b>Every phrase discovered</b><small>Write a new situation below</small></span></button>`}
+      ${gNow ? `<a class="pr0 ${gDoneToday(cd) ? 'ok' : ''}" href="#/k/${gNow.id}"><span class="n">${gDoneToday(cd) ? IC.check : '3'}</span><span><b>Grammar · ${esc(gNow.title)}</b><small>Step ${gIndex(cd, gNow) + 1} of ${gPath(cd).length} · ${plural(gPhrases(cd, gNow).length, 'of your phrases', 'of your phrases')} use it</small></span>${IC.arrow}</a>` : ''}
     </div>`}
 
     ${m && !empty ? `<div class="mission"><span class="lbl">Today's mission</span><p>Say «${esc(m.card.front)}» to someone today, out loud.</p>
@@ -632,6 +637,7 @@ async function renderHome() {
       <button class="btn alt boss" data-act="rush" ${learnedCount() >= 3 ? '' : 'disabled'}>${IC.mic} Morning rush · say it out loud</button>
       <a class="btn alt boss" href="#/log">${IC.pen} Log what you heard today</a>
     </div>
+    ${grammarSection(cd)}
     ${keysSection(cd)}`}
 
     <h2 class="sec">This week</h2>
@@ -654,7 +660,9 @@ async function renderHome() {
   actions.rush = () => startRush();
   actions.newkeys = (d, el) => findKeys(c, el);
   actions.bridgekeys = (d, el) => findKeys(c, el, 'bridge');
+  actions.planpath = (d, el) => planGrammar(c, el);
   autoKeys(c, cd);
+  autoGrammar(c, cd);
   actions.story = d => go(`#/story/${d.id}`);
   actions.unlock = (d, el) => unlockEpisode(c, el);
   actions.recap = () => shareWeek();
@@ -796,8 +804,10 @@ function startLesson(scenarioId) {
   const due = [...dueHere, ...dueCards(cd).filter(x => !inSit.includes(x))].slice(0, fresh.length ? 3 : 8);
   const s = cd.scenarios.find(x => x.id === scenarioId);
   const title = s ? `${s.emoji} ${s.title}` : 'From your people';
-  if (!fresh.length && !due.length) return runRound('review', title, buildReview(shuffle(inSit).slice(0, 8), cd.cards), scenarioId);
-  runRound('lesson', title, buildLesson(fresh, due, cd.cards), scenarioId);
+  const g = gCurrent(cd);
+  const drills = g?.filled_at ? gapQuestions(g).sort(() => Math.random() - 0.5).slice(0, 2) : [];
+  if (!fresh.length && !due.length) return runRound('review', title, [...buildReview(shuffle(inSit).slice(0, 8), cd.cards), ...drills], scenarioId);
+  runRound('lesson', title, [...buildLesson(fresh, due, cd.cards), ...drills], scenarioId);
 }
 function startReview() {
   const cd = S.cd;
@@ -852,6 +862,11 @@ function runRound(mode, title, questions, scenarioId, keyId) {
       if (mode === 'key' && keyId) {
         const prev = cd.keyStates.get(keyId);
         const kk = cd.keys.find(x => x.id === keyId);
+        const pct = res.n ? Math.round((res.ok / res.n) * 100) : 0;
+        if (kk?.step != null && pct >= 60 && (prev?.best || 0) < 60) {
+          const nx = gPath(cd).find(x => x.step > kk.step && !gDone(cd, x));
+          setTimeout(() => toast(nx ? `Step done. Next: ${nx.title}. Your new phrases will practise it.` : 'Step done.'), 400);
+        }
         if (!prev && kk?.kind === 'bridge') setTimeout(() => toast(`+${(kk.pairs || []).length} words decoded`), 400);
         const row = { user_id: me(), key_id: keyId, rounds: (prev?.rounds || 0) + 1, best: Math.max(prev?.best || 0, res.n ? Math.round((res.ok / res.n) * 100) : 0), updated_at: new Date().toISOString() };
         cd.keyStates.set(keyId, row);
@@ -995,7 +1010,7 @@ function phraseRow(x, cd) {
   const by = x.source === 'kin' && x.created_by !== me() ? personById(x.created_by) : null;
   return `<div class="key">
     <button class="kb" data-act="say" data-id="${x.id}"><span class="lv">${[1, 2, 3].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span>
-      <span class="kt"><b>${esc(x.front)}</b><span class="ex">${esc(x.back)}</span>${wordsHtml(x, true)}
+      <span class="kt"><b>${esc(x.front)}</b><span class="ex">${esc(x.back)}</span>${wordsHtml(x, true)}${x.gtitle ? `<span class="gchip sm">${IC.link}${esc(x.gtitle)}</span>` : ''}
       ${recs.length ? `<span class="cv">${IC.heart} ${recs.map(r => esc(firstName(personById(r.recorder)))).join(', ')}</span>` : ''}
       ${by ? `<span class="cv">from ${esc(firstName(by))}</span>` : ''}</span>${IC.spk}</button>
     <button class="ib edit" data-act="edit" data-id="${x.id}" aria-label="Edit">${IC.pen}</button></div>`;
@@ -1305,7 +1320,7 @@ function keyTile(k, cd) {
     ${dots(keyLevel(k, cd))}</a>`;
 }
 function keysSection(cd) {
-  const keys = cd.keys || [];
+  const keys = (cd.keys || []).filter(k => k.step == null);
   const learned = cd.cards.filter(x => x.status === 'active').length;
   const dec = decoded(cd);
   return `<h2 class="sec">Keys · how words connect${dec ? ` <small class="dec">${IC.key} ${dec} words decoded</small>` : ''}</h2>
@@ -1342,7 +1357,7 @@ async function renderKeys() {
   loading();
   const cd = await ensureCourseData();
   const paint = () => {
-    const keys = cd.keys || [];
+    const keys = (cd.keys || []).filter(k => k.step == null);
     const group = (kind, title, sub) => { const ks = keys.filter(k => k.kind === kind); return ks.length ? `<h2 class="sec">${title}</h2>${sub ? `<p class="mut small">${sub}</p>` : ''}<div class="keygrid">${ks.map(k => keyTile(k, cd)).join('')}</div>` : ''; };
     view(`<div class="wrap pad">
       <a class="back" href="#/today">${IC.back} Back</a>
@@ -1351,7 +1366,8 @@ async function renderKeys() {
       <div class="row2"><button class="btn" data-act="bridgekeys">${IC.key} Find passage keys</button><button class="btn alt" data-act="newkeys">${IC.sparkle} Mixed keys</button></div>
       ${group('bridge', 'Passage keys', 'Éric Moreau’s «clés de passage»: one rule, and the words you know become new words.')}
       ${group('word', 'Word keys')}
-      ${group('grammar', 'Grammar')}
+      ${group('grammar', 'Grammar notes')}
+      <a class="btn alt" href="#/grammar">${IC.link} Your grammar path</a>
     </div>`, 'today');
     actions.newkeys = (d, el) => findKeys(course(), el);
     actions.bridgekeys = (d, el) => findKeys(course(), el, 'bridge');
@@ -1359,11 +1375,124 @@ async function renderKeys() {
   };
   paint();
 }
+/* ---------- grammar path: in step with the phrases ---------- */
+const gPath = cd => (cd.keys || []).filter(k => k.step != null).sort((a, b) => a.step - b.step);
+const gBest = (cd, k) => cd.keyStates.get(k.id)?.best || 0;
+const gDone = (cd, k) => gBest(cd, k) >= 60;
+const gCurrent = cd => gPath(cd).find(k => !gDone(cd, k)) || null;
+const gIndex = (cd, k) => gPath(cd).findIndex(x => x.id === k.id);
+const gPhrases = (cd, k) => cd.cards.filter(x => x.status === 'active' && (x.grammar_key === k.id || (k.examples || []).includes(x.front)));
+const gDoneToday = (cd) => { const k = gCurrent(cd); const st = k && cd.keyStates.get(k.id); return !!st && String(st.updated_at || '').slice(0, 10) === new Date().toISOString().slice(0, 10); };
+function grammarSection(cd) {
+  const path = gPath(cd);
+  if (!path.length) {
+    return `<h2 class="sec">Grammar</h2><div class="gcard empty"><span class="kk">${IC.link}<small>Your grammar path</small></span>
+      <b>Grammar that grows with your phrases</b><p>A path of small steps, from your first sentences to B2. Each step is taught with your own phrases, and every new phrase practises the step you are on.</p>
+      <button class="btn" data-act="planpath">Plan my grammar path</button></div>`;
+  }
+  const now = gCurrent(cd);
+  const done = path.filter(k => gDone(cd, k)).length;
+  if (!now) return `<h2 class="sec">Grammar</h2><div class="gcard"><b>Every step done</b><p>${done} grammar steps mastered.</p><button class="btn" data-act="planpath">Add the next steps</button></div>`;
+  const uses = gPhrases(cd, now);
+  return `<h2 class="sec">Grammar <small class="dec g">${done}/${path.length} steps</small></h2>
+    <a class="gcard" href="#/k/${now.id}">
+      <span class="kk">${IC.link}<small>Step ${gIndex(cd, now) + 1}${now.level ? ` · ${esc(now.level)}` : ''} · working on now</small></span>
+      <b>${esc(now.title)}</b><p>${esc(now.rule)}</p>
+      <span class="gbar"><i style="width:${(done / path.length) * 100}%"></i></span>
+      ${uses.length ? `<span class="guses">${IC.sparkle} In ${plural(uses.length, 'of your phrases', 'of your phrases')}: «${esc(uses[0].front)}»</span>` : '<span class="guses">Your next phrases will practise it.</span>'}
+    </a>
+    <a class="link" href="#/grammar">See the whole path</a>`;
+}
+async function planGrammar(c, el) {
+  const label = el?.innerHTML;
+  if (el) { el.disabled = true; el.textContent = 'Planning your grammar…'; }
+  try {
+    const r = await ai('grammar', { course_id: c.id });
+    await loadCourseData();
+    sfx('open');
+    toast(`${plural(r.steps, 'grammar step')} planned for you.`);
+    route();
+  } catch (e) { if (el) { el.disabled = false; el.innerHTML = label; } throw e; }
+}
+function autoGrammar(c, cd) {
+  if (gPath(cd).length || cd.cards.filter(x => x.status === 'active').length < 5) return;
+  const flag = `kl.grammar.${c.id}`;
+  if (localStorage.getItem(flag)) return;
+  localStorage.setItem(flag, '1');
+  ai('grammar', { course_id: c.id }).then(async r => {
+    if (!r.steps) return;
+    await loadCourseData();
+    if (location.hash === '#/today' || !location.hash) { toast('Your grammar path is ready.'); route(); }
+  }).catch(() => localStorage.removeItem(flag));
+}
+async function renderGrammar() {
+  loading();
+  const cd = await ensureCourseData();
+  const path = gPath(cd);
+  const now = gCurrent(cd);
+  let lastLevel = null;
+  view(`<div class="wrap pad">
+    <a class="back" href="#/today">${IC.back} Back</a>
+    <div class="uhead" style="--pc:#0e8a8a"><small>${path.filter(k => gDone(cd, k)).length}/${path.length} steps done</small><h1>Your grammar path</h1><span class="pt">🧩</span></div>
+    <p class="mut small gintro">Each step is taught with your own phrases. The step you are on decides what your next phrases practise, so grammar and words grow together.</p>
+    <div class="gpath">${path.map((k, i) => {
+      const head = k.level && k.level !== lastLevel ? `<h3 class="glevel">${esc(k.level)}</h3>` : '';
+      lastLevel = k.level || lastLevel;
+      const state = gDone(cd, k) ? 'done' : now && k.id === now.id ? 'now' : 'later';
+      const n = gPhrases(cd, k).length;
+      return `${head}<a class="gstep ${state}" href="#/k/${k.id}"><span class="gdot">${state === 'done' ? IC.check : i + 1}</span>
+        <span><b>${esc(k.title)}</b><small>${esc(k.rule)}</small>${n ? `<small class="gn">${plural(n, 'phrase')} of yours</small>` : ''}</span></a>`;
+    }).join('') || '<p class="mut">No path yet.</p>'}</div>
+    <button class="btn alt" data-act="planpath">${IC.plus} ${path.length ? 'Add the next 6 steps' : 'Plan my grammar path'}</button>
+  </div>`, 'today');
+  actions.planpath = (d, el) => planGrammar(course(), el);
+}
+async function renderGrammarStep(k, cd) {
+  const path = gPath(cd), i = gIndex(cd, k);
+  const st = cd.keyStates.get(k.id);
+  if (!k.filled_at) {
+    view(`<div class="wrap pad"><a class="back" href="#/grammar">${IC.back} Grammar path</a>
+      <div class="khead grammar"><span class="kk">${IC.link}<small>Step ${i + 1} of ${path.length}${k.level ? ` · ${esc(k.level)}` : ''}</small></span><h1>${esc(k.title)}</h1><p class="rule">${esc(k.rule)}</p></div>
+      <div class="wrap loading">${kin('idle')}<p>Writing this step from your phrases…</p></div></div>`, 'today');
+    try { await ai('gstep', { course_id: cd.courseId, key_id: k.id }); await loadCourseData(); } catch (e) { fail(e); return; }
+    return location.hash === `#/k/${k.id}` && renderKey(k.id);
+  }
+  const uses = gPhrases(cd, k);
+  const prev = path[i - 1], next = path[i + 1];
+  view(`<div class="wrap pad">
+    <a class="back" href="#/grammar">${IC.back} Grammar path</a>
+    <div class="khead grammar">
+      <span class="kk">${IC.link}<small>Step ${i + 1} of ${path.length}${k.level ? ` · ${esc(k.level)}` : ''}${st ? ` · best ${st.best}%` : ''}</small></span>
+      <h1>${esc(k.title)}</h1><p class="rule">${esc(k.rule)}</p>
+    </div>
+    <p class="khow">${esc(k.how)}</p>
+    ${(k.forms || []).length ? `<table class="forms">${k.forms.map(f => `<tr><th>${esc(f.label)}</th><td><b>${hl(f.form)}</b></td><td>${esc(f.note)}</td></tr>`).join('')}</table>` : ''}
+    ${(k.pairs || []).length ? `<div class="pairs">${k.pairs.map((p, j) => `<button class="pairrow" data-act="sayk" data-i="${j}"><span class="pf">${hl(p.from)}</span><span class="pa">${IC.arrow}</span><span class="pt2"><b>${hl(p.to)}</b><small>${esc(p.meaning)}</small></span>${IC.spk}</button>`).join('')}</div>` : ''}
+    ${k.tip ? `<div class="mission"><span class="lbl">Remember it</span><p>${esc(k.tip)}</p></div>` : ''}
+    <button class="btn big" data-act="practise">${st ? `Practise again · best ${st.best}%` : `Practise · ${plural((k.drills || []).length, 'question')}`}</button>
+    <h2 class="sec">In your phrases</h2>
+    ${uses.length ? `<div class="keys">${uses.map(x => phraseRow(x, cd)).join('')}</div>` : '<p class="mut">None yet: your next phrases will practise this step.</p>'}
+    <button class="link" data-act="refresh">${IC.repeat} Rewrite this step with my newest phrases</button>
+    <div class="row2">${prev ? `<a class="btn alt" href="#/k/${prev.id}">${IC.back} ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="btn alt" href="#/k/${next.id}">${esc(next.title)} ${IC.arrow}</a>` : ''}</div>
+  </div>`, 'today');
+  actions.sayk = d => { const p = k.pairs[+d.i]; speak({ id: `k:${k.id}:${d.i}`, front: p.to.replace(/[[\]]/g, '') }); };
+  actions.say = d => speak(cd.cards.find(x => x.id === d.id));
+  actions.edit = d => editSheet(d.id);
+  actions.practise = () => { const qs = buildGrammar(k); if (!qs.length) return toast('No drills yet. Rewrite this step first.'); runRound('key', k.title, qs, null, k.id); };
+  actions.refresh = async (d, el) => {
+    el.disabled = true; el.textContent = 'Rewriting…';
+    try { await ai('gstep', { course_id: cd.courseId, key_id: k.id }); await loadCourseData(); toast('Step rewritten with your newest phrases.'); renderKey(k.id); }
+    catch (e) { el.disabled = false; throw e; }
+  };
+  explainLater(uses, () => location.hash === `#/k/${k.id}` && renderKey(k.id));
+}
+
 async function renderKey(id) {
   loading();
   const cd = await ensureCourseData();
   const k = (cd.keys || []).find(x => x.id === id);
   if (!k) return go('#/keys');
+  if (k.step != null) return renderGrammarStep(k, cd);
   const st = cd.keyStates.get(k.id);
   const ex = (k.examples || []).map(f => cd.cards.find(x => x.front === f)).filter(Boolean);
   view(`<div class="wrap pad">

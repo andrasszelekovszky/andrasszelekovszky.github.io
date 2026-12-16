@@ -506,3 +506,41 @@ mark { background: color-mix(in srgb, var(--yel) 60%, transparent); color: inher
 .pairrow .pf small { display: block; font-size: 13px; margin-top: 2px; }
 .speaks .chips .pick svg { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
 .khead.bridge .kk, .khead.grammar .kk, .khead .kk { color: rgba(255, 255, 255, .88); }
+
+/* grammar path */
+.gcard { display: grid; gap: 6px; background: color-mix(in srgb, #0e8a8a 10%, var(--bg)); border-radius: 20px; padding: 16px; color: inherit; text-decoration: none; margin-bottom: 6px; }
+.gcard .kk { color: #0e8a8a; }
+.gcard b { font-size: 22px; line-height: 1.2; }
+.gcard p { margin: 0; color: var(--mut); }
+.gcard .btn { margin-top: 6px; }
+.gbar { height: 6px; border-radius: 99px; background: color-mix(in srgb, #0e8a8a 18%, transparent); overflow: hidden; margin-top: 4px; }
+.gbar i { display: block; height: 100%; background: #0e8a8a; border-radius: 99px; }
+.guses { display: flex; gap: 6px; align-items: center; font-size: 14px; color: #0e8a8a; font-weight: 600; }
+.guses svg { width: 15px; height: 15px; flex: none; }
+.sec .dec.g { color: #0e8a8a; background: color-mix(in srgb, #0e8a8a 12%, transparent); }
+.gintro { margin: 12px 0 4px; }
+.gpath { display: grid; gap: 0; margin: 8px 0 16px; position: relative; }
+.glevel { font-size: 14px; font-weight: 800; color: var(--mut); margin: 14px 0 6px; }
+.gstep { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; color: inherit; text-decoration: none; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.gstep b { display: block; font-size: 17px; }
+.gstep small { display: block; color: var(--mut); font-size: 14px; line-height: 1.35; }
+.gstep .gn { color: #0e8a8a; font-weight: 600; font-size: 13px; margin-top: 2px; }
+.gdot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; background: var(--card); color: var(--mut); }
+.gdot svg { width: 18px; height: 18px; }
+.gstep.done .gdot { background: #0e8a8a; color: #fff; }
+.gstep.now .gdot { background: #fff; color: #0e8a8a; box-shadow: inset 0 0 0 3px #0e8a8a; }
+.gstep.now { background: color-mix(in srgb, #0e8a8a 8%, transparent); border-radius: 14px; padding: 10px 8px; border-bottom-color: transparent; }
+.gstep.later { opacity: .7; }
+table.forms { width: 100%; border-collapse: collapse; margin: 0 0 14px; background: var(--card); border-radius: 14px; overflow: hidden; }
+table.forms th, table.forms td { text-align: start; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.forms tr:last-child th, table.forms tr:last-child td { border-bottom: 0; }
+table.forms th { font-weight: 600; color: var(--mut); width: 30%; }
+table.forms td b { font-size: 17px; }
+table.forms td:last-child { color: var(--mut); font-size: 14px; }
+.gchip { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: #0e8a8a; background: color-mix(in srgb, #0e8a8a 12%, transparent); border-radius: 99px; padding: 3px 10px; justify-self: center; margin-top: 6px; }
+.gchip svg { width: 13px; height: 13px; }
+.gchip.sm { font-size: 11px; padding: 2px 8px; margin-top: 5px; }
+.qk.gram { background: color-mix(in srgb, #0e8a8a 14%, var(--bg)); color: #0e8a8a; font-weight: 700; }
+.gap { display: inline-block; min-width: 2.4em; text-align: center; border-bottom: 3px solid #0e8a8a; color: #0e8a8a; margin: 0 3px; }
+.mean.small { font-size: 16px; color: var(--mut); margin: 2px 0 10px; }
+a.pr0 { text-decoration: none; color: inherit; display: grid; }

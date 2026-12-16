@@ -81,6 +81,17 @@ export function buildKey(key) {
   const a = shuffle(out.filter((x, i) => i % 2 === 0)), b = shuffle(out.filter((x, i) => i % 2 === 1));
   return [...a.slice(0, 7), ...b.slice(0, 5)];
 }
+// A grammar step: gap-fill drills, then the forms the rule makes.
+export const gapQuestions = (key, n = 99) => (key.drills || []).slice(0, n).map((d, i) => ({
+  kind: 'gap', gtitle: key.title,
+  card: { id: `k:${key.id}:g${i}`, front: d.sentence.replace('___', d.answer), back: d.meaning, note: d.why, to: d.sentence.replace('___', `[${d.answer}]`) },
+  sentence: d.sentence, answer: d.answer, options: shuffle(d.options),
+}));
+export function buildGrammar(key) {
+  const gaps = shuffle(gapQuestions(key));
+  const forms = shuffle(buildKey({ ...key, kind: 'grammar' }).filter(x => x.kind === 'kform')).slice(0, 3);
+  return [...gaps.slice(0, 8), ...forms].slice(0, 11);
+}
 export function buildBlitz(cards, all) {
   let qs = [];
   while (qs.length < 60 && cards.length) qs = qs.concat(shuffle(cards).map(c => q(pick(['mean', 'rev']), c, all)));
@@ -143,7 +154,7 @@ export function play(root, opts) {
     if (x.kind === 'intro') {
       $('#q').innerHTML = `${chip}<p class="qs new">New phrase</p>
         <div class="intro"><div class="qp"><h2 class="${c.front.length > 22 ? 'long' : ''}">${esc(c.front)}</h2>${voiceBtn}</div>
-        <p class="mean">${esc(c.back)}</p>${wordsHtml(c)}${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}
+        <p class="mean">${esc(c.back)}</p>${wordsHtml(c)}${c.gtitle ? `<span class="gchip">${IC.link}Grammar · ${esc(c.gtitle)}</span>` : ''}${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}
         ${opts.voiceName?.(c) ? `<span class="cv">${IC.heart} ${esc(opts.voiceName(c))}'s voice</span>` : ''}</div>
         <button class="btn" id="got">Got it</button>`;
       opts.speak(c);
@@ -151,6 +162,10 @@ export function play(root, opts) {
     } else if (x.kind === 'mean') {
       $('#q').innerHTML = `${chip}<div class="qp"><h2 class="${c.front.length > 22 ? 'long' : ''}">${esc(c.front)}</h2>${voiceBtn}</div><p class="qs">What does it mean?</p>${optsH}`;
       if (!blitz) opts.speak(c);
+    } else if (x.kind === 'gap') {
+      const parts = esc(x.sentence).split('___');
+      $('#q').innerHTML = `<span class="qk gram">Grammar · ${esc(x.gtitle || opts.title)}</span><p class="qs">Fill the gap</p>
+        <div class="qp"><h2 class="long">${parts[0]}<span class="gap">?</span>${parts.slice(1).join('___')}</h2></div><p class="mean small">${esc(c.back)}</p>${optsH}`;
     } else if (x.kind === 'kdecode') {
       $('#q').innerHTML = `${chip}<p class="qs">Decode it with the key</p><div class="qp"><h2 class="long">${hl(c.to)}</h2>${voiceBtn}</div>
         <p class="qs">${c.via ? 'What does it mean?' : `Which ${esc(x.lang || 'word')} word is it?`}</p>${optsH}`;
