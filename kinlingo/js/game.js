@@ -1,0 +1,184 @@
+// The game: builds rounds from phrase cards and plays them.
+import { sfx, confetti, kin, IC } from './fx.js';
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const words = s => s.replace(/[.!?¿¡,;:«»"“”]/g, ' ').split(/\s+/).filter(Boolean);
+const norm = s => words(s).join(' ').toLowerCase();
+
+const GOOD = ['Nice!', 'Exactly!', 'Spot on!', 'Yes!', 'Perfect!', 'You got it!'];
+
+function options(answer, pool) {
+  const others = shuffle([...new Set(pool.filter(x => x && norm(x) !== norm(answer)))]).slice(0, 3);
+  return shuffle([answer, ...others]);
+}
+
+function q(kind, card, all) {
+  const fronts = all.map(c => c.front), backs = all.map(c => c.back).filter(Boolean);
+  if (kind === 'intro') return { kind, card };
+  if (kind === 'mean' && card.back) return { kind, card, answer: card.back, options: options(card.back, backs) };
+  if (kind === 'listen') return { kind, card, answer: card.front, options: options(card.front, fronts) };
+  if (kind === 'build') {
+    const w = words(card.front);
+    if (w.length >= 2 && w.length <= 10 && card.back) {
+      const extra = shuffle(all.filter(c => c.id !== card.id).flatMap(c => words(c.front)).filter(x => !w.includes(x))).slice(0, 2);
+      return { kind, card, answer: card.front, tiles: shuffle([...w, ...extra]) };
+    }
+  }
+  if (!card.back) return { kind: 'listen', card, answer: card.front, options: options(card.front, fronts) };
+  return { kind: 'rev', card, answer: card.front, options: options(card.front, fronts) };
+}
+
+// A lesson: new phrases are introduced, then practised two ways; a few due ones are mixed in.
+export function buildLesson(fresh, due, all) {
+  const out = [];
+  fresh.forEach(c => { out.push(q('intro', c, all)); out.push(q('mean', c, all)); });
+  const practice = shuffle([...fresh.map(c => q(pick(['rev', 'listen', 'build']), c, all)), ...due.map(c => q(pick(['rev', 'listen', 'build', 'mean']), c, all))]);
+  return [...out, ...practice];
+}
+export const buildReview = (cards, all) => shuffle(cards.map(c => q(pick(['rev', 'listen', 'build', 'mean']), c, all)));
+export function buildBlitz(cards, all) {
+  let qs = [];
+  while (qs.length < 60 && cards.length) qs = qs.concat(shuffle(cards).map(c => q(pick(['mean', 'rev']), c, all)));
+  return qs.slice(0, 60);
+}
+
+/* ---------- the player ---------- */
+// opts: { mode: 'lesson'|'review'|'blitz', title, color, questions, speak(card), hasVoice(card), onAnswer(card, ok), onDone(result), onQuit() }
+export function play(root, opts) {
+  const R = { qs: [...opts.questions], i: 0, combo: 0, best: 0, ok: 0, n: 0, xp: 0, wrong: new Set(), retried: new Set(), done: false, t0: Date.now(), qt: 0, sel: [] };
+  const blitz = opts.mode === 'blitz';
+  let timer = null;
+  document.body.classList.add('playing');
+
+  root.innerHTML = `
+    <div id="play" class="${blitz ? 'blitzing' : ''}" style="--path:${opts.color || 'var(--brand)'}">
+      <div class="pbar-row">
+        <button class="ib" id="quit" aria-label="End">${IC.x}</button>
+        <div class="pr"><i id="pbar"></i></div>
+        <span id="combo" class="combo" aria-live="polite"></span>
+      </div>
+      <div id="q"></div>
+    </div>`;
+  $('#quit').onclick = () => { stop(); opts.onQuit(); };
+
+  if (blitz) {
+    const end = Date.now() + 60e3;
+    timer = setInterval(() => {
+      const left = Math.max(0, end - Date.now());
+      $('#pbar').style.width = `${(left / 60e3) * 100}%`;
+      if (!left) finish();
+    }, 100);
+  }
+
+  function stop() { clearInterval(timer); document.body.classList.remove('playing'); }
+
+  function comboUI() {
+    const c = $('#combo');
+    c.innerHTML = R.combo >= 2 ? `${IC.fire}${R.combo}` : '';
+    c.classList.remove('pulse'); void c.offsetWidth;
+    if (R.combo >= 2) c.classList.add('pulse');
+  }
+
+  function ask() {
+    const x = R.qs[R.i];
+    if (!x) return finish();
+    R.done = false; R.qt = Date.now(); R.sel = [];
+    if (!blitz) $('#pbar').style.width = `${(R.i / R.qs.length) * 100}%`;
+    comboUI();
+    const chip = `<span class="qk">${esc(opts.title)}</span>`;
+    const voiceBtn = `<button class="ib say" data-say aria-label="Play">${IC.spk}</button>`;
+    const optsH = `<div class="opts">${(x.options || []).map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fb"></div>`;
+    const c = x.card;
+    if (x.kind === 'intro') {
+      $('#q').innerHTML = `${chip}<p class="qs new">New phrase</p>
+        <div class="intro"><div class="qp"><h2 class="${c.front.length > 22 ? 'long' : ''}">${esc(c.front)}</h2>${voiceBtn}</div>
+        <p class="mean">${esc(c.back)}</p>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}
+        ${opts.voiceName?.(c) ? `<span class="cv">${IC.heart} ${esc(opts.voiceName(c))}'s voice</span>` : ''}</div>
+        <button class="btn" id="got">Got it</button>`;
+      opts.speak(c);
+      $('#got').onclick = () => { sfx('tap'); R.i++; ask(); };
+    } else if (x.kind === 'mean') {
+      $('#q').innerHTML = `${chip}<div class="qp"><h2 class="${c.front.length > 22 ? 'long' : ''}">${esc(c.front)}</h2>${voiceBtn}</div><p class="qs">What does it mean?</p>${optsH}`;
+      if (!blitz) opts.speak(c);
+    } else if (x.kind === 'rev') {
+      $('#q').innerHTML = `${chip}<div class="qp"><h2 class="long">${esc(c.back)}</h2></div><p class="qs">How do you say it?</p>${optsH}`;
+    } else if (x.kind === 'listen') {
+      $('#q').innerHTML = `${chip}<p class="qs">What did you hear?</p>
+        <button class="listen" data-say aria-label="Play again">${IC.spk}<span>Tap to hear it again</span></button>${optsH}`;
+      opts.speak(c);
+    } else if (x.kind === 'build') {
+      $('#q').innerHTML = `${chip}<div class="qp"><h2 class="long">${esc(c.back)}</h2></div><p class="qs">Build it with the tiles</p>
+        <div id="ans" class="ans"></div><div id="pool" class="pool"></div>
+        <button class="btn" id="chk" disabled>Check</button><div id="fb"></div>`;
+      tiles();
+      $('#chk').onclick = () => resolve(norm(R.sel.map(i => x.tiles[i]).join(' ')) === norm(x.answer), -1);
+    }
+    $$('[data-say]').forEach(b => (b.onclick = () => opts.speak(c)));
+    $$('.opt').forEach(b => (b.onclick = () => resolve(norm(x.options[+b.dataset.i]) === norm(x.answer), +b.dataset.i)));
+  }
+  const $$ = s => [...root.querySelectorAll(s)];
+
+  function tiles() {
+    const x = R.qs[R.i];
+    $('#ans').innerHTML = R.sel.map((i, k) => `<button class="tile" data-k="${k}">${esc(x.tiles[i])}</button>`).join('');
+    $('#pool').innerHTML = x.tiles.map((w, i) => `<button class="tile${R.sel.includes(i) ? ' used' : ''}" data-t="${i}">${esc(w)}</button>`).join('');
+    $('#chk').disabled = !R.sel.length || R.done;
+    $$('#pool .tile').forEach(b => (b.onclick = () => { if (R.done) return; sfx('tap'); R.sel.push(+b.dataset.t); tiles(); }));
+    $$('#ans .tile').forEach(b => (b.onclick = () => { if (R.done) return; R.sel.splice(+b.dataset.k, 1); tiles(); }));
+  }
+
+  function resolve(ok, i) {
+    if (R.done) return;
+    R.done = true;
+    const x = R.qs[R.i];
+    if (x.options) $$('.opt').forEach((b, j) => { b.disabled = true; if (norm(x.options[j]) === norm(x.answer)) b.classList.add('ok'); else if (j === i) b.classList.add('no'); });
+    if (x.kind === 'build') { $('#ans').classList.add(ok ? 'ok' : 'no'); $('#chk').hidden = true; $$('.tile').forEach(b => (b.disabled = true)); }
+    R.n++;
+    let pts = 0;
+    if (ok) {
+      R.ok++; R.combo++; R.best = Math.max(R.best, R.combo);
+      pts = blitz ? 2 + Math.min(3, R.combo - 1) : 5 + Math.min(5, R.combo - 1) + (Date.now() - R.qt < 6000 && x.kind !== 'build' ? 2 : 0);
+      R.xp += pts;
+      sfx(R.combo > 0 && R.combo % 5 === 0 ? 'combo' : 'ok');
+    } else {
+      R.combo = 0; R.wrong.add(x.card.id);
+      sfx('bad');
+      if (!blitz && !R.retried.has(x.card.id)) { R.retried.add(x.card.id); R.qs.push({ ...x, retry: true }); }
+    }
+    comboUI();
+    if (!x.retry) opts.onAnswer(x.card, ok);
+    if (blitz) { setTimeout(() => { R.i++; ask(); }, ok ? 260 : 700); return; }
+    if (!(x.kind === 'mean')) opts.speak(x.card);
+    $('#fb').innerHTML = `<div class="fb ${ok ? 'good' : 'bad'}">
+      <div class="fbk">${kin(ok ? 'happy' : 'sad')}</div>
+      <div><h3>${ok ? pick(GOOD) : 'Not quite'}${ok && pts ? ` <small>+${pts} XP</small>` : ''}</h3>
+        <div class="pair">${esc(x.card.front)}</div><p>${esc(x.card.back)}${x.card.note ? ` · ${esc(x.card.note)}` : ''}</p></div>
+      <button class="btn bt" id="next">Continue</button></div>`;
+    $('#next').onclick = () => { R.i++; ask(); };
+    $('#next').scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }
+
+  function finish() {
+    if (R.finished) return;
+    R.finished = true;
+    stop();
+    const perfect = !blitz && R.n > 0 && R.wrong.size === 0;
+    if (perfect) R.xp += 10;
+    opts.onDone({ xp: R.xp, ok: R.ok, n: R.n, best: R.best, perfect, secs: Math.round((Date.now() - R.t0) / 1000), wrong: R.wrong });
+  }
+
+  document.onkeydown = e => {
+    if (!document.body.classList.contains('playing')) return;
+    const x = R.qs[R.i];
+    if (!x) return;
+    if (R.done && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('#next')?.click(); }
+    else if (!R.done && x.options && ['1', '2', '3', '4'].includes(e.key)) $$('.opt')[+e.key - 1]?.click();
+    else if (x.kind === 'intro' && e.key === 'Enter') $('#got')?.click();
+  };
+  ask();
+}
+
+export { confetti };
