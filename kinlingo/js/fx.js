@@ -52,7 +52,7 @@ export function confetti(n = 120) {
   }
   cv.width = innerWidth * devicePixelRatio;
   cv.height = innerHeight * devicePixelRatio;
-  const C = ['#2e6e4e', '#ffd23f', '#ffffff', '#161616', '#c8102e', '#1f6fd1', '#e0a83c'];
+  const C = ['#1f3b60', '#417cf7', '#5869c7', '#ffffff', '#161616', '#9fb8ff', '#2fbf84'];
   for (let i = 0; i < n; i++) parts.push({
     x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * .35,
     vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: Math.random() * 6 + 4,
@@ -73,30 +73,46 @@ function tick() {
   if (!raf) cx.clearRect(0, 0, cv.width, cv.height);
 }
 
-// Kin crosses the bridge of words: every word you learn is a plank to the other side.
+// Kin: a chameleon. Like the learner, it changes colour with every language.
 // Moods: idle, happy, sad, fire, wave, think, hear.
 export function kin(cls = 'idle') {
   return `<svg class="kin ${cls}" viewBox="0 0 120 120" aria-hidden="true">
-  <g class="waves" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".7"><path d="M8 24h10M13 19v10"/><path d="M102 18h10M107 13v10"/></g>
-  <g class="bridge">
-    <rect class="cliff-l" x="2" y="76" width="24" height="40" rx="5" fill="var(--brand)"/>
-    <rect x="94" y="76" width="24" height="40" rx="5" fill="#d93a72"/>
-    <g fill="#ffd23f"><rect class="plank" x="27" y="74" width="15.5" height="10" rx="3"/><rect class="plank" x="44" y="74" width="15.5" height="10" rx="3"/><rect class="plank" x="61" y="74" width="15.5" height="10" rx="3"/><rect class="plank" x="78" y="74" width="15.5" height="10" rx="3"/></g>
-  </g>
+  <g class="waves" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".7"><path d="M6 24h10M11 19v10"/><path d="M104 18h10M109 13v10"/></g>
   <g class="bd">
-    <ellipse cx="51" cy="73" rx="7" ry="3.5" fill="#161616"/><ellipse cx="69" cy="73" rx="7" ry="3.5" fill="#161616"/>
-    <circle class="me" cx="60" cy="48" r="25"/>
-    <ellipse cx="51" cy="37" rx="7" ry="4" fill="#fff" opacity=".25"/>
-    <g fill="#fff"><circle cx="51" cy="45" r="6.5"/><circle cx="69" cy="45" r="6.5"/></g>
-    <g fill="#161616" class="eyes"><circle class="e-n" cx="52" cy="46" r="3.4"/><circle class="e-n" cx="70" cy="46" r="3.4"/></g>
-    <circle cx="44" cy="56" r="4" fill="#d93a72" opacity=".45"/><circle cx="76" cy="56" r="4" fill="#d93a72" opacity=".45"/>
+    <ellipse cx="60" cy="113" rx="46" ry="5" fill="var(--line)"/>
+    <path class="branch" d="M4 104Q60 96 116 104" fill="none" stroke="#8a6a4a" stroke-width="6" stroke-linecap="round"/>
+    <path class="tail" d="M90 82q26 2 24-20t-20-18q-12 2-9 14t13 5" fill="none" stroke-width="9" stroke-linecap="round"/>
+    <path class="leg" d="M52 86l-4 14M84 84l4 15" fill="none" stroke-width="7" stroke-linecap="round"/>
+    <path class="skin" d="M38 60c10-18 46-20 58 0 9 15 1 30-20 31H52c-14 0-20-16-14-31z"/>
+    <path class="belly" d="M44 84q22 8 46-4-4 12-22 12-16 0-24-8z"/>
+    <path class="ridge" d="M46 50l5-7 5 6 5-7 5 6 5-6 5 6 5-5 5 6" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="skin" d="M46 58c-6-16-24-22-38-12-9 7-8 21 3 25 12 4 28 2 37-2z"/>
+    <path class="crest" d="M42 50q-3-20-20-22 5 12 2 21z"/>
+    <path class="spots" d="M70 58a5 5 0 1 0 .1 0zM84 66a4 4 0 1 0 .1 0zM62 74a3.5 3.5 0 1 0 .1 0z"/>
+    <path class="tongue" d="M6 66Q-2 70 2 78q4 4 8 0" fill="none" stroke="#e8577f" stroke-width="3.5" stroke-linecap="round"/>
+    <g class="turrets"><circle cx="27" cy="54" r="12"/></g>
+    <circle cx="27" cy="54" r="8" fill="#fff"/>
+    <g fill="#161616" class="eyes"><circle class="e-n" cx="25" cy="54" r="4"/></g>
     <g fill="none" stroke="#161616" stroke-width="3.5" stroke-linecap="round">
-      <path class="e-h" d="M45 47q6-7 12 0M63 47q6-7 12 0"/><path class="e-s" d="M44 36l10 4M76 36l-10 4"/>
-      <path class="m-n" d="M53 57q7 6 14 0"/><path class="m-h" d="M51 55q9 13 18 0z" fill="#161616"/><path class="m-s" d="M53 61q7-6 14 0"/>
+      <path class="e-h" d="M20 56q7-8 14 0"/><path class="e-s" d="M18 41l14 5"/>
+      <path class="m-n" d="M8 66q10 5 24 2"/><path class="m-h" d="M8 65q12 12 24 2z" fill="#161616"/><path class="m-s" d="M8 70q10-5 24-1"/>
     </g>
   </g>
-  <g class="spark" fill="#ffd23f" stroke="#161616" stroke-width="2"><path d="M14 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M104 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M110 44l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
+  <g class="spark" fill="#417cf7" stroke="#161616" stroke-width="2"><path d="M14 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M104 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M110 70l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
   <g class="dots" fill="var(--brand)"><circle cx="96" cy="14" r="4"/><circle cx="106" cy="14" r="4"/><circle cx="116" cy="14" r="4"/></g>
+  </svg>`;
+}
+
+// The bridge of words: one plank drops in for each right answer, then Kin walks across.
+export function bridgeScene(n) {
+  const planks = Math.max(2, Math.min(10, n));
+  const x0 = 46, x1 = 314, w = (x1 - x0) / planks;
+  const pl = Array.from({ length: planks }, (_, i) => `<rect class="pl" x="${(x0 + i * w + 1.5).toFixed(1)}" y="96" width="${(w - 3).toFixed(1)}" height="13" rx="4" fill="${['#417cf7', '#5869c7'][i % 2]}" style="animation-delay:${(0.25 + i * 0.12).toFixed(2)}s"/>`).join('');
+  const walkDelay = (0.4 + planks * 0.12).toFixed(2);
+  return `<svg class="bridgeanim" viewBox="0 0 360 130" aria-hidden="true">
+    <rect x="4" y="94" width="42" height="36" rx="7" fill="var(--brand)"/><rect x="314" y="94" width="42" height="36" rx="7" fill="#5869c7"/>
+    ${pl}
+    <g class="walker" style="--to:276px;animation-delay:${walkDelay}s">${kin('happy').replace('<svg class="kin happy" viewBox="0 0 120 120"', '<svg class="kin happy" x="2" y="38" width="62" height="62" viewBox="0 0 120 120"')}</g>
   </svg>`;
 }
 

@@ -2,7 +2,7 @@ import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js';
 import { LANGS, BASE_LANGS, langByCode } from './langs.js';
 import { CONTEXTS, packFor, hasPacks } from './packs.js';
 import { schedule, isKnown, dayKey } from './srs.js';
-import { sfx, confetti, kin, IC, prefs, countUp } from './fx.js';
+import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene } from './fx.js';
 import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js';
 
 /* ---------- helpers ---------- */
@@ -12,8 +12,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const main = $('#main');
 const tabs = $('#tabs');
-const KIN_COLORS = ['#2e6e4e', '#d93a72', '#1f6fd1', '#e2682a', '#6a4fc9', '#0e8a8a'];
-const PATH_COLORS = ['#2e6e4e', '#1f6fd1', '#c8102e', '#2b2b2b', '#b5651d', '#6a4fc9', '#0e8a8a', '#d93a72'];
+const KIN_COLORS = ['#1f3b60', '#5869c7', '#417cf7', '#e2682a', '#c2417a', '#0e8a8a'];
+const PATH_COLORS = ['#1f3b60', '#417cf7', '#5869c7', '#2b2b2b', '#0e8a8a', '#7b5cd6', '#2f6db5', '#c2417a'];
 const RELATIONS = { partner: 'Partner', friend: 'Friend', family: 'Family', colleague: 'Colleague' };
 const LEVEL_LABELS = { beginner: 'Complete beginner', a2: 'I know the basics', b1: 'I can get by', b2: 'Fairly fluent' };
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -545,7 +545,7 @@ function renderNewPassword() {
     <button class="btn" type="submit">Save password</button></form></div>`);
   forms.pw = async f => { await q(sb.auth.updateUser({ password: f.password })); toast('Password saved.'); go('#/today'); };
 }
-const logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="17" width="7" height="13" rx="2" fill="currentColor"/><rect x="24" y="17" width="7" height="13" rx="2" fill="#d93a72"/><path d="M8 17h16" stroke="#ffd23f" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 1.4"/><circle cx="16" cy="9" r="6.5" fill="currentColor"/><circle cx="14" cy="8.5" r="1.4" fill="#2e6e4e"/><circle cx="18" cy="8.5" r="1.4" fill="#2e6e4e"/></svg>`;
+const logo = () => `<svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(0 -6)"><path d="M90 82q26 2 24-20t-20-18q-12 2-9 14t13 5" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/><path d="M38 60c10-18 46-20 58 0 9 15 1 30-20 31H52c-14 0-20-16-14-31z" fill="currentColor"/><path d="M46 58c-6-16-24-22-38-12-9 7-8 21 3 25 12 4 28 2 37-2z" fill="currentColor"/><path d="M42 50q-3-20-20-22 5 12 2 21z" fill="currentColor"/><path d="M52 86l-4 14M84 84l4 15" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><circle cx="27" cy="54" r="9" fill="#1f3b60"/><circle cx="25" cy="54" r="4.5" fill="#fff"/><path d="M6 66Q-2 70 2 78q4 4 8 0" fill="none" stroke="#417cf7" stroke-width="4.5" stroke-linecap="round"/></g></svg>`;
 
 /* ---------- onboarding interview ---------- */
 function renderStart() {
@@ -853,7 +853,7 @@ async function renderExplore() {
     <h2 class="sec">Your situations</h2>
     <div class="paths">
       ${sits.map(x2 => tile(x2.s, x2, PATH_COLORS[x2.i % PATH_COLORS.length])).join('')}
-      ${loose.cards.length ? tile({ id: 'none', title: 'From your people', emoji: '🎁' }, loose, '#d93a72') : ''}
+      ${loose.cards.length ? tile({ id: 'none', title: 'From your people', emoji: '🎁' }, loose, '#c2417a') : ''}
       <button class="path add" data-act="newsit"><span class="pt">${IC.plus}</span><span><h3>New situation</h3><small>Name it, I write it</small></span></button>
     </div>
     ${grammarSection(cd)}
@@ -939,7 +939,7 @@ async function shareWeek() {
   const W = 1080, H = 1350, cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
-  x.fillStyle = '#2e6e4e'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#1f3b60'; x.fillRect(0, 0, W, H);
   x.fillStyle = '#ffffff'; x.textBaseline = 'top';
   const font = (w, px) => `${w} ${px}px Archivo, system-ui, sans-serif`;
   x.font = font(800, 56); x.fillText('Kinlingo', 90, 90);
@@ -971,7 +971,7 @@ function welcome(c, sits) {
   sfx('open');
   sheet(`<div class="wel"><div class="bigi">${kin('happy')}</div>
     <h2>${esc(hello)} ${esc(firstName(S.profile))}!</h2>
-    <p>This is <b>Kinlingo</b>, written for your life. I'm Kin. Every phrase you learn is a plank on the bridge to the people around you. Your ${esc(c.target_name)} has ${plural(sits.length, 'path')}:</p>
+    <p>This is <b>Kinlingo</b>, written for your life. I'm Kin, your chameleon coach: like me, you'll change colour with every language. Your ${esc(c.target_name)} has ${plural(sits.length, 'path')}:</p>
     ${sits.map(x => `<div class="wrow" style="--pc:${PATH_COLORS[x.i % PATH_COLORS.length]}"><span class="pt">${esc(x.s.emoji || '📍')}</span><span><b>${esc(x.s.title)}</b><small>${plural(x.cards.length, 'phrase')}</small></span></div>`).join('')}
     <p class="mut">Each lesson takes three minutes. Reach your daily goal to grow your streak, and invite your people to record phrases in their voice.</p>
     <button class="btn big" data-close>Let's go!</button></div>`);
@@ -1126,7 +1126,7 @@ function done(mode, res, cont) {
   if (res.perfect) confetti(60);
   const acc = res.n ? Math.round((res.ok / res.n) * 100) : 0;
   view(`<div class="wrap done">
-    <div class="bigi">${kin(acc >= 60 ? 'happy' : 'sad')}</div>
+    ${res.ok ? bridgeScene(res.ok) : `<div class="bigi">${kin('sad')}</div>`}
     <p class="kick">${mode === 'blitz' ? 'TIME!' : res.perfect ? 'PERFECT ROUND' : 'ROUND COMPLETE'}</p>
     <h1>+<span id="xpn">0</span> XP</h1>
     ${res.perfect ? '<p class="mut">+10 XP bonus for a flawless round</p>' : ''}
@@ -1179,7 +1179,7 @@ async function renderSituation(id) {
   const s = cd.scenarios.find(x => x.id === id);
   const st = situationStats(s || null, cd);
   const idx = cd.scenarios.findIndex(x => x.id === id);
-  const color = idx >= 0 ? PATH_COLORS[idx % PATH_COLORS.length] : '#d93a72';
+  const color = idx >= 0 ? PATH_COLORS[idx % PATH_COLORS.length] : '#c2417a';
   view(`<div class="wrap pad">
     <a class="back" href="#/today">${IC.back} Back</a>
     <div class="uhead" style="--pc:${color}">

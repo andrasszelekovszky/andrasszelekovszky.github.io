@@ -1,5 +1,5 @@
 /* Kinlingo: the look of Kislábuj (Archivo, white page, flat warm cards,
-   deep green header, 3D buttons, Kin crossing the bridge of words). */
+   deep blue header, 3D buttons, Kin the chameleon with moods). */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#ffffff, #121212);
@@ -8,10 +8,10 @@
   --card: light-dark(#f3f1ed, #1e1e1e);
   --soft: light-dark(#e7e3db, #2a2a2a);
   --line: light-dark(#e2ded6, #2e2e2e);
-  --brand: #2e6e4e;
-  --brand-d: #1b4532;
-  --yel: #ffd23f;
-  --pink: #d93a72;
+  --brand: #1f3b60;
+  --brand-d: #142640;
+  --yel: #417cf7;
+  --pink: #5869c7;
   --ok: light-dark(#127a3a, #4fd283);
   --bad: light-dark(#c0261b, #ff6b5e);
   --kin: #fffaf0;
@@ -654,33 +654,42 @@ main.enter > * { animation-fill-mode: backwards; }
 #q.qin > #fb { animation: none; }
 .wrap.center > .kin { width: 150px; margin: 10px auto 0; display: block; }
 
-/* ---------- Kin on the bridge of words: every word you learn is a plank to the other side ---------- */
-.kin { --kc: var(--brand); }
-.kin .me { fill: var(--kc); }
+/* ---------- Kin the chameleon: changes colour with every language ---------- */
+.kin { --kc: #417cf7; }
+.kin .skin, .kin .turrets circle { fill: var(--kc); }
+.kin .tail, .kin .leg { stroke: var(--kc); }
+.kin .crest, .kin .spots { fill: color-mix(in srgb, var(--kc) 70%, #000); }
+.kin .ridge { stroke: color-mix(in srgb, var(--kc) 70%, #000); }
+.kin .spots { opacity: .45; }
+.kin .belly { fill: color-mix(in srgb, var(--kc) 40%, #fff); }
+.kin .tongue { stroke-dasharray: 30; stroke-dashoffset: 30; }
 .kin.fire { --kc: #e8711a; }
-.kin.sad { --kc: #7f9a8c; }
-.kin .plank { transform-box: fill-box; transform-origin: center; }
-.kin.happy .plank { animation: plank .5s ease-out both; }
-.kin.happy .plank:nth-of-type(2) { animation-delay: .08s; }
-.kin.happy .plank:nth-of-type(3) { animation-delay: .16s; }
-.kin.happy .plank:nth-of-type(4) { animation-delay: .24s; }
-@keyframes plank { 0% { transform: translateY(0); fill: #ffd23f; } 40% { transform: translateY(-5px); fill: #fff3a6; } 100% { transform: none; fill: #ffd23f; } }
-.kin.wave .plank { animation: drop .45s cubic-bezier(.34, 1.56, .64, 1) both; }
-.kin.wave .plank:nth-of-type(2) { animation-delay: .1s; }
-.kin.wave .plank:nth-of-type(3) { animation-delay: .2s; }
-.kin.wave .plank:nth-of-type(4) { animation-delay: .3s; }
-@keyframes drop { from { transform: translateY(-26px); opacity: 0; } to { transform: none; opacity: 1; } }
-.kin.hear .bd { animation: lean 1.4s ease-in-out infinite; transform-origin: 60px 74px; }
+.kin.sad { --kc: #8a94a8; }
+.kin .tail { transform-box: fill-box; transform-origin: left center; }
+.kin.idle .tail, .kin.wave .tail { animation: curl 3.2s ease-in-out infinite; }
+@keyframes curl { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
+.kin.happy .skin, .kin.happy .turrets circle { animation: chroma 1.5s ease-in-out; }
+.kin.happy .tail, .kin.happy .leg { animation: chromaS 1.5s ease-in-out; }
+.kin.happy .belly { animation: chromaB 1.5s ease-in-out; }
+@keyframes chroma { 0%, 100% { fill: var(--kc); } 30% { fill: #5869c7; } 60% { fill: #2fbf84; } 80% { fill: #ff9a3c; } }
+@keyframes chromaS { 0%, 100% { stroke: var(--kc); } 30% { stroke: #5869c7; } 60% { stroke: #2fbf84; } 80% { stroke: #ff9a3c; } }
+@keyframes chromaB { 0%, 100% { fill: color-mix(in srgb, var(--kc) 40%, #fff); } 30% { fill: #c5cbf0; } 60% { fill: #b6ead3; } 80% { fill: #ffd9b3; } }
+.kin.happy .tongue { animation: flick .6s ease-out .15s; }
+@keyframes flick { 0% { stroke-dashoffset: 30; } 40% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 30; } }
 .kin.hear .eyes circle { animation: look 1.6s ease-in-out infinite; }
 @keyframes look { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
 .kin.think .eyes circle { transform: translate(1px, -2px); }
-.kin.think .dots circle, .kin.hear .dots circle { animation: type 1s ease-in-out infinite; }
-.kin.think .dots, .kin.hear .dots { opacity: 1; }
-.kin .bd { transform-origin: 60px 74px; }
-.kin.sad .bd { transform-origin: 60px 74px; }
 .kin .waves { display: none; }
 .kin.wave .waves, .kin.fire .waves { display: inline; }
-/* on green, Kin turns yellow, like the app icon */
-.top .kin, .session .kin, .uhead .kin, .khead .kin { --kc: #ffd23f; }
-.top .kin.sad { --kc: #c9c1a3; }
-.top .kin .cliff-l { fill: #ffd23f; }
+.top .kin .branch { stroke: rgba(255, 255, 255, .35); }
+
+/* ---------- the bridge of words: one plank per right answer, then Kin crosses ---------- */
+.bridgeanim { width: 100%; max-width: 360px; margin: 4px auto 0; display: block; overflow: visible; }
+.bridgeanim .pl { transform-box: fill-box; transform-origin: center; animation: drop .45s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes drop { from { transform: translateY(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.bridgeanim .walker { animation: cross 1.6s ease-in-out both; }
+@keyframes cross { from { transform: translateX(0); } to { transform: translateX(var(--to)); } }
+.bridgeanim .walker .kin .bd { animation: hop .4s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bridgeanim .pl, .bridgeanim .walker, .bridgeanim .walker .kin .bd { animation: none !important; } .bridgeanim .walker { transform: translateX(var(--to)); } }
+.done .bridgeanim { margin: 8px auto 4px; }
+.bridgeanim .kin .branch, .bridgeanim .kin .bd > ellipse { display: none; }
