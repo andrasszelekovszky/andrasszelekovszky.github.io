@@ -9,6 +9,18 @@ const words = s => s.replace(/[.!?¿¡,;:«»"“”]/g, ' ').split(/\s+/).filte
 const norm = s => words(s).join(' ').toLowerCase();
 
 const GOOD = ['Right', 'Exactly', 'Well done', 'Yes', 'Correct'];
+const flat = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ß ]+/g, ' ').replace(/\s+/g, ' ').trim();
+function similar(a, b) {
+  a = flat(a); b = flat(b);
+  if (!a || !b) return 0;
+  const m = a.length, n = b.length, d = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    let prev = d[0]; d[0] = i;
+    for (let j = 1; j <= n; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return 1 - d[n] / Math.max(m, n);
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 function options(answer, pool) {
   const others = shuffle([...new Set(pool.filter(x => x && norm(x) !== norm(answer)))]).slice(0, 3);
@@ -39,6 +51,7 @@ export function buildLesson(fresh, due, all) {
   return [...out, ...practice];
 }
 export const buildReview = (cards, all) => shuffle(cards.map(c => q(pick(['rev', 'listen', 'build', 'mean']), c, all)));
+export const buildRush = cards => shuffle(cards).slice(0, 8).map(card => ({ kind: 'say', card, answer: card.front }));
 export function buildBlitz(cards, all) {
   let qs = [];
   while (qs.length < 60 && cards.length) qs = qs.concat(shuffle(cards).map(c => q(pick(['mean', 'rev']), c, all)));
@@ -50,7 +63,12 @@ export function buildBlitz(cards, all) {
 export function play(root, opts) {
   const R = { qs: [...opts.questions], i: 0, combo: 0, best: 0, ok: 0, n: 0, xp: 0, wrong: new Set(), retried: new Set(), done: false, t0: Date.now(), qt: 0, sel: [] };
   const blitz = opts.mode === 'blitz';
-  let timer = null;
+  const rush = opts.mode === 'rush';
+  let timer = null, qTimer = null, recog = null;
+  if (!blitz && !rush) {
+    const pickable = R.qs.map((x, i) => (x.kind !== 'intro' ? i : -1)).filter(i => i >= 0);
+    if (pickable.length > 3) R.qs[pickable[Math.floor(Math.random() * pickable.length)]].gold = true;
+  }
   document.body.classList.add('playing');
 
   root.innerHTML = `
@@ -73,7 +91,7 @@ export function play(root, opts) {
     }, 100);
   }
 
-  function stop() { clearInterval(timer); document.body.classList.remove('playing'); }
+  function stop() { clearInterval(timer); clearInterval(qTimer); try { recog?.abort(); } catch { /* none */ } document.body.classList.remove('playing'); }
 
   function comboUI() {
     const c = $('#combo');
@@ -88,7 +106,8 @@ export function play(root, opts) {
     R.done = false; R.qt = Date.now(); R.sel = [];
     if (!blitz) $('#pbar').style.width = `${(R.i / R.qs.length) * 100}%`;
     comboUI();
-    const chip = `<span class="qk">${esc(opts.title)}</span>`;
+    clearInterval(qTimer);
+    const chip = x.gold ? `<span class="qk gold">Golden phrase · double XP</span>` : `<span class="qk">${esc(opts.title)}</span>`;
     const voiceBtn = `<button class="ib say" data-say aria-label="Play">${IC.spk}</button>`;
     const optsH = `<div class="opts">${(x.options || []).map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fb"></div>`;
     const c = x.card;
@@ -116,10 +135,68 @@ export function play(root, opts) {
       tiles();
       $('#chk').onclick = () => resolve(norm(R.sel.map(i => x.tiles[i]).join(' ')) === norm(x.answer), -1);
     }
+    if (x.kind === 'say') sayQuestion(x, chip);
     $$('[data-say]').forEach(b => (b.onclick = () => opts.speak(c)));
     $$('.opt').forEach(b => (b.onclick = () => resolve(norm(x.options[+b.dataset.i]) === norm(x.answer), +b.dataset.i)));
   }
   const $$ = s => [...root.querySelectorAll(s)];
+
+  // Speak it out loud: the phone listens and checks; you can always reveal and judge yourself.
+  function sayQuestion(x, chip) {
+    const c = x.card;
+    let tries = 0;
+    $('#q').innerHTML = `${chip}<p class="qs">${rush ? 'A customer is waiting. Say it out loud:' : 'Say it out loud:'}</p>
+      <div class="qp"><h2 class="long">${esc(c.back)}</h2></div>
+      ${rush ? '<div class="tbar"><i id="tb"></i></div>' : ''}
+      <div class="saybox">
+        ${SR ? `<button class="mic-btn" id="mic">${IC.mic}<span>Tap and speak</span></button>` : '<p class="mut small">Say it out loud, then check the answer.</p>'}
+        <p id="heard" class="heard" aria-live="polite"></p>
+      </div>
+      <div id="judge"><button class="btn alt" id="reveal">Show the answer</button></div><div id="fb"></div>`;
+    if (rush) {
+      const t0 = Date.now(), T = 15000;
+      qTimer = setInterval(() => {
+        const left = Math.max(0, T - (Date.now() - t0));
+        const tb = $('#tb'); if (tb) tb.style.width = `${(left / T) * 100}%`;
+        if (!left) { clearInterval(qTimer); if (!R.done) resolve(false, -1); }
+      }, 100);
+    }
+    const reveal = () => {
+      clearInterval(qTimer);
+      try { recog?.abort(); } catch { /* none */ }
+      opts.speak(c);
+      $('#judge').innerHTML = `<p class="pair big">${esc(c.front)}</p><div class="row2"><button class="btn" id="yes">I said it right</button><button class="btn alt" id="no">Not yet</button></div>`;
+      $('#yes').onclick = () => resolve(true, -1);
+      $('#no').onclick = () => resolve(false, -1);
+    };
+    $('#reveal').onclick = reveal;
+    if (!SR) return;
+    $('#mic').onclick = () => {
+      if (R.done) return;
+      try { recog?.abort(); } catch { /* none */ }
+      recog = new SR();
+      recog.lang = opts.srLang || 'en-GB';
+      recog.interimResults = true;
+      recog.maxAlternatives = 3;
+      const mic = $('#mic');
+      mic.classList.add('on');
+      mic.querySelector('span').textContent = 'Listening…';
+      recog.onresult = ev => {
+        const res = ev.results[ev.results.length - 1];
+        const alts = [...res].map(a => a.transcript);
+        $('#heard').textContent = `“${alts[0]}”`;
+        if (res.isFinal) {
+          const best = Math.max(...alts.map(a => similar(a, c.front)));
+          if (best >= 0.6) resolve(true, -1);
+          else if (++tries >= 2) reveal();
+          else $('#heard').textContent = `“${alts[0]}”. Almost: try once more.`;
+        }
+      };
+      recog.onerror = () => { $('#heard').textContent = 'I could not hear you. Try again, or show the answer.'; };
+      recog.onend = () => { const m = $('#mic'); if (m) { m.classList.remove('on'); m.querySelector('span').textContent = 'Tap and speak'; } };
+      try { recog.start(); } catch { reveal(); }
+    };
+  }
 
   function tiles() {
     const x = R.qs[R.i];
@@ -136,22 +213,24 @@ export function play(root, opts) {
     const x = R.qs[R.i];
     if (x.options) $$('.opt').forEach((b, j) => { b.disabled = true; if (norm(x.options[j]) === norm(x.answer)) b.classList.add('ok'); else if (j === i) b.classList.add('no'); });
     if (x.kind === 'build') { $('#ans').classList.add(ok ? 'ok' : 'no'); $('#chk').hidden = true; $$('.tile').forEach(b => (b.disabled = true)); }
+    if (x.kind === 'say') { clearInterval(qTimer); try { recog?.abort(); } catch { /* none */ } const j = $('#judge'); if (j) j.innerHTML = ''; const m = $('#mic'); if (m) m.disabled = true; }
     R.n++;
     let pts = 0;
     if (ok) {
       R.ok++; R.combo++; R.best = Math.max(R.best, R.combo);
-      pts = blitz ? 2 + Math.min(3, R.combo - 1) : 5 + Math.min(5, R.combo - 1) + (Date.now() - R.qt < 6000 && x.kind !== 'build' ? 2 : 0);
+      pts = blitz ? 2 + Math.min(3, R.combo - 1) : 5 + Math.min(5, R.combo - 1) + (Date.now() - R.qt < 6000 && x.kind !== 'build' ? 2 : 0) + (x.kind === 'say' ? 3 : 0);
+      if (x.gold) pts *= 2;
       R.xp += pts;
       sfx(R.combo > 0 && R.combo % 5 === 0 ? 'combo' : 'ok');
     } else {
       R.combo = 0; R.wrong.add(x.card.id);
       sfx('bad');
-      if (!blitz && !R.retried.has(x.card.id)) { R.retried.add(x.card.id); R.qs.push({ ...x, retry: true }); }
+      if (!blitz && !rush && !R.retried.has(x.card.id)) { R.retried.add(x.card.id); R.qs.push({ ...x, retry: true, gold: false }); }
     }
     comboUI();
     if (!x.retry) opts.onAnswer(x.card, ok);
     if (blitz) { setTimeout(() => { R.i++; ask(); }, ok ? 260 : 700); return; }
-    if (!(x.kind === 'mean')) opts.speak(x.card);
+    if (x.kind !== 'mean') opts.speak(x.card);
     $('#fb').innerHTML = `<div class="fb ${ok ? 'good' : 'bad'}">
       <div class="fbk">${kin(ok ? 'happy' : 'sad')}</div>
       <div><h3>${ok ? pick(GOOD) : 'Not quite'}${ok && pts ? ` <small>+${pts} XP</small>` : ''}</h3>

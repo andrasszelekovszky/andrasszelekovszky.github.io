@@ -44,3 +44,14 @@ export async function naturalVoice(cardId) {
   }
   return data;
 }
+
+// Notifications: the public key to subscribe with, and a test message.
+export async function pushFn(mode) {
+  const { data, error } = await sb.functions.invoke('kl-push', { body: { mode } });
+  if (error) {
+    let msg = error.message;
+    try { msg = (await error.context.json()).error || msg; } catch { /* not JSON */ }
+    throw new Error(msg);
+  }
+  return data;
+}
