@@ -693,3 +693,12 @@ main.enter > * { animation-fill-mode: backwards; }
 @media (prefers-reduced-motion: reduce) { .bridgeanim .pl, .bridgeanim .walker, .bridgeanim .walker .kin .bd { animation: none !important; } .bridgeanim .walker { transform: translateX(var(--to)); } }
 .done .bridgeanim { margin: 8px auto 4px; }
 .bridgeanim .kin .branch, .bridgeanim .kin .bd > ellipse { display: none; }
+/* chameleon details: gripping feet, side band, ringed turret eye, sticky tongue */
+.kin .foot { stroke: color-mix(in srgb, var(--kc) 70%, #000); }
+.kin .band { stroke: color-mix(in srgb, var(--kc) 55%, #fff); opacity: .7; }
+.kin .ring { stroke: color-mix(in srgb, var(--kc) 65%, #000); }
+.kin .tongue-tip { opacity: 0; }
+.kin.happy .tongue-tip { animation: tip .6s ease-out .15s; }
+@keyframes tip { 0%, 100% { opacity: 0; } 35%, 60% { opacity: 1; } }
+.kin { overflow: visible; }
+.kin.happy .band { animation: chromaS 1.5s ease-in-out; }

@@ -77,29 +77,33 @@ function tick() {
 // Moods: idle, happy, sad, fire, wave, think, hear.
 export function kin(cls = 'idle') {
   return `<svg class="kin ${cls}" viewBox="0 0 120 120" aria-hidden="true">
-  <g class="waves" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".7"><path d="M6 24h10M11 19v10"/><path d="M104 18h10M109 13v10"/></g>
+  <g class="waves" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".7"><path d="M6 20h10M11 15v10"/><path d="M104 14h10M109 9v10"/></g>
   <g class="bd">
-    <ellipse cx="60" cy="113" rx="46" ry="5" fill="var(--line)"/>
-    <path class="branch" d="M4 104Q60 96 116 104" fill="none" stroke="#8a6a4a" stroke-width="6" stroke-linecap="round"/>
-    <path class="tail" d="M90 82q26 2 24-20t-20-18q-12 2-9 14t13 5" fill="none" stroke-width="9" stroke-linecap="round"/>
-    <path class="leg" d="M52 86l-4 14M84 84l4 15" fill="none" stroke-width="7" stroke-linecap="round"/>
-    <path class="skin" d="M38 60c10-18 46-20 58 0 9 15 1 30-20 31H52c-14 0-20-16-14-31z"/>
-    <path class="belly" d="M44 84q22 8 46-4-4 12-22 12-16 0-24-8z"/>
-    <path class="ridge" d="M46 50l5-7 5 6 5-7 5 6 5-6 5 6 5-5 5 6" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-    <path class="skin" d="M46 58c-6-16-24-22-38-12-9 7-8 21 3 25 12 4 28 2 37-2z"/>
-    <path class="crest" d="M42 50q-3-20-20-22 5 12 2 21z"/>
-    <path class="spots" d="M70 58a5 5 0 1 0 .1 0zM84 66a4 4 0 1 0 .1 0zM62 74a3.5 3.5 0 1 0 .1 0z"/>
-    <path class="tongue" d="M6 66Q-2 70 2 78q4 4 8 0" fill="none" stroke="#e8577f" stroke-width="3.5" stroke-linecap="round"/>
-    <g class="turrets"><circle cx="27" cy="54" r="12"/></g>
-    <circle cx="27" cy="54" r="8" fill="#fff"/>
-    <g fill="#161616" class="eyes"><circle class="e-n" cx="25" cy="54" r="4"/></g>
-    <g fill="none" stroke="#161616" stroke-width="3.5" stroke-linecap="round">
-      <path class="e-h" d="M20 56q7-8 14 0"/><path class="e-s" d="M18 41l14 5"/>
-      <path class="m-n" d="M8 66q10 5 24 2"/><path class="m-h" d="M8 65q12 12 24 2z" fill="#161616"/><path class="m-s" d="M8 70q10-5 24-1"/>
+    <ellipse cx="60" cy="114" rx="46" ry="4.5" fill="var(--line)"/>
+    <path class="branch" d="M2 100Q60 92 118 98" fill="none" stroke="#8a6a4a" stroke-width="7" stroke-linecap="round"/>
+    <path class="tail" d="M96 76c12 2 18 12 16 22-2 10-12 14-19 9-6-5-3-13 3-13 5 0 6 6 2 7" fill="none" stroke-width="8" stroke-linecap="round"/>
+    <path class="leg" d="M86 80l8 9-3 7M52 82l-7 8 3 6" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="foot" d="M86 92q5 8 10 2M98 92q-4 9-9 3M42 92q4 8 9 2M54 92q-4 9-9 3" fill="none" stroke-width="3.5" stroke-linecap="round"/>
+    <path class="skin" d="M34 66c2-20 20-32 40-30 20 2 29 18 25 32-4 13-17 18-34 18H46c-10 0-14-9-12-20z"/>
+    <path class="belly" d="M40 80q28 8 56-6-5 12-30 12-18 0-26-6z"/>
+    <path class="band" d="M42 66q26-10 54-2" fill="none" stroke-width="5" stroke-linecap="round"/>
+    <path class="ridge" d="M44 44l4-6 4 5 4-6 4 5 5-6 4 5 5-5 4 5 5-4 3 5" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="spots" d="M66 52a4 4 0 1 0 .1 0zM80 50a3 3 0 1 0 .1 0zM74 72a3.5 3.5 0 1 0 .1 0zM88 66a3 3 0 1 0 .1 0z"/>
+    <path class="crest" d="M14 52C20 40 33 31 48 27c-3 11-3 21-1 31z"/>
+    <path class="skin" d="M46 60c-4-8-14-12-26-11C9 50 1 57 2 64c1 6 9 9 20 9 11 0 20-5 24-13z"/>
+    <path class="tongue" d="M3 66Q-6 72-2 80" fill="none" stroke="#e8577f" stroke-width="3" stroke-linecap="round"/>
+    <circle class="tongue-tip" cx="-2" cy="81" r="3.5" fill="#e8577f"/>
+    <g class="turrets"><circle cx="27" cy="58" r="11"/></g>
+    <circle class="ring" cx="27" cy="58" r="8.5" fill="none" stroke-width="2"/>
+    <circle cx="27" cy="58" r="6" fill="#fff"/>
+    <g fill="#161616" class="eyes"><circle class="e-n" cx="25.5" cy="58" r="3.2"/></g>
+    <g fill="none" stroke="#161616" stroke-width="3" stroke-linecap="round">
+      <path class="e-h" d="M21 60q6-7 12 0"/><path class="e-s" d="M18 46l14 5"/>
+      <path class="m-n" d="M3 66q12 6 30 3"/><path class="m-h" d="M3 65q14 12 30 3z" fill="#161616"/><path class="m-s" d="M3 69q12-5 30-1"/>
     </g>
   </g>
-  <g class="spark" fill="#417cf7" stroke="#161616" stroke-width="2"><path d="M14 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M104 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M110 70l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
-  <g class="dots" fill="var(--brand)"><circle cx="96" cy="14" r="4"/><circle cx="106" cy="14" r="4"/><circle cx="116" cy="14" r="4"/></g>
+  <g class="spark" fill="#417cf7" stroke="#161616" stroke-width="2"><path d="M14 10l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M104 6l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M112 54l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
+  <g class="dots" fill="var(--brand)"><circle cx="96" cy="12" r="4"/><circle cx="106" cy="12" r="4"/><circle cx="116" cy="12" r="4"/></g>
   </svg>`;
 }
 
