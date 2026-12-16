@@ -12,8 +12,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const main = $('#main');
 const tabs = $('#tabs');
-const KIN_COLORS = ['#5b3fd6', '#d93a72', '#12a07a', '#e2682a', '#1a5fd0', '#0e8a8a'];
-const PATH_COLORS = ['#8a4b2a', '#0e8a8a', '#2e9a48', '#e2682a', '#6a4fc9', '#d93a72', '#2b2b2b', '#1a5fd0'];
+const KIN_COLORS = ['#2e6e4e', '#d93a72', '#1f6fd1', '#e2682a', '#6a4fc9', '#0e8a8a'];
+const PATH_COLORS = ['#2e6e4e', '#1f6fd1', '#c8102e', '#2b2b2b', '#b5651d', '#6a4fc9', '#0e8a8a', '#d93a72'];
 const RELATIONS = { partner: 'Partner', friend: 'Friend', family: 'Family', colleague: 'Colleague' };
 const LEVEL_LABELS = { beginner: 'Complete beginner', a2: 'I know the basics', b1: 'I can get by', b2: 'Fairly fluent' };
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -509,15 +509,16 @@ async function renderHome() {
       <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <button class="btn" type="submit">Write my course</button></form>` : `
     <div class="plan">
-      <h3>Today's plan · ${[!due.length, !nextSit || (S.days[ymd()] || 0) >= goal(), m?.done].filter(Boolean).length}/3</h3>
+      <h3>Today's plan · ${[!due.length, !nextSit || todayXp() >= goal()].filter(Boolean).length}/2</h3>
       <button class="pr0 ${due.length ? 'next' : 'ok'}" data-act="review" ${due.length ? '' : 'disabled'}>
         <span class="n">${due.length ? '1' : IC.check}</span><span><b>${due.length ? `Repeat ${plural(due.length, 'phrase')}` : 'Memory is fresh'}</b><small>${due.length ? 'Before they slip away' : 'Nothing to repeat right now'}</small></span>${due.length ? IC.arrow : ''}</button>
       ${nextSit ? `<button class="pr0 ${due.length ? '' : 'next'}" data-act="lesson" data-id="${nextSit.s.id}">
         <span class="n">2</span><span><b>${esc(nextSit.s.emoji)} ${esc(nextSit.s.title)}</b><small>${nextSit.seen}/${nextSit.cards.length} phrases · next: ${esc(nextSit.next.front)}</small></span>${IC.arrow}</button>`
         : `<button class="pr0 ok" disabled><span class="n">${IC.check}</span><span><b>Every phrase discovered</b><small>Write a new situation below</small></span></button>`}
-      ${m ? `<button class="pr0 ${m.done ? 'ok' : ''}" data-act="mission" ${m.done ? 'disabled' : ''}>
-        <span class="n">${m.done ? IC.check : '3'}</span><span><b>Say «${esc(m.card.front)}» to someone today</b><small>${m.done ? 'Done. Brave!' : 'Tap when you\'ve done it · +20 XP'}</small></span>${m.done ? '' : IC.arrow}</button>` : ''}
     </div>`}
+
+    ${m && !empty ? `<div class="mission"><span class="lbl">Today's mission</span><p>Say «${esc(m.card.front)}» to someone today, out loud.</p>
+      <button class="did" data-act="mission" ${m.done ? 'disabled' : ''}>${m.done ? 'Done · +20 XP' : 'I did it · +20 XP'}</button></div>` : ''}
 
     ${requests ? `<a class="invite rec" href="#/record"><h3>${IC.mic} ${plural(requests, 'phrase')} waiting for your voice</h3><p>Someone asked you to record. It takes two seconds each.</p></a>` : ''}
 
@@ -525,7 +526,7 @@ async function renderHome() {
     <div class="paths">
       ${sits.map(x => tile(x.s, x, PATH_COLORS[x.i % PATH_COLORS.length])).join('')}
       ${loose.cards.length ? tile({ id: 'none', title: 'From your people', emoji: '🎁' }, loose, '#d93a72') : ''}
-      <button class="path add" data-act="newsit"><span class="pt">${IC.plus}</span><b>New situation</b><small>Name it, I write it</small></button>
+      <button class="path add" data-act="newsit"><span class="pt">${IC.plus}</span><span><h3>New situation</h3><small>Name it, I write it</small></span></button>
     </div>
     <div class="go2">
       <button class="btn alt boss" data-act="blitz" ${learnedCount() >= 4 ? '' : 'disabled'}>${IC.bolt} Blitz · as many as you can in 60 seconds${S.stats.blitz_best ? ` · best ${S.stats.blitz_best}` : ''}</button>
@@ -541,6 +542,7 @@ async function renderHome() {
   </div>`, 'today');
 
   actions.switch = switchCourse;
+  if (!empty && !localStorage.getItem(`kl.welcome.${c.id}`)) welcome(c, sits);
   actions.snd = () => { prefs.fx = !prefs.fx; renderHome(); };
   actions.seen = async d => { await q(sb.from('kl_nudges').update({ seen: true }).eq('id', d.id)); renderHome(); };
   actions.review = () => startReview();
@@ -565,10 +567,22 @@ async function renderHome() {
 
 function tile(s, st, color) {
   return `<a class="path ${st.mastered ? 'done' : ''}" href="#/s/${s.id}" style="--pc:${color}">
-    <b>${esc(s.title)}</b><small>${st.mastered ? 'Mastered!' : `${st.seen}/${st.cards.length} phrases`}</small>
+    <span class="pt">${esc(s.emoji || '📍')}</span>
+    <span><h3>${esc(s.title)}</h3><small><b>${st.mastered ? 'Mastered!' : `${st.seen}/${st.cards.length} phrases`}</b></small>
     <span class="pb"><i style="width:${st.cards.length ? (st.seen / st.cards.length) * 100 : 0}%"></i></span>
-    <small class="nx">${st.next ? `Next: ${esc(st.next.front)}` : st.cards.length ? 'All discovered' : 'Empty'}</small>
-    <span class="pt">${esc(s.emoji || '📍')}</span></a>`;
+    <small>${st.next ? `Next: ${esc(st.next.front)}` : st.cards.length ? 'All discovered' : 'Empty'}</small></span></a>`;
+}
+
+function welcome(c, sits) {
+  localStorage.setItem(`kl.welcome.${c.id}`, '1');
+  const hello = langByCode(c.target_lang).hello;
+  sfx('open');
+  sheet(`<div class="wel"><div class="bigi">${kin('happy')}</div>
+    <h2>${esc(hello)} ${esc(firstName(S.profile))}!</h2>
+    <p>This is <b>Kinlingo</b>, written for your life. I'm Kin, your little framed coach. Your ${esc(c.target_name)} has ${plural(sits.length, 'path')}:</p>
+    ${sits.map(x => `<div class="wrow" style="--pc:${PATH_COLORS[x.i % PATH_COLORS.length]}"><span class="pt">${esc(x.s.emoji || '📍')}</span><span><b>${esc(x.s.title)}</b><small>${plural(x.cards.length, 'phrase')}</small></span></div>`).join('')}
+    <p class="mut">Each lesson takes three minutes. Reach your daily goal to grow your streak, and invite your people to record phrases in their voice.</p>
+    <button class="btn big" data-close>Let's go!</button></div>`);
 }
 
 function switchCourse() {

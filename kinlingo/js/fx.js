@@ -50,7 +50,7 @@ export function confetti(n = 120) {
   }
   cv.width = innerWidth * devicePixelRatio;
   cv.height = innerHeight * devicePixelRatio;
-  const C = ['#5b3fd6', '#ffd23f', '#ffffff', '#161616', '#ff8a00', '#d93a72', '#12a07a'];
+  const C = ['#2e6e4e', '#ffd23f', '#ffffff', '#161616', '#c8102e', '#1f6fd1', '#e0a83c'];
   for (let i = 0; i < n; i++) parts.push({
     x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * .35,
     vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: Math.random() * 6 + 4,
@@ -71,23 +71,23 @@ function tick() {
   if (!raf) cx.clearRect(0, 0, cv.width, cv.height);
 }
 
-// Kin: a speech bubble with a face. Moods: idle, happy, sad, fire.
+// Kin: a little framed coach, like Pici in Kislábuj. Moods: idle, happy, sad, fire.
 export function kin(cls = 'idle') {
   return `<svg class="kin ${cls}" viewBox="0 0 120 120" aria-hidden="true">
-  <g class="waves" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".7">
-    <path d="M92 18q8 6 0 14"/><path d="M102 12q13 12 0 26"/></g>
+  <g class="waves" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".7"><path d="M6 40h10M11 35v10"/><path d="M104 34h10M109 29v10"/></g>
   <g class="bd">
-    <ellipse cx="60" cy="110" rx="40" ry="6" fill="var(--line)"/>
-    <path d="M22 26h70a16 16 0 0 1 16 16v36a16 16 0 0 1-16 16H54l-22 14 5-14H22A16 16 0 0 1 6 78V42a16 16 0 0 1 16-16z" fill="var(--kin)" stroke="#161616" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M10 44h94" stroke="var(--brand)" stroke-width="7" opacity=".9"/>
-    <circle cx="30" cy="72" r="6" fill="#ffb4a8"/><circle cx="84" cy="72" r="6" fill="#ffb4a8"/>
-    <g fill="#161616"><circle class="e-n" cx="40" cy="62" r="5"/><circle class="e-n" cx="74" cy="62" r="5"/></g>
+    <ellipse cx="60" cy="112" rx="40" ry="6" fill="var(--line)"/>
+    <path d="M44 20L60 7l16 13" fill="none" stroke="#161616" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="60" cy="7" r="3.5" fill="#161616"/>
+    <rect x="17" y="19" width="86" height="84" rx="5" fill="#e0a83c" stroke="#161616" stroke-width="4"/>
+    <rect x="27" y="29" width="66" height="64" fill="var(--kin)" stroke="#161616" stroke-width="3"/>
+    <path d="M27 29h16L27 45z" fill="var(--brand)"/>
+    <path d="M76 34h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6l-4 3 1-3h-3a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z" fill="#d93a72"/>
+    <rect x="74" y="82" width="14" height="7" fill="#1f6fd1"/>
+    <circle cx="41" cy="73" r="5" fill="#ffb4a8"/><circle cx="79" cy="73" r="5" fill="#ffb4a8"/>
+    <g fill="#161616"><circle class="e-n" cx="49" cy="62" r="4.5"/><circle class="e-n" cx="71" cy="62" r="4.5"/></g>
     <g fill="none" stroke="#161616" stroke-width="4" stroke-linecap="round">
-      <path class="e-h" d="M34 64q6-8 12 0M68 64q6-8 12 0"/>
-      <path class="e-s" d="M34 60l10 4M80 60l-10 4"/>
-      <path class="m-n" d="M49 76q8 7 16 0"/>
-      <path class="m-h" d="M47 74q10 14 20 0z" fill="#161616"/>
-      <path class="m-s" d="M49 82q8-7 16 0"/>
+      <path class="e-h" d="M43 64q6-8 12 0M65 64q6-8 12 0"/><path class="e-s" d="M44 59l10 4M76 59l-10 4"/>
+      <path class="m-n" d="M53 75q7 6 14 0"/><path class="m-h" d="M51 73q9 13 18 0z" fill="#161616"/><path class="m-s" d="M53 81q7-6 14 0"/>
     </g>
   </g></svg>`;
 }
