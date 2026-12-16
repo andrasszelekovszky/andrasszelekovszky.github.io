@@ -98,7 +98,7 @@ legend { font-weight: 800; font-size: 20px; padding: 0; margin-bottom: 4px; }
 .top.slim p { opacity: .9; margin-top: 4px; }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .brand { font-weight: 800; font-size: 20px; display: flex; align-items: center; gap: 8px; color: #fff; text-align: start; }
-.logo { width: 28px; height: 28px; color: #fff; flex: none; }
+.logo { width: 34px; height: 34px; color: #fff; flex: none; }
 .top .ib { color: #fff; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; margin-top: 12px; }
 .count { font-size: 56px; font-weight: 800; line-height: .9; letter-spacing: -.02em; }

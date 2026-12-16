@@ -546,7 +546,7 @@ function renderNewPassword() {
     <button class="btn" type="submit">Save password</button></form></div>`);
   forms.pw = async f => { await q(sb.auth.updateUser({ password: f.password })); toast('Password saved.'); go('#/today'); };
 }
-const logo = () => `<svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><g transform="translate(0 -4)"><path d="M96 76c12 2 18 12 16 22-2 10-12 14-19 9-6-5-3-13 3-13 5 0 6 6 2 7" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/><path d="M86 80l8 9-3 7M52 82l-7 8 3 6" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 66c2-20 20-32 40-30 20 2 29 18 25 32-4 13-17 18-34 18H46c-10 0-14-9-12-20z" fill="currentColor"/><path d="M14 52C20 40 33 31 48 27c-3 11-3 21-1 31z" fill="currentColor"/><path d="M46 60c-4-8-14-12-26-11C9 50 1 57 2 64c1 6 9 9 20 9 11 0 20-5 24-13z" fill="currentColor"/><circle cx="27" cy="58" r="8" fill="#1f3b60"/><circle cx="25.5" cy="58" r="3.6" fill="#fff"/></g></svg>`;
+const logo = () => `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 22Q24-6 38 22z" fill="#8d9bf5"/><path d="M24 14c11 1 18 9 18 20 0 9-8 13-18 13S6 43 6 34c0-11 7-19 18-20z" fill="#417cf7"/><circle cx="9" cy="29" r="8" fill="#417cf7"/><circle cx="39" cy="29" r="8" fill="#417cf7"/><circle cx="9" cy="29" r="5" fill="#fff"/><circle cx="39" cy="29" r="5" fill="#fff"/><circle cx="10" cy="29" r="2.6" fill="#161616"/><circle cx="38" cy="29" r="2.6" fill="#161616"/><path d="M18 38q6 5 12 0" fill="none" stroke="#161616" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 
 /* ---------- onboarding interview ---------- */
 function renderStart() {
