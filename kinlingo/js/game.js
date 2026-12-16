@@ -1,5 +1,5 @@
 // The game: builds rounds from phrase cards and plays them.
-import { sfx, confetti, kin, IC } from './fx.js';
+import { sfx, confetti, kin, IC, countUp } from './fx.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -118,6 +118,7 @@ export function play(root, opts) {
         <button class="ib" id="quit" aria-label="End">${IC.x}</button>
         <div class="pr"><i id="pbar"></i></div>
         <span id="combo" class="combo" aria-live="polite"></span>
+        <span id="pk" class="pk">${kin('idle')}</span>
       </div>
       <div id="q"></div>
     </div>`;
@@ -134,6 +135,24 @@ export function play(root, opts) {
 
   function stop() { clearTimeout(R.auto); document.body.classList.remove('sheet'); clearInterval(timer); clearInterval(qTimer); try { recog?.abort(); } catch { /* none */ } document.body.classList.remove('playing'); }
 
+  // Kin in the corner: reacts to every answer, listens when you speak.
+  function setKin(mood) {
+    const el = $('#pk .kin');
+    if (!el) return;
+    el.setAttribute('class', 'kin');
+    void el.getBoundingClientRect();
+    el.setAttribute('class', `kin ${mood}`);
+  }
+  function flyXp(from, pts) {
+    if (!from || !pts) return;
+    const r = from.getBoundingClientRect(), f = document.createElement('span');
+    f.className = 'xpfly';
+    f.textContent = `+${pts} XP`;
+    f.style.left = `${r.left + r.width / 2}px`;
+    f.style.top = `${r.top}px`;
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), 900);
+  }
   function comboUI() {
     const c = $('#combo');
     c.innerHTML = R.combo >= 2 ? `${IC.fire}${R.combo}` : '';
@@ -147,6 +166,9 @@ export function play(root, opts) {
     R.done = false; R.qt = Date.now(); R.sel = [];
     clearTimeout(R.auto);
     document.body.classList.remove('sheet');
+    if (R.i > 0 && !blitz) sfx('soft');
+    setKin(R.combo >= 3 ? 'fire' : x.kind === 'intro' ? 'wave' : 'idle');
+    const qel = $('#q'); qel.classList.remove('qin'); void qel.offsetWidth; qel.classList.add('qin');
     if (!blitz) $('#pbar').style.width = `${(R.i / R.qs.length) * 100}%`;
     comboUI();
     clearInterval(qTimer);
@@ -234,6 +256,7 @@ export function play(root, opts) {
       const mic = $('#mic');
       mic.classList.add('on');
       mic.querySelector('span').textContent = 'Listening…';
+      setKin('listen');
       recog.onresult = ev => {
         const res = ev.results[ev.results.length - 1];
         const alts = [...res].map(a => a.transcript);
@@ -281,6 +304,10 @@ export function play(root, opts) {
       if (!blitz && !rush && !R.retried.has(x.card.id)) { R.retried.add(x.card.id); R.qs.push({ ...x, retry: true, gold: false }); }
     }
     comboUI();
+    setKin(ok ? (R.combo >= 3 ? 'fire happy' : 'happy') : 'sad');
+    const picked = i >= 0 ? $$('.opt')[i] : x.kind === 'build' ? $('#ans') : null;
+    if (picked) { picked.classList.add(ok ? 'pop' : 'shake'); }
+    if (ok) flyXp(picked || $('#pk'), pts);
     if (!x.retry) opts.onAnswer(x.card, ok);
     if (blitz) { setTimeout(() => { R.i++; ask(); }, ok ? 260 : 700); return; }
     if (x.kind !== 'mean') opts.speak(x.card);

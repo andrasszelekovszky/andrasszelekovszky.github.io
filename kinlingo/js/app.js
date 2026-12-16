@@ -1,8 +1,8 @@
 import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js';
 import { LANGS, BASE_LANGS, langByCode } from './langs.js';
-import { CONTEXTS, packFor } from './packs.js';
+import { CONTEXTS, packFor, hasPacks } from './packs.js';
 import { schedule, isKnown, dayKey } from './srs.js';
-import { sfx, confetti, kin, IC, prefs } from './fx.js';
+import { sfx, confetti, kin, IC, prefs, countUp } from './fx.js';
 import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js';
 
 /* ---------- helpers ---------- */
@@ -77,12 +77,13 @@ function view(html, tab) {
   forms = {};
   document.body.classList.remove('playing');
   main.innerHTML = html;
+  main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
   tabs.hidden = !S.user || !tab;
   $$('a', tabs).forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
 }
-const loading = () => { main.innerHTML = `<div class="wrap loading">${kin('idle')}<p>Loading…</p></div>`; };
+const loading = () => { main.innerHTML = `<div class="wrap skel" aria-label="Loading"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s4"></i></div>`; };
 
 /* ---------- sheet (bottom dialog) ---------- */
 function sheet(html, onClose) {
@@ -194,7 +195,7 @@ function streakOf(st) {
   if (!st?.last_goal) return 0;
   return st.last_goal === ymd() || st.last_goal === ymd(-1) || (st.last_goal === ymd(-2) && st.shield > 0) ? st.streak : 0;
 }
-const todayXp = () => S.days[ymd()] || 0;
+const todayXp = () => (S.days || {})[ymd()] || 0;
 
 function gain(n) {
   const st = S.stats, d = ymd();
@@ -373,7 +374,10 @@ async function route() {
   if (!S.user) {
     const j = hash.match(/^#\/join\/(\w+)$/);
     if (j) localStorage.setItem('kl.join', j[1].toUpperCase());
-    return renderAuth();
+    if (j || hash === '#/signin') return renderAuth('in');
+    if (hash === '#/signup') return renderAuth('up');
+    if (hash === '#/save' && guest()) return renderGuestSave();
+    return renderWelcome();
   }
   if (!S.courses.length && !/^#\/(start|join|me|people|p\/|record|newpass)/.test(hash)) return renderStart();
   for (const [re, fn] of routes) {
@@ -384,6 +388,110 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 const go = h => (location.hash === h ? route() : (location.hash = h));
+
+/* ---------- first lesson before an account ---------- */
+const GUEST_LANGS = ['gsw', 'de', 'fr', 'hu', 'es', 'it'];
+const guest = () => { try { return JSON.parse(localStorage.getItem('kl.guest') || 'null'); } catch { return null; } };
+function guestSay(card, lang) {
+  const tag = langByCode(lang).tts;
+  if (!tag || !('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); } catch { /* none */ }
+  const u = new SpeechSynthesisUtterance(card.front);
+  const v = bestPhoneVoice(tag);
+  if (v) u.voice = v;
+  u.lang = v ? v.lang : tag;
+  u.rate = 0.92;
+  speechSynthesis.speak(u);
+}
+function renderWelcome() {
+  let lang = guest()?.lang || 'gsw', ctx = guest()?.ctx || 'cafe';
+  const paint = () => {
+    view(`<header class="top auth"><div class="wrap">
+        <div class="brand">${logo()} Kinlingo</div>
+        <div class="authhero">${kin('wave')}<div class="bub">Hi! I'm Kin. Let's learn your first phrases right now: no account needed.</div></div>
+      </div></header>
+      <div class="wrap pad stack welcome">
+        <h2 class="sec">I want to learn</h2>
+        <div class="chips">${GUEST_LANGS.map(c => `<button class="pick ${c === lang ? 'on' : ''}" data-act="lang" data-c="${c}">${esc(langByCode(c).name)}${c === 'gsw' ? ' · Zürich' : ''}</button>`).join('')}
+          <button class="pick" data-act="other">Another language</button></div>
+        <h2 class="sec">Where will I use it?</h2>
+        <div class="chips">${CONTEXTS.filter(x => packFor(lang, x.id).length).map(x => `<button class="pick ${x.id === ctx ? 'on' : ''}" data-act="ctx" data-c="${x.id}">${x.emoji} ${esc(x.title)}</button>`).join('')}</div>
+        <button class="btn big" data-act="go">Start my first lesson · 2 min</button>
+        <a class="link center" href="#/signin">I already have an account</a>
+      </div>`);
+    actions.lang = d => { lang = d.c; if (!packFor(lang, ctx).length) ctx = CONTEXTS.find(x => packFor(lang, x.id).length)?.id || 'daily'; sfx('tap'); paint(); };
+    actions.ctx = d => { ctx = d.c; sfx('tap'); paint(); };
+    actions.other = () => go('#/signup');
+    actions.go = () => startGuestLesson(lang, ctx);
+  };
+  paint();
+}
+function startGuestLesson(lang, ctx) {
+  const all = packFor(lang, ctx).map(([front, back, note], i) => ({ id: `g:${i}`, front, back, note }));
+  if (!all.length) return go('#/signup');
+  const fresh = all.slice(0, 5);
+  const x = CONTEXTS.find(c => c.id === ctx);
+  play(main, {
+    mode: 'lesson', title: `${x?.emoji || ''} ${x?.title || 'First lesson'}`, questions: buildLesson(fresh, [], all),
+    speak: card => guestSay(card, lang), voiceName: () => null,
+    srLang: langByCode(lang).tts,
+    onAnswer: () => {},
+    onQuit: () => renderWelcome(),
+    onDone: res => {
+      const g = { lang, ctx, xp: (guest()?.xp || 0) + res.xp, learned: fresh.map(c => c.front), at: Date.now() };
+      localStorage.setItem('kl.guest', JSON.stringify(g));
+      done('lesson', res, () => go('#/save'));
+    },
+  });
+}
+function renderGuestSave() {
+  const g = guest();
+  const l = langByCode(g.lang);
+  const x = CONTEXTS.find(c => c.id === g.ctx);
+  view(`<div class="wrap pad stack">
+    <div class="greet">${kin('happy')}<div class="bub">${plural(g.learned.length, 'phrase')} in ${esc(l.name)} already, and ${g.xp} XP! Tell me about your life and I'll write a whole course for it.</div></div>
+    <ul class="learned">${g.learned.map(f => `<li>${IC.check}<span>${esc(f)}</span></li>`).join('')}</ul>
+    <form data-form="save" class="stack card">
+      <label>What do you do, and who will you speak with?
+        <textarea name="about" rows="4" required placeholder="${g.ctx === 'cafe' ? 'I work three mornings a week in a café. Customers speak the local dialect. My partner is French.' : 'Where you live, your work, the people you talk to.'}"></textarea></label>
+      <label>Your first name<input name="name" required autocomplete="given-name"></label>
+      <label>Email<input name="email" type="email" required autocomplete="email"></label>
+      <label>Password<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+      <button class="btn big" type="submit">Save my progress and write my course</button>
+    </form>
+    <a class="link center" href="#/signin">I already have an account</a>
+  </div>`);
+  forms.save = async f => {
+    const pending = { lang: g.lang, dialect: g.lang === 'gsw' ? 'Zürich' : '', about: f.about.trim(), ctx: g.ctx, xp: g.xp, learned: g.learned };
+    localStorage.setItem('kl.pending', JSON.stringify(pending));
+    const { data, error } = await sb.auth.signUp({ email: f.email.trim(), password: f.password, options: { data: { name: f.name.trim() }, emailRedirectTo: SITE } });
+    if (error) throw error;
+    if (!data.session) {
+      view(`<div class="wrap pad center">${kin('happy')}<h1>Check your inbox</h1>
+        <p class="lede">We sent a link to <b>${esc(f.email)}</b>. Open it, and your ${esc(l.name)} course will be waiting, written for ${esc(x?.title.toLowerCase() || 'your life')}.</p>
+        <a class="btn" href="#/signin">I confirmed, sign me in</a></div>`);
+    }
+  };
+}
+// After the first sign-in: the course from the first lesson, written for the life they described.
+async function finishPending() {
+  const p = JSON.parse(localStorage.getItem('kl.pending') || 'null');
+  if (!p || S.courses.length) { localStorage.removeItem('kl.pending'); return false; }
+  localStorage.removeItem('kl.pending');
+  localStorage.removeItem('kl.guest');
+  const l = langByCode(p.lang);
+  const c = await q(sb.from('kl_courses').insert({
+    owner: me(), target_lang: p.lang, target_name: l.name, base_lang: S.profile.native_lang || 'en', dialect: p.dialect || '',
+    title: l.name, daily_goal: 10, level: 'beginner', context: p.about || '',
+  }).select().single());
+  S.courseId = c.id;
+  localStorage.setItem('kl.course', c.id);
+  await loadCourses();
+  S.cd = null;
+  if (p.xp && S.stats) { gain(p.xp); saveStats().catch(() => {}); }
+  await writeCourse(c, CONTEXTS.filter(x => x.id === p.ctx));
+  return true;
+}
 
 /* ---------- sign in ---------- */
 function renderAuth(mode = 'in') {
@@ -406,6 +514,7 @@ function renderAuth(mode = 'in') {
         <button class="btn" type="submit">${mode === 'up' ? 'Create account' : 'Sign in'}</button>
         ${mode === 'in' ? `<button class="link" type="button" data-act="forgot">Forgot your password?</button>` : ''}
       </form>
+      ${joining ? '' : `<a class="link center" href="#/">New here? Try a first lesson without an account</a>`}
     </div>`);
   actions.mode = d => renderAuth(d.m);
   actions.forgot = async () => {
@@ -490,7 +599,7 @@ function renderStart() {
   };
 }
 function writingScreen(title, line) {
-  view(`<div class="wrap writing">${kin('fire')}<div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
+  view(`<div class="wrap writing">${kin('think')}<div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
     <h1>${esc(title)}</h1><p class="lede">${esc(line)}</p></div>`, null);
 }
 async function writeCourse(c, picked) {
@@ -566,7 +675,7 @@ function header(c, cd) {
       <button class="ib" data-act="snd" aria-label="Sound">${prefs.fx ? IC.spk : IC.mute}</button>
     </div>
     <div class="hero">
-      <div class="count">${learned}<small>phrases learned · ${Math.max(0, total - learned)} to discover</small></div>
+      <div class="count"><span id="hcount" data-to="${learned}">${S.lastLearned ?? learned}</span><small>phrases learned · ${Math.max(0, total - learned)} to discover</small></div>
       <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="10"/>
         <circle cx="50" cy="50" r="42" fill="none" stroke="var(--yel)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(pct * 264).toFixed(1)} 264"/></svg>
         <b><span>${todayXp()}</span>/ ${goal()} XP</b></div>
@@ -699,6 +808,7 @@ async function renderHome(fresh) {
     <p class="foot">Level ${L.l} · ${L.t} · ${L.left} XP to the next level.</p>
   </div>`, 'today');
   if (keepScroll) window.scrollTo(0, keepScroll);
+  { const hc = $('#hcount'); const to = Number(hc?.dataset.to || 0); if (hc && S.lastLearned != null && S.lastLearned !== to) countUp(hc, to, S.lastLearned, 900); S.lastLearned = to; }
 
   actions.switch = switchCourse;
   if (!empty && !fresh && !localStorage.getItem(`kl.welcome.${c.id}`)) welcome(c, situations(cd).map((s2, i) => ({ s: s2, i, ...situationStats(s2, cd) })));
@@ -1018,16 +1128,17 @@ function done(mode, res, cont) {
   view(`<div class="wrap done">
     <div class="bigi">${kin(acc >= 60 ? 'happy' : 'sad')}</div>
     <p class="kick">${mode === 'blitz' ? 'TIME!' : res.perfect ? 'PERFECT ROUND' : 'ROUND COMPLETE'}</p>
-    <h1>+${res.xp} XP</h1>
+    <h1>+<span id="xpn">0</span> XP</h1>
     ${res.perfect ? '<p class="mut">+10 XP bonus for a flawless round</p>' : ''}
     <div class="stats">
       <div><b>${mode === 'blitz' ? res.ok : `${acc}%`}</b><span>${mode === 'blitz' ? 'right answers' : 'accuracy'}</span></div>
       <div><b>${res.best}</b><span>best combo</span></div>
       <div><b>${Math.max(1, Math.round(res.secs / 60))}′</b><span>minutes</span></div>
     </div>
-    <div class="ringbar"><span>Today</span><span class="pb"><i style="width:${Math.min(100, (todayXp() / goal()) * 100)}%"></i></span><span>${todayXp()}/${goal()} XP</span></div>
+    <div class="ringbar" ${S.user ? '' : 'hidden'}><span>Today</span><span class="pb"><i style="width:${Math.min(100, (todayXp() / goal()) * 100)}%"></i></span><span>${todayXp()}/${goal()} XP</span></div>
     <button class="btn big" id="cont">Continue</button>
   </div>`, null);
+  countUp($('#xpn'), res.xp, 0, 900);
   $('#cont').onclick = cont;
 }
 function levelUp(L, next) {
@@ -1914,6 +2025,7 @@ async function boot(session) {
   if (S.stats && !S.stats.goal) S.stats.goal = goal();
   const pending = localStorage.getItem('kl.join');
   if (pending) return go(`#/join/${pending}`);
+  if (localStorage.getItem('kl.pending')) { try { if (await finishPending()) return; } catch (e) { fail(e); } }
   const snap = S.courseId && loadSnapshot(S.courseId);
   if (snap) {
     S.cd = snap;

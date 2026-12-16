@@ -16,6 +16,7 @@ export function sfx(kind) {
       combo: [[659, 0, .08], [784, .07, .08], [988, .14, .08], [1319, .21, .2]],
       lvl: [[523, 0, .12], [659, .12, .12], [784, .24, .12], [1047, .36, .35], [1319, .5, .4]],
       tap: [[1400, 0, .03]],
+      soft: [[660, 0, .05]],
       coin: [[988, 0, .07], [1319, .07, .22]],
       open: [[392, 0, .1], [523, .1, .1], [659, .2, .1], [784, .3, .1], [1047, .4, .3]],
     }[kind];
@@ -25,7 +26,7 @@ export function sfx(kind) {
       o.type = 'sine';
       o.frequency.value = f;
       g.gain.setValueAtTime(.0001, now + t);
-      g.gain.exponentialRampToValueAtTime(kind === 'bad' ? .04 : .1, now + t + .012);
+      g.gain.exponentialRampToValueAtTime(kind === 'bad' ? .04 : kind === 'soft' ? .025 : .1, now + t + .012);
       g.gain.exponentialRampToValueAtTime(.0001, now + t + d);
       o.connect(g).connect(AC.destination);
       o.start(now + t);
@@ -34,6 +35,7 @@ export function sfx(kind) {
   } catch { /* no audio */ }
   try {
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    if (kind === 'soft') return;
     if (navigator.vibrate) navigator.vibrate(kind === 'bad' ? [25, 30, 25] : kind === 'tap' ? 5 : 12);
   } catch { /* no vibration */ }
 }
@@ -84,12 +86,15 @@ export function kin(cls = 'idle') {
     <path d="M76 34h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6l-4 3 1-3h-3a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z" fill="#d93a72"/>
     <rect x="74" y="82" width="14" height="7" fill="#1f6fd1"/>
     <circle cx="41" cy="73" r="5" fill="#ffb4a8"/><circle cx="79" cy="73" r="5" fill="#ffb4a8"/>
-    <g fill="#161616"><circle class="e-n" cx="49" cy="62" r="4.5"/><circle class="e-n" cx="71" cy="62" r="4.5"/></g>
+    <g fill="#161616" class="eyes"><circle class="e-n" cx="49" cy="62" r="4.5"/><circle class="e-n" cx="71" cy="62" r="4.5"/></g>
     <g fill="none" stroke="#161616" stroke-width="4" stroke-linecap="round">
       <path class="e-h" d="M43 64q6-8 12 0M65 64q6-8 12 0"/><path class="e-s" d="M44 59l10 4M76 59l-10 4"/>
       <path class="m-n" d="M53 75q7 6 14 0"/><path class="m-h" d="M51 73q9 13 18 0z" fill="#161616"/><path class="m-s" d="M53 81q7-6 14 0"/>
     </g>
-  </g></svg>`;
+  </g>
+  <g class="spark" fill="#ffd23f" stroke="#161616" stroke-width="2"><path d="M14 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M104 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M110 70l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
+  <g class="dots" fill="var(--brand)"><circle cx="96" cy="14" r="4"/><circle cx="106" cy="14" r="4"/><circle cx="116" cy="14" r="4"/></g>
+  </svg>`;
 }
 
 // Line icons.
@@ -119,3 +124,16 @@ export const IC = {
   link: P('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
   sparkle: P('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'),
 };
+
+// A number that rolls up to its new value instead of jumping.
+export function countUp(el, to, from = 0, ms = 700) {
+  if (!el) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) { el.textContent = to; return; }
+  const t0 = performance.now();
+  const step = t => {
+    const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}

@@ -582,3 +582,74 @@ body.sheet #q { padding-bottom: 230px; }
 /* messages at the top, away from the buttons */
 .toast { top: calc(14px + env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -20px); }
 .toast.show { transform: translate(-50%, 0); }
+
+/* ---------- Kin comes alive ---------- */
+.kin .eyes circle { transform-box: fill-box; transform-origin: center; }
+.kin.idle .eyes circle, .kin.fire .eyes circle, .kin.wave .eyes circle, .kin.listen .eyes circle { animation: blink 4.6s infinite; }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.kin .spark, .kin .dots { opacity: 0; }
+.kin .spark path { transform-box: fill-box; transform-origin: center; }
+.kin.happy .spark { opacity: 1; }
+.kin.happy .spark path { animation: sparkle .7s ease-out both; }
+.kin.happy .spark path:nth-child(2) { animation-delay: .08s; }
+.kin.happy .spark path:nth-child(3) { animation-delay: .16s; }
+@keyframes sparkle { 0% { transform: scale(0) rotate(-40deg); opacity: 0; } 50% { transform: scale(1.25) rotate(10deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 0; } }
+.kin.sad .bd { animation: droop .6s ease-out forwards; transform-origin: 60px 110px; }
+@keyframes droop { 0% { transform: rotate(0); } 30% { transform: rotate(-9deg); } 60% { transform: rotate(5deg); } 100% { transform: rotate(-4deg) translateY(2px); } }
+.kin.wave .bd { animation: hello 1.2s ease-in-out; transform-origin: 60px 110px; }
+@keyframes hello { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-10deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
+.kin.think .dots, .kin.listen .dots { opacity: 1; }
+.kin.think .dots circle, .kin.listen .dots circle { animation: type 1s ease-in-out infinite; }
+.kin.think .dots circle:nth-child(2), .kin.listen .dots circle:nth-child(2) { animation-delay: .15s; }
+.kin.think .dots circle:nth-child(3), .kin.listen .dots circle:nth-child(3) { animation-delay: .3s; }
+.kin.listen .bd { animation: lean 1.4s ease-in-out infinite; transform-origin: 60px 110px; }
+@keyframes lean { 0%, 100% { transform: rotate(0) scale(1); } 50% { transform: rotate(4deg) scale(1.03); } }
+.kin.fire.happy .bd { animation: hop .55s ease-out; }
+.writing .kin .dots, .loading .kin .dots { opacity: 1; }
+
+/* the small Kin in the lesson's top bar */
+.pbar-row { position: relative; }
+.pk { width: 44px; flex: none; display: block; margin-left: 4px; }
+.pk .kin { width: 44px; }
+.pk .kin .waves, .pk .kin ellipse { display: none; }
+
+/* answers react */
+.opt.pop, .ans.pop { animation: pop .32s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(1.045); } 100% { transform: scale(1); } }
+.opt.shake, .ans.shake { animation: shake .38s ease-in-out; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+.xpfly { position: fixed; z-index: 40; transform: translate(-50%, 0); font-weight: 800; font-size: 18px; color: var(--ok); pointer-events: none; animation: xpfly .9s ease-out forwards; }
+@keyframes xpfly { 0% { opacity: 0; transform: translate(-50%, 6px) scale(.8); } 20% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -70px) scale(1); } }
+#pbar { transition: width .45s cubic-bezier(.34, 1.56, .64, 1); }
+#q.qin > * { animation: qin .28s ease-out both; }
+#q.qin > *:nth-child(2) { animation-delay: .03s; }
+#q.qin > *:nth-child(3) { animation-delay: .06s; }
+#q.qin > *:nth-child(4) { animation-delay: .09s; }
+@keyframes qin { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* screens fade in; shimmer while loading */
+main.enter > * { animation: enter .22s ease-out both; }
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.skel { display: grid; gap: 12px; padding-top: 22px; }
+.skel i { display: block; border-radius: 18px; background: linear-gradient(90deg, var(--card) 0%, color-mix(in srgb, var(--card) 55%, var(--bg)) 50%, var(--card) 100%); background-size: 200% 100%; animation: shimmer 1.1s linear infinite; }
+.skel .s1 { height: 140px; } .skel .s2 { height: 70px; width: 80%; } .skel .s3 { height: 190px; } .skel .s4 { height: 60px; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* first lesson without an account */
+.welcome .chips { margin-bottom: 6px; }
+.welcome .btn.big { margin-top: 10px; }
+.learned { list-style: none; padding: 0; margin: 4px 0 6px; display: grid; gap: 6px; }
+.learned li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: center; font-weight: 600; font-size: 17px; }
+.learned li svg { width: 18px; height: 18px; color: var(--ok); }
+.center { text-align: center; justify-self: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kin *, .opt.pop, .opt.shake, .xpfly, #q.qin > *, main.enter > *, .skel i { animation: none !important; }
+  #pbar { transition: none; }
+}
+.pbar-row { grid-template-columns: 44px minmax(0, 1fr) minmax(28px, auto) 44px; }
+/* entrance animations leave no transform behind, so the feedback sheet stays pinned to the bottom */
+main.enter > * { animation-fill-mode: backwards; }
+#q.qin > * { animation-fill-mode: backwards; }
+#q.qin > #fb { animation: none; }
+.wrap.center > .kin { width: 150px; margin: 10px auto 0; display: block; }
