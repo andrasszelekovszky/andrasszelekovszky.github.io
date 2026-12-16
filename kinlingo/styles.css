@@ -17,6 +17,7 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body {
   background: var(--bg); color: var(--ink);
@@ -226,3 +227,11 @@ dialog::backdrop { background: rgba(23, 32, 65, .45); }
 
 @media (max-width: 380px) { .tools { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* writing screen: three dots, like someone typing */
+.writing { padding-top: 22vh; }
+.typing { display: flex; gap: 10px; }
+.typing i { width: 16px; height: 16px; border-radius: 50%; background: var(--cobalt); animation: type 1.1s ease-in-out infinite; }
+.typing i:nth-child(2) { background: #E0457B; animation-delay: .15s; }
+.typing i:nth-child(3) { background: var(--sun); animation-delay: .3s; }
+@keyframes type { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-10px); opacity: 1; } }

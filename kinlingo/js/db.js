@@ -17,3 +17,17 @@ export async function q(promise) {
   if (error) throw error;
   return count !== undefined && count !== null && data === null ? count : data;
 }
+
+// Ask the server to write phrases (see the kl-generate edge function).
+export async function ai(mode, payload = {}) {
+  const { data, error } = await sb.functions.invoke('kl-generate', { body: { mode, ...payload } });
+  if (error) {
+    let msg = error.message;
+    let code;
+    try { const j = await error.context.json(); msg = j.error || msg; code = j.code; } catch { /* not JSON */ }
+    const e = new Error(msg);
+    e.code = code;
+    throw e;
+  }
+  return data;
+}

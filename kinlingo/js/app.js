@@ -1,4 +1,4 @@
-import { sb, q, SITE, BUCKET } from './db.js';
+import { sb, q, ai, SITE, BUCKET } from './db.js';
 import { LANGS, BASE_LANGS, langByCode } from './langs.js';
 import { CONTEXTS, packFor } from './packs.js';
 import { schedule, isKnown, streak, isToday, dayKey } from './srs.js';
@@ -258,30 +258,39 @@ function renderNewPassword() {
   };
 }
 
-/* ---------- onboarding: a new course ---------- */
+/* ---------- onboarding: a short interview, then the course is written for you ---------- */
+const LEVEL_LABELS = { beginner: 'Complete beginner', a2: 'I know the basics', b1: 'I can get by', b2: 'Fairly fluent' };
+
 function renderStart() {
   const first = !S.courses.length;
   const opts = LANGS.map(l => `<option value="${l.code}">${esc(l.name)}</option>`).join('');
   const base = BASE_LANGS.map(c => `<option value="${c}" ${c === (S.profile?.native_lang || 'en') ? 'selected' : ''}>${esc(langByCode(c).name)}</option>`).join('');
   view(`
     <h1>${first ? `Welcome, ${esc(firstName(S.profile))}` : 'A new language'}</h1>
-    <p class="lede">${first ? "Let's build a course around your life. You can change everything later." : 'Each language gets its own course, phrases and progress.'}</p>
+    <p class="lede">Tell us about your life. Kinlingo writes your phrases from it: the words you'll need at work, at home and around town.</p>
     <form data-form="start" class="stack">
       <fieldset class="card stack">
         <label>I'm learning
           <select name="lang" required><option value="" disabled selected>Choose a language</option>${opts}</select></label>
         <label class="custom-lang" hidden>Name of the language<input name="custom" placeholder="e.g. Basque"></label>
-        <label>Dialect or region <span class="quiet">(optional)</span>
+        <label><span>Dialect or region <span class="quiet">(optional)</span></span>
           <input name="dialect" list="dialects" placeholder="e.g. Zürich, Québec, Andalusia"><datalist id="dialects"></datalist></label>
         <label>Meanings shown in<select name="base">${base}</select></label>
       </fieldset>
       <fieldset class="card stack">
-        <legend>Where will you use it?</legend>
-        <p class="quiet small">Each place becomes a set of phrases. Where we have a starter pack, it's filled in for you.</p>
+        <legend>Your level</legend>
+        <div class="chips">
+          ${Object.entries(LEVEL_LABELS).map(([v, l]) => `<label class="chip"><input type="radio" name="level" value="${v}" ${v === 'beginner' ? 'checked' : ''}><span>${l}</span></label>`).join('')}
+        </div>
+      </fieldset>
+      <fieldset class="card stack">
+        <legend>Your life</legend>
+        <label>What do you do, and who will you speak with?
+          <textarea name="about" rows="5" required placeholder="I work three mornings a week in a café in Zurich. Most customers speak Swiss German. My partner Céline is French and works in a gallery. I want to understand customers quickly and chat with colleagues."></textarea></label>
+        <p class="quiet small">Where will you use it? Pick any that apply.</p>
         <div class="chips">
           ${CONTEXTS.map(c => `<label class="chip"><input type="checkbox" name="ctx_${c.id}"><span>${c.emoji} ${esc(c.title)}</span></label>`).join('')}
         </div>
-        <label>Somewhere else <span class="quiet">(optional)</span><input name="own" placeholder="e.g. At the gallery, At the gym"></label>
       </fieldset>
       <fieldset class="card stack">
         <legend>New phrases per day</legend>
@@ -289,7 +298,7 @@ function renderStart() {
           ${[5, 10, 15, 25].map(n => `<label class="chip"><input type="radio" name="goal" value="${n}" ${n === 10 ? 'checked' : ''}><span>${n}</span></label>`).join('')}
         </div>
       </fieldset>
-      <button class="btn primary big" type="submit">Create my course</button>
+      <button class="btn primary big" type="submit">Write my course</button>
       ${first ? '' : '<a class="btn ghost" href="#/me">Cancel</a>'}
     </form>
   `, first ? null : 'me');
@@ -303,22 +312,11 @@ function renderStart() {
     const l = langByCode(f.lang);
     if (f.lang === 'other' && !f.custom?.trim()) throw new Error('Type the name of the language.');
     const target_name = f.lang === 'other' ? f.custom.trim() : l.name;
+    const picked = CONTEXTS.filter(x => f[`ctx_${x.id}`]);
     const c = await q(sb.from('kl_courses').insert({
       owner: me(), target_lang: f.lang, target_name, base_lang: f.base, dialect: (f.dialect || '').trim(),
-      title: target_name, daily_goal: Number(f.goal) || 10,
+      title: target_name, daily_goal: Number(f.goal) || 10, level: f.level || 'beginner', context: f.about.trim(),
     }).select().single());
-    const picked = CONTEXTS.filter(x => f[`ctx_${x.id}`]);
-    const scen = picked.map((x, i) => ({ course_id: c.id, title: x.title, emoji: x.emoji, position: i }));
-    if (f.own?.trim()) scen.push({ course_id: c.id, title: f.own.trim(), emoji: '📍', position: scen.length });
-    if (!scen.length) scen.push({ course_id: c.id, title: 'Everyday phrases', emoji: '🗝️', position: 0 });
-    const made = await q(sb.from('kl_scenarios').insert(scen).select());
-    const cards = [];
-    picked.forEach(x => {
-      const s = made.find(m => m.title === x.title);
-      packFor(f.lang, x.id).forEach(([front, back, note]) =>
-        cards.push({ course_id: c.id, scenario_id: s.id, front, back, note, source: 'pack', created_by: me() }));
-    });
-    if (cards.length) await q(sb.from('kl_cards').insert(cards));
     if (f.base !== S.profile.native_lang) {
       await q(sb.from('kl_profiles').update({ native_lang: f.base }).eq('id', me()));
       S.profile.native_lang = f.base;
@@ -327,9 +325,42 @@ function renderStart() {
     localStorage.setItem('kl.course', c.id);
     await loadCourses();
     S.cd = null;
-    toast(cards.length ? `${target_name} is ready with ${plural(cards.length, 'phrase')}.` : `${target_name} is ready. Add your first phrases.`);
-    go(cards.length ? '#/today' : '#/learn');
+    await writeCourse(c, picked);
   };
+}
+
+function writingScreen(title, line) {
+  view(`<section class="hero center writing">
+    <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h1>${esc(title)}</h1>
+    <p class="lede">${esc(line)}</p></section>`, null);
+}
+
+async function writeCourse(c, picked) {
+  writingScreen('Writing your course', `Kinlingo is writing ${c.target_name} phrases for your life. This takes about half a minute.`);
+  try {
+    const r = await ai('course', { course_id: c.id, places: picked.map(x => x.title) });
+    await loadCourseData();
+    toast(`Ready: ${plural(r.situations, 'situation')} and ${plural(r.phrases, 'phrase')}, written for you.`);
+    go('#/today');
+  } catch (e) {
+    // No AI available: start from the ready-made packs so the course is never empty.
+    const scen = (picked.length ? picked : CONTEXTS.filter(x => x.id === 'daily'))
+      .map((x, i) => ({ course_id: c.id, title: x.title, emoji: x.emoji, position: i }));
+    const made = await q(sb.from('kl_scenarios').insert(scen).select());
+    const cards = [];
+    made.forEach(s => {
+      const ctx = CONTEXTS.find(x => x.title === s.title);
+      packFor(c.target_lang, ctx?.id).forEach(([front, back, note]) =>
+        cards.push({ course_id: c.id, scenario_id: s.id, front, back, note, source: 'pack', created_by: me() }));
+    });
+    if (cards.length) await q(sb.from('kl_cards').insert(cards));
+    await loadCourseData();
+    toast(e.code === 'no_key'
+      ? 'Automatic writing is not switched on yet, so you start with ready-made phrases.'
+      : `Couldn't write your course (${e.message}). You start with ready-made phrases.`, 'bad');
+    go(cards.length ? '#/today' : '#/learn');
+  }
 }
 
 /* ---------- Today ---------- */
@@ -358,7 +389,12 @@ async function renderToday() {
         <button class="icon" data-act="seen" data-id="${n.id}" aria-label="Dismiss">✕</button></div>`;
     }).join('')}
 
-    <section class="session card">
+    ${!cd.cards.length ? `<form data-form="lifewrite" class="card stack"><h2>Let's write your course</h2>
+      <label>What do you do, and who will you speak with?
+        <textarea name="context" rows="5" required placeholder="I work three mornings a week in a café in Zurich. Most customers speak Swiss German. My partner Céline is French. I want to understand customers quickly and chat with colleagues.">${esc(c.context)}</textarea></label>
+      <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <button class="btn primary big" type="submit">Write my course</button></form>` : ''}
+    <section class="session card" ${cd.cards.length ? '' : 'hidden'}>
       ${due + fresh
         ? `<p class="big-num">${due + fresh}</p>
            <p>${due && fresh ? `${due} to review and ${fresh} new` : due ? `${due === 1 ? 'phrase' : 'phrases'} to review` : `new ${fresh === 1 ? 'phrase' : 'phrases'} for today`}</p>
@@ -386,6 +422,10 @@ async function renderToday() {
         <a class="btn" href="#/people">Invite someone</a></div>`}
     </section>
   `, 'today');
+  forms.lifewrite = async f => {
+    Object.assign(c, await q(sb.from('kl_courses').update({ context: f.context.trim(), level: f.level }).eq('id', c.id).select().single()));
+    await writeCourse(c, []);
+  };
   actions.seen = async d => { await q(sb.from('kl_nudges').update({ seen: true }).eq('id', d.id)); renderToday(); };
   actions.switch = switchCourse;
 }
@@ -538,24 +578,51 @@ async function renderLearn() {
     <h1>Your situations</h1>
     <p class="lede">${plural(active.length, 'phrase')} across ${plural(cd.scenarios.length, 'situation')}.</p>
     <div class="tools">
-      <a class="tool" href="#/add"><b>Add a phrase</b><small>Something you need to say</small></a>
       <a class="tool" href="#/log"><b>Log today</b><small>${inbox ? `${inbox} waiting to sort` : 'What you heard but missed'}</small></a>
       <a class="tool" href="#/ask"><b>Ask for voices</b><small>${voiceless ? `${voiceless} without a real voice` : 'Every phrase has a voice'}</small></a>
+      <a class="tool" href="#/add"><b>Add your own</b><small>A phrase you need</small></a>
     </div>
     <ul class="scenarios">
       ${groups.map(({ s, cards }) => scenarioRow(s.id, s.emoji, s.title, cards, cd)).join('')}
       ${loose.length ? scenarioRow('none', '🎁', 'From your people and unsorted', loose, cd) : ''}
     </ul>
-    <form data-form="scen" class="inline card">
-      <input name="title" placeholder="New situation, e.g. At the doctor" required aria-label="New situation">
-      <button class="btn" type="submit">Add</button>
+    <form data-form="scen" class="card stack">
+      <h2>A new situation</h2>
+      <p class="quiet small">Name it and Kinlingo writes the phrases for it.</p>
+      <div class="inline">
+        <input name="title" placeholder="e.g. Closing the café, Dinner with Céline's parents" required aria-label="New situation">
+        <button class="btn primary" type="submit">Write it</button>
+      </div>
+    </form>
+    <form data-form="life" class="card stack">
+      <h2>Your life</h2>
+      <p class="quiet small">Kinlingo writes every phrase from this. Update it when something changes: a new job, a trip, new people.</p>
+      <textarea name="context" rows="4" aria-label="About your life">${esc(c.context)}</textarea>
+      <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <button class="btn" type="submit">Save</button>
     </form>
   `, 'learn');
   actions.switch = switchCourse;
-  forms.scen = async f => {
-    await q(sb.from('kl_scenarios').insert({ course_id: c.id, title: f.title.trim(), emoji: '📍', position: cd.scenarios.length }));
-    await loadCourseData();
-    renderLearn();
+  forms.scen = async (f, form) => {
+    const btn = $('button[type=submit]', form);
+    btn.textContent = 'Writing…';
+    try {
+      const r = await ai('situation', { course_id: c.id, title: f.title.trim() });
+      await loadCourseData();
+      toast(`${plural(r.phrases, 'phrase')} written for "${f.title.trim()}".`);
+      go(`#/s/${r.scenario_id}`);
+    } catch (e) {
+      if (e.code !== 'no_key') throw e;
+      await q(sb.from('kl_scenarios').insert({ course_id: c.id, title: f.title.trim(), emoji: '📍', position: cd.scenarios.length }));
+      await loadCourseData();
+      toast('Situation added. Automatic writing is not switched on yet, so add phrases yourself.');
+      renderLearn();
+    }
+  };
+  forms.life = async f => {
+    const upd = await q(sb.from('kl_courses').update({ context: f.context.trim(), level: f.level }).eq('id', c.id).select().single());
+    Object.assign(c, upd);
+    toast('Saved. New phrases will follow it.');
   };
 }
 
@@ -582,7 +649,10 @@ async function renderScenario(id) {
         <input name="title" value="${esc(s.title)}" aria-label="Situation name" class="h1-in">
         <button class="btn small" type="submit">Save</button></form>`
       : '<h1>From your people and unsorted</h1>'}
-    <a class="btn primary" href="#/add/${id}">Add a phrase here</a>
+    <div class="row">
+      ${s ? '<button class="btn primary" data-act="more">Write 8 more phrases</button>' : ''}
+      <a class="btn" href="#/add/${id}">Add your own</a>
+    </div>
     <ul class="phrases">
       ${cards.map(x => phraseRow(x, cd)).join('') || '<li class="empty">No phrases yet.</li>'}
     </ul>
@@ -594,6 +664,16 @@ async function renderScenario(id) {
     toast('Saved.');
   };
   actions.edit = d => editSheet(d.id);
+  actions.more = async (d, el) => {
+    el.disabled = true;
+    el.textContent = 'Writing…';
+    try {
+      const r = await ai('more', { course_id: cd.courseId, scenario_id: id });
+      await loadCourseData();
+      toast(`${plural(r.phrases, 'new phrase')} added.`);
+      renderScenario(id);
+    } catch (e) { el.disabled = false; el.textContent = 'Write 8 more phrases'; throw e; }
+  };
   actions.delscen = async () => {
     if (!confirm(`Delete "${s.title}"? Its phrases stay in your course, unsorted.`)) return;
     await q(sb.from('kl_scenarios').delete().eq('id', id));
@@ -659,7 +739,7 @@ async function renderAdd(scenarioId) {
     <form data-form="add" class="stack card">
       <label>In ${esc(c.target_name)}<textarea name="front" rows="2" required lang="${esc(c.target_lang)}" placeholder="What you want to be able to say"></textarea></label>
       <label>Meaning<textarea name="back" rows="2" placeholder="In ${esc(langByCode(c.base_lang).name)}"></textarea></label>
-      <label>Note <span class="quiet">(optional)</span><input name="note" placeholder="Who says it, when, a memory hook"></label>
+      <label><span>Note <span class="quiet">(optional)</span></span><input name="note" placeholder="Who says it, when, a memory hook"></label>
       <label>Situation<select name="scenario_id">${scenarioOptions(cd, scenarioId === 'none' ? '' : scenarioId)}</select></label>
       <div class="row"><button class="btn primary" type="submit" name="then" value="more">Save and add another</button>
       <button class="btn" type="submit" name="then" value="done">Save</button></div>
@@ -686,13 +766,14 @@ async function renderLog() {
   view(`
     <header class="top"><a class="icon" href="#/learn" aria-label="Back">←</a></header>
     <h1>Log today</h1>
-    <p class="lede">After a shift or a dinner, write down what you heard and didn't catch. One phrase per line, spelling doesn't matter yet.</p>
+    <p class="lede">After a shift or a dinner, write down what you heard and didn't catch. One phrase per line, spelling doesn't matter: Kinlingo corrects it, translates it and puts it in the right situation.</p>
     <form data-form="log" class="stack card">
       <textarea name="lines" rows="4" placeholder="Hätten Sie noch gern…&#10;Chönd Sie mir…" required></textarea>
       <button class="btn primary" type="submit">Save to my inbox</button>
     </form>
     <h2>Inbox ${inbox.length ? `<span class="count">${inbox.length}</span>` : ''}</h2>
-    ${inbox.length ? '<p class="quiet small">Add a meaning and a situation, then move each phrase into your deck.</p>' : '<p class="quiet">Empty. Nice.</p>'}
+    ${inbox.length ? `<button class="btn primary" data-act="fill">Correct, translate and sort for me</button>
+      <p class="quiet small">Or fill them in yourself below.</p>` : '<p class="quiet">Empty. Nice.</p>'}
     <ul class="inbox">
       ${inbox.map(x => `<li><form data-form="sort" class="stack card" data-id="${x.id}">
         <input type="hidden" name="id" value="${x.id}">
@@ -709,9 +790,23 @@ async function renderLog() {
       .map(front => ({ course_id: cd.courseId, front, status: 'inbox', source: 'log', created_by: me() }));
     await q(sb.from('kl_cards').insert(rows));
     await loadCourseData();
-    toast(`${plural(rows.length, 'phrase')} saved.`);
     renderLog();
+    await fillLog();
   };
+  actions.fill = () => fillLog();
+  async function fillLog() {
+    const btn = $('[data-act=fill]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Correcting and translating…'; }
+    try {
+      const r = await ai('fill', { course_id: cd.courseId });
+      await loadCourseData();
+      toast(`${plural(r.filled, 'phrase')} corrected, translated and added to your situations.`);
+      renderLog();
+    } catch (e) {
+      if (btn) { btn.disabled = false; btn.textContent = 'Correct, translate and sort for me'; }
+      toast(e.code === 'no_key' ? 'Saved. Automatic translation is not switched on yet: fill them in below.' : e.message, e.code === 'no_key' ? '' : 'bad');
+    }
+  }
   forms.sort = async f => {
     await q(sb.from('kl_cards').update({ front: f.front.trim(), back: f.back.trim(), scenario_id: f.scenario_id || null, status: 'active' }).eq('id', f.id));
     await loadCourseData();
