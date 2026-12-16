@@ -348,7 +348,7 @@ audio { width: 100%; height: 40px; }
 .chestr { font-size: 22px; font-weight: 800; color: #e09a00; min-height: 30px; }
 
 /* tabs */
-#tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg); border-top: 2px solid var(--line); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
+#tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--bg); border-top: 2px solid var(--line); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
 #tabs a { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; font-size: 13px; font-weight: 800; color: var(--mut); text-decoration: none; }
 #tabs a svg { width: 26px; height: 26px; }
 #tabs a.on { color: var(--brand); }
@@ -544,3 +544,41 @@ table.forms td:last-child { color: var(--mut); font-size: 14px; }
 .gap { display: inline-block; min-width: 2.4em; text-align: center; border-bottom: 3px solid #0e8a8a; color: #0e8a8a; margin: 0 3px; }
 .mean.small { font-size: 16px; color: var(--mut); margin: 2px 0 10px; }
 a.pr0 { text-decoration: none; color: inherit; display: grid; }
+
+/* ---------- smoother: one session, Explore, lessons under the thumb ---------- */
+#tabs a { font-size: 12px; }
+.session { background: var(--brand); color: #fff; border-radius: 24px; padding: 18px; margin: 14px 0 16px; display: grid; gap: 12px; }
+.session .lbl { color: rgba(255, 255, 255, .82); font-weight: 700; font-size: 14px; }
+.session ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.session li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 17px; font-weight: 600; }
+.session li svg { width: 20px; height: 20px; opacity: .9; }
+.session .btn { background: #fff; color: var(--brand); box-shadow: 0 4px 0 rgba(0, 0, 0, .18); }
+.session.did { background: color-mix(in srgb, var(--brand) 12%, var(--bg)); color: var(--ink); }
+.session.did .lbl { color: var(--brand); }
+.session.did .btn { background: var(--brand); color: #fff; box-shadow: 0 4px 0 var(--brand-d); }
+.explore-link { display: grid; grid-template-columns: 28px minmax(0, 1fr) 20px; gap: 12px; align-items: center; background: var(--card); border-radius: 18px; padding: 14px 16px; color: inherit; text-decoration: none; margin: 14px 0 4px; }
+.explore-link > svg { width: 24px; height: 24px; color: var(--brand); }
+.explore-link > svg:last-child { width: 18px; height: 18px; color: var(--mut); }
+.explore-link b { display: block; }
+.explore-link small { color: var(--mut); font-size: 14px; }
+header.top.slim h1 + p { opacity: .85; margin-top: 2px; }
+
+/* lessons: question on top, answers under the thumb, feedback as a sheet */
+#play { min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+#q { flex: 1; display: flex; flex-direction: column; }
+#q > .opts, #q > #got, #q > #chk, #q > #judge { margin-top: auto; }
+#q > .opts { padding-top: 18px; }
+#q > #got { margin-top: auto; }
+#q .intro { margin-bottom: 18px; }
+body.sheet #q { padding-bottom: 230px; }
+#fb .fb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; margin: 0 auto; max-width: 560px; border-radius: 24px 24px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0, 0, 0, .14); animation: sheetup .22s ease-out; overflow: hidden; }
+#fb .fb.good { background: color-mix(in srgb, var(--ok) 12%, var(--bg)); }
+#fb .fb.bad { background: color-mix(in srgb, var(--bad) 10%, var(--bg)); }
+#fb .fb.auto::after { content: ''; position: absolute; left: 0; top: 0; height: 4px; width: 100%; background: var(--ok); transform-origin: left; animation: drain var(--t, 1300ms) linear forwards; }
+@keyframes sheetup { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { #fb .fb { animation: none; } #fb .fb.auto::after { animation: none; } }
+
+/* messages at the top, away from the buttons */
+.toast { top: calc(14px + env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -20px); }
+.toast.show { transform: translate(-50%, 0); }

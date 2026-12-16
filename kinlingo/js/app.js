@@ -143,7 +143,24 @@ async function loadCourseData(courseId = S.courseId) {
   const gTitle = new Map(keys.map(k => [k.id, k.title]));
   cards.forEach(c => { c.gtitle = c.grammar_key ? gTitle.get(c.grammar_key) || '' : ''; });
   S.cd = { courseId, scenarios, cards, states, recs: recMap, keys, keyStates };
+  saveSnapshot();
   return S.cd;
+}
+// The course on the phone, so screens open at once; the server copy replaces it when it arrives.
+function saveSnapshot() {
+  const cd = S.cd;
+  if (!cd) return;
+  try {
+    localStorage.setItem(`kl.cd.${cd.courseId}`, JSON.stringify({ at: Date.now(), user: me(), courseId: cd.courseId, scenarios: cd.scenarios, cards: cd.cards, keys: cd.keys,
+      states: [...cd.states], recs: [...cd.recs], keyStates: [...cd.keyStates] }));
+  } catch { /* storage full: skip */ }
+}
+function loadSnapshot(courseId) {
+  try {
+    const x = JSON.parse(localStorage.getItem(`kl.cd.${courseId}`) || 'null');
+    if (!x || x.user !== me()) return null;
+    return { courseId, scenarios: x.scenarios, cards: x.cards, keys: x.keys || [], states: new Map(x.states), recs: new Map(x.recs), keyStates: new Map(x.keyStates || []) };
+  } catch { return null; }
 }
 const ensureCourseData = async () => (S.cd && S.cd.courseId === S.courseId ? S.cd : loadCourseData());
 
@@ -332,7 +349,8 @@ function speak(card) {
 
 /* ---------- router ---------- */
 const routes = [
-  [/^#\/today$/, renderHome],
+  [/^#\/today$/, () => renderHome()],
+  [/^#\/explore$/, renderExplore],
   [/^#\/s\/([\w-]+)$/, renderSituation],
   [/^#\/add(?:\/([\w-]+))?$/, renderAdd],
   [/^#\/log$/, renderLog],
@@ -561,47 +579,84 @@ function header(c, cd) {
   </div></header>`;
 }
 
-async function renderHome() {
-  loading();
-  const c = course();
-  const [cd, soc, nudges, requests] = await Promise.all([
-    ensureCourseData(),
-    social([me(), ...S.kin.map(k => k.id)]),
+// Learn: one session to start, the rest in Explore. Drawn at once from what is on the
+// phone; people, nudges and challenges fill in when they arrive.
+const homeCache = {};
+async function homeExtras(c) {
+  const ids = [me(), ...S.kin.map(k => k.id)];
+  const partner = S.kin.find(k => k.relation === 'partner') || S.kin[0];
+  const [soc, nudges, requests, challenges, duo] = await Promise.all([
+    social(ids),
     q(sb.from('kl_nudges').select('*').eq('to_user', me()).eq('seen', false).order('created_at', { ascending: false }).limit(5)),
     q(sb.from('kl_record_requests').select('id', { count: 'exact', head: true }).eq('recorder', me()).eq('status', 'open')),
+    q(sb.from('kl_challenges').select('*').or(`to_user.eq.${me()},from_user.eq.${me()}`).gte('created_at', new Date(Date.now() - 3 * 864e5).toISOString()).order('created_at', { ascending: false })),
+    partner ? duoStreak(partner.id) : null,
   ]);
-  const due = dueCards(cd);
+  return { soc, nudges, requests, challenges, duo, partner };
+}
+const onHome = () => !location.hash || location.hash === '#/today';
+const sessionsToday = () => Number(localStorage.getItem(`kl.sess.${ymd()}`) || 0);
+function sessionPlan(cd) {
+  const due = dueCards(cd).slice(0, 6);
   const sits = situations(cd).map((s, i) => ({ s, i, ...situationStats(s, cd) }));
-  const stories = cd.scenarios.filter(x => x.kind === 'story').sort((a, b) => a.story_no - b.story_no);
-  const challenges = await q(sb.from('kl_challenges').select('*').or(`to_user.eq.${me()},from_user.eq.${me()}`).gte('created_at', new Date(Date.now() - 3 * 864e5).toISOString()).order('created_at', { ascending: false }));
-  const openCh = challenges.filter(x => x.to_user === me() && x.status === 'open' && Date.parse(x.deadline) > Date.now());
-  const partner = S.kin.find(k => k.relation === 'partner') || S.kin[0];
-  const duo = partner ? await duoStreak(partner.id) : null;
+  const sit = sits.find(x => x.next) || null;
+  const fresh = sit ? sit.cards.filter(x => x.status === 'active' && x.front.trim() && !cd.states.get(x.id)).slice(0, due.length >= 5 ? 3 : 5) : [];
+  const g = gCurrent(cd);
+  const gram = g?.filled_at && (g.drills || []).length ? g : null;
+  const keys = (cd.keys || []).filter(k => k.step == null && (k.pairs || []).length >= 3 && k.kind !== 'grammar');
+  const key = keys.find(k => !cd.keyStates.has(k.id)) || keys.sort((a, b) => (cd.keyStates.get(a.id)?.best || 0) - (cd.keyStates.get(b.id)?.best || 0))[0] || null;
+  const n = due.length + fresh.length * 2 + (gram ? 2 : 0) + (key ? 2 : 0);
+  return { due, fresh, sit, gram, key, n, mins: Math.max(2, Math.round(n * 0.35)) };
+}
+function startSession() {
+  const cd = S.cd;
+  const pl = sessionPlan(cd);
+  let qs = pl.fresh.length || pl.due.length ? buildLesson(pl.fresh, pl.due, cd.cards) : [];
+  if (!qs.length) {
+    const seen = cd.cards.filter(x => x.status === 'active' && x.back && cd.states.get(x.id));
+    if (seen.length) qs = buildReview(shuffle(seen).slice(0, 8), cd.cards);
+  }
+  const extra = [];
+  if (pl.gram) extra.push(...shuffle(gapQuestions(pl.gram)).slice(0, 2));
+  if (pl.key) extra.push(...buildKey(pl.key).slice(0, 2));
+  // Grammar and keys come in after the first few phrases, so the session opens on words.
+  const at = Math.min(qs.length, 4);
+  qs = [...qs.slice(0, at), ...extra, ...qs.slice(at)];
+  if (!qs.length) return toast('Your course is still being written. Try again in a moment.');
+  runRound('session', "Today's session", qs, pl.sit?.s.id);
+}
+
+async function renderHome(fresh) {
+  const c = course();
+  let cd = S.cd && S.cd.courseId === S.courseId ? S.cd : null;
+  if (!cd) { loading(); cd = await ensureCourseData(); }
+  const x = homeCache[c.id] || { soc: {}, nudges: [], requests: 0, challenges: [], duo: null, partner: S.kin.find(k => k.relation === 'partner') || S.kin[0] };
+  const keepScroll = fresh ? window.scrollY : 0;
+  const due = dueCards(cd);
+  const stories = cd.scenarios.filter(s2 => s2.kind === 'story').sort((a, b) => a.story_no - b.story_no);
+  const openCh = (x.challenges || []).filter(ch => ch.to_user === me() && ch.status === 'open' && Date.parse(ch.deadline) > Date.now());
   const recapDay = [0, 1].includes(new Date().getDay()) && !localStorage.getItem(`kl.recap.${weekKey()}`);
-  const loose = situationStats(null, cd);
-  const nextSit = sits.find(x => x.next) || null;
   const m = mission(cd);
   const empty = !cd.cards.length;
-  const gNow = gCurrent(cd);
+  const pl = empty ? null : sessionPlan(cd);
+  const done = sessionsToday();
   const L = level();
   const hello = langByCode(c.target_lang).hello;
   const tip = empty ? "Tell me about your life and I'll write your first phrases."
-    : due.length ? `${plural(due.length, 'phrase')} want a quick repeat. Let's keep them fresh!`
-    : nextSit ? `Next up: ${nextSit.s.title}. Three minutes and you'll own it.`
-    : 'You learned everything here! Log what you heard today and I\'ll turn it into phrases.';
+    : done ? 'Session done. Another one makes it stick.'
+    : due.length ? `${plural(due.length, 'phrase')} want a quick repeat. One session and they stay.`
+    : `${pl.mins} minutes today and you move forward.`;
   const mood = streakOf(S.stats) >= 3 ? 'fire' : 'idle';
-  const week = [me(), ...S.kin.map(k => k.id)].map(id => ({ p: personById(id), ...soc[id] })).sort((a, b) => b.week - a.week);
-  const maxWeek = Math.max(1, ...week.map(w => w.week));
+  const partner = x.partner, duo = x.duo;
+  const week = [me(), ...S.kin.map(k => k.id)].map(id => ({ p: personById(id), week: 0, ...(x.soc[id] || {}) })).sort((a, b) => b.week - a.week);
+  const maxWeek = Math.max(1, ...week.map(w => w.week || 0));
+  const row = (ic, t) => `<li>${ic}<span>${t}</span></li>`;
 
   view(`${header(c, cd)}
   <div class="wrap" id="home">
     <div class="greet">${kin(mood)}<div class="bub">${esc(hello)} ${esc(firstName(S.profile))}! ${esc(tip)}</div></div>
 
-    ${nudges.map(n => { const p = personById(n.from_user); return `<div class="dlg">${avatar(p)}<div class="b2"><small>${esc(firstName(p))} ${n.kind === 'cheer' ? 'cheers you on' : 'nudges you'}</small><b class="msg">${esc(n.message || (n.kind === 'cheer' ? 'Proud of you.' : 'Time for your phrases?'))}</b><button class="ib" data-act="seen" data-id="${n.id}" aria-label="Dismiss">${IC.x}</button></div></div>`; }).join('')}
-
-    ${openCh.map(ch => { const p = personById(ch.from_user); const h = Math.max(1, Math.round((Date.parse(ch.deadline) - Date.now()) / 36e5)); return `<div class="mission challenge"><span class="lbl">${esc(firstName(p))} challenges you · ${h} h left</span><p>Get <b>${ch.target}</b> right in one Blitz.</p><button class="did" data-act="blitz">Accept: start Blitz</button></div>`; }).join('')}
-
-    ${recapDay && !empty ? `<div class="mission recap"><span class="lbl">Your week in Kinlingo</span><p>${plural(weekXp(), 'XP', 'XP')} this week, ${plural(learnedCount(), 'phrase')} learned so far.</p><div class="row2"><button class="did" data-act="recap">Share my week</button><button class="did ghost" data-act="norecap">Later</button></div></div>` : ''}
+    ${(x.nudges || []).map(n => { const p = personById(n.from_user); return `<div class="dlg">${avatar(p)}<div class="b2"><small>${esc(firstName(p))} ${n.kind === 'cheer' ? 'cheers you on' : 'nudges you'}</small><b class="msg">${esc(n.message || (n.kind === 'cheer' ? 'Proud of you.' : 'Time for your phrases?'))}</b><button class="ib" data-act="seen" data-id="${n.id}" aria-label="Dismiss">${IC.x}</button></div></div>`; }).join('')}
 
     ${empty ? `<form data-form="lifewrite" class="plan stack">
       <h3>Let's write your course</h3>
@@ -609,64 +664,52 @@ async function renderHome() {
         <textarea name="context" rows="5" required placeholder="I work three mornings a week in a café in Zurich. Customers speak Swiss German. My partner Céline is French.">${esc(c.context)}</textarea></label>
       <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <button class="btn" type="submit">Write my course</button></form>` : `
-    <div class="plan">
-      <h3>Today's plan · ${[!due.length, !nextSit || todayXp() >= goal(), !gNow || gDoneToday(cd)].filter(Boolean).length}/3</h3>
-      <button class="pr0 ${due.length ? 'next' : 'ok'}" data-act="review" ${due.length ? '' : 'disabled'}>
-        <span class="n">${due.length ? '1' : IC.check}</span><span><b>${due.length ? `Repeat ${plural(due.length, 'phrase')}` : 'Memory is fresh'}</b><small>${due.length ? 'Before they slip away' : 'Nothing to repeat right now'}</small></span>${due.length ? IC.arrow : ''}</button>
-      ${nextSit ? `<button class="pr0 ${due.length ? '' : 'next'}" data-act="lesson" data-id="${nextSit.s.id}">
-        <span class="n">2</span><span><b>${esc(nextSit.s.emoji)} ${esc(nextSit.s.title)}</b><small>${nextSit.seen}/${nextSit.cards.length} phrases · next: ${esc(nextSit.next.front)}</small></span>${IC.arrow}</button>`
-        : `<button class="pr0 ok" disabled><span class="n">${IC.check}</span><span><b>Every phrase discovered</b><small>Write a new situation below</small></span></button>`}
-      ${gNow ? `<a class="pr0 ${gDoneToday(cd) ? 'ok' : ''}" href="#/k/${gNow.id}"><span class="n">${gDoneToday(cd) ? IC.check : '3'}</span><span><b>Grammar · ${esc(gNow.title)}</b><small>Step ${gIndex(cd, gNow) + 1} of ${gPath(cd).length} · ${plural(gPhrases(cd, gNow).length, 'of your phrases', 'of your phrases')} use it</small></span>${IC.arrow}</a>` : ''}
-    </div>`}
+    <section class="session ${done ? 'did' : ''}">
+      <span class="lbl">${done ? `Today · ${plural(done, 'session')} done` : "Today's session"} · about ${pl.mins} min</span>
+      <ul>
+        ${pl.due.length ? row(IC.repeat, `Repeat ${plural(pl.due.length, 'phrase')}`) : ''}
+        ${pl.fresh.length ? row(IC.sparkle, `${pl.fresh.length} new · ${esc(pl.sit.s.title)}`) : ''}
+        ${pl.gram ? row(IC.link, `Grammar · ${esc(pl.gram.title)}`) : ''}
+        ${pl.key ? row(IC.key, `${pl.key.kind === 'bridge' ? 'Passage key' : 'Key'} · ${esc(pl.key.title)}`) : ''}
+        ${!pl.due.length && !pl.fresh.length ? row(IC.check, 'Every phrase discovered: a mixed review') : ''}
+      </ul>
+      <button class="btn big" data-act="session">${done ? 'One more session' : 'Start'}</button>
+    </section>`}
+
+    ${openCh.map(ch => { const p = personById(ch.from_user); const h = Math.max(1, Math.round((Date.parse(ch.deadline) - Date.now()) / 36e5)); return `<div class="mission challenge"><span class="lbl">${esc(firstName(p))} challenges you · ${h} h left</span><p>Get <b>${ch.target}</b> right in one Blitz.</p><button class="did" data-act="blitz">Accept: start Blitz</button></div>`; }).join('')}
+
+    ${x.requests ? `<a class="invite rec" href="#/record"><h3>${IC.mic} ${plural(x.requests, 'phrase')} waiting for your voice</h3><p>Someone asked you to record. It takes two seconds each.</p></a>` : ''}
+
+    ${empty ? '' : storyCard(stories)}
 
     ${m && !empty ? `<div class="mission"><span class="lbl">Today's mission</span><p>Say «${esc(m.card.front)}» to someone today, out loud.</p>
       <button class="did" data-act="mission" ${m.done ? 'disabled' : ''}>${m.done ? 'Done · +20 XP' : 'I did it · +20 XP'}</button></div>` : ''}
 
-    ${empty ? '' : storyCard(stories)}
+    ${recapDay && !empty ? `<div class="mission recap"><span class="lbl">Your week in Kinlingo</span><p>${plural(weekXp(), 'XP', 'XP')} this week, ${plural(learnedCount(), 'phrase')} learned so far.</p><div class="row2"><button class="did" data-act="recap">Share my week</button><button class="did ghost" data-act="norecap">Later</button></div></div>` : ''}
 
-    ${requests ? `<a class="invite rec" href="#/record"><h3>${IC.mic} ${plural(requests, 'phrase')} waiting for your voice</h3><p>Someone asked you to record. It takes two seconds each.</p></a>` : ''}
-
-    ${empty ? '' : `<h2 class="sec">Your situations</h2>
-    <div class="paths">
-      ${sits.map(x => tile(x.s, x, PATH_COLORS[x.i % PATH_COLORS.length])).join('')}
-      ${loose.cards.length ? tile({ id: 'none', title: 'From your people', emoji: '🎁' }, loose, '#d93a72') : ''}
-      <button class="path add" data-act="newsit"><span class="pt">${IC.plus}</span><span><h3>New situation</h3><small>Name it, I write it</small></span></button>
-    </div>
-    <div class="go2">
-      <button class="btn alt boss" data-act="blitz" ${learnedCount() >= 4 ? '' : 'disabled'}>${IC.bolt} Blitz · as many as you can in 60 seconds${S.stats.blitz_best ? ` · best ${S.stats.blitz_best}` : ''}</button>
-      <button class="btn alt boss" data-act="rush" ${learnedCount() >= 3 ? '' : 'disabled'}>${IC.mic} Morning rush · say it out loud</button>
-      <a class="btn alt boss" href="#/log">${IC.pen} Log what you heard today</a>
-    </div>
-    ${grammarSection(cd)}
-    ${keysSection(cd)}`}
+    ${empty ? '' : `<a class="explore-link" href="#/explore">${IC.compass}<span><b>Explore</b><small>Situations, grammar path, keys, Blitz and Morning rush</small></span>${IC.arrow}</a>`}
 
     <h2 class="sec">This week</h2>
     ${duo ? `<div class="duo"><span class="flame ${duo.n ? 'on' : ''}">${IC.fire}<b>${duo.n}</b></span><span><b>${duo.n ? `${plural(duo.n, 'day')} in a row with ${esc(firstName(partner))}` : `Start a streak with ${esc(firstName(partner))}`}</b>
       <small>${duo.meToday && duo.themToday ? 'You both reached your goal today.' : duo.themToday ? `${esc(firstName(partner))} reached the goal today. Your turn.` : duo.meToday ? `You did your part. Waiting for ${esc(firstName(partner))}.` : 'The flame grows when you both reach your goal.'}</small></span></div>` : ''}
-    ${S.kin.length ? `<div class="plan duel">${week.map((w, i) => `<a class="du" href="${w.p.id === me() ? '#/progress' : `#/p/${w.p.id}`}">
-        ${avatar(w.p, 'sm')}<span class="dn"><b>${w.p.id === me() ? 'You' : esc(firstName(w.p))}</b><small>${w.streakNow ? `${IC.fire} ${w.streakNow}` : ''} Level ${level(w.xp).l}</small></span>
-        <span class="dbar"><i style="width:${(w.week / maxWeek) * 100}%;background:${esc(w.p.color)}"></i></span><b class="dx">${w.week} XP</b></a>`).join('')}</div>`
+    ${S.kin.length ? `<div class="plan duel">${week.map(w => `<a class="du" href="${w.p.id === me() ? '#/progress' : `#/p/${w.p.id}`}">
+        ${avatar(w.p, 'sm')}<span class="dn"><b>${w.p.id === me() ? 'You' : esc(firstName(w.p))}</b><small>${w.streakNow ? `${IC.fire} ${w.streakNow}` : ''} Level ${level(w.xp || 0).l}</small></span>
+        <span class="dbar"><i style="width:${((w.week || 0) / maxWeek) * 100}%;background:${esc(w.p.color)}"></i></span><b class="dx">${w.week || 0} XP</b></a>`).join('')}</div>`
       : `<div class="invite"><h3>${IC.heart} Learn with your people</h3><p>Invite your partner or a friend: they record phrases in their voice, you follow each other's progress and race for the week's crown.</p><a class="btn white" href="#/people">Invite someone</a></div>`}
     <p class="foot">Level ${L.l} · ${L.t} · ${L.left} XP to the next level.</p>
   </div>`, 'today');
+  if (keepScroll) window.scrollTo(0, keepScroll);
 
   actions.switch = switchCourse;
-  if (!empty && !localStorage.getItem(`kl.welcome.${c.id}`)) welcome(c, sits);
-  actions.snd = () => { prefs.fx = !prefs.fx; renderHome(); };
-  actions.seen = async d => { await q(sb.from('kl_nudges').update({ seen: true }).eq('id', d.id)); renderHome(); };
-  actions.review = () => startReview();
-  actions.lesson = d => startLesson(d.id);
+  if (!empty && !fresh && !localStorage.getItem(`kl.welcome.${c.id}`)) welcome(c, situations(cd).map((s2, i) => ({ s: s2, i, ...situationStats(s2, cd) })));
+  actions.session = () => startSession();
+  actions.snd = () => { prefs.fx = !prefs.fx; renderHome(true); };
+  actions.seen = async d => { x.nudges = x.nudges.filter(n => n.id !== d.id); renderHome(true); await q(sb.from('kl_nudges').update({ seen: true }).eq('id', d.id)); };
   actions.blitz = () => startBlitz();
-  actions.rush = () => startRush();
-  actions.newkeys = (d, el) => findKeys(c, el);
-  actions.bridgekeys = (d, el) => findKeys(c, el, 'bridge');
-  actions.planpath = (d, el) => planGrammar(c, el);
-  autoKeys(c, cd);
-  autoGrammar(c, cd);
   actions.story = d => go(`#/story/${d.id}`);
   actions.unlock = (d, el) => unlockEpisode(c, el);
   actions.recap = () => shareWeek();
-  actions.norecap = () => { localStorage.setItem(`kl.recap.${weekKey()}`, '1'); renderHome(); };
+  actions.norecap = () => { localStorage.setItem(`kl.recap.${weekKey()}`, '1'); renderHome(true); };
   setBadge(due.length);
   actions.mission = async () => {
     const mm = mission(cd);
@@ -675,14 +718,80 @@ async function renderHome() {
     sfx('coin');
     await saveStats();
     toast('+20 XP. Real life is the best teacher!');
-    if (reached) return chest(() => renderHome());
-    renderHome();
+    if (reached) return chest(() => renderHome(true));
+    renderHome(true);
   };
-  actions.newsit = () => newSituation(c);
   forms.lifewrite = async f => {
     Object.assign(c, await q(sb.from('kl_courses').update({ context: f.context.trim(), level: f.level }).eq('id', c.id).select().single()));
     await writeCourse(c, []);
   };
+  if (!fresh) {
+    homeExtras(c).then(r => { homeCache[c.id] = r; if (onHome() && !document.body.classList.contains('playing')) renderHome(true); }).catch(e => console.warn('home', e));
+    if (!empty) { autoKeys(c, cd); autoGrammar(c, cd); prepareAhead(c, cd); }
+  }
+}
+
+// Explore: everything to browse, away from the daily session.
+async function renderExplore() {
+  const c = course();
+  let cd = S.cd && S.cd.courseId === S.courseId ? S.cd : null;
+  if (!cd) { loading(); cd = await ensureCourseData(); }
+  const sits = situations(cd).map((s2, i) => ({ s: s2, i, ...situationStats(s2, cd) }));
+  const loose = situationStats(null, cd);
+  view(`<header class="top slim"><div class="wrap"><h1>Explore</h1><p>${esc(c.target_name)}${c.dialect ? ` · ${esc(c.dialect)}` : ''}</p></div></header>
+  <div class="wrap pad">
+    <h2 class="sec">Your situations</h2>
+    <div class="paths">
+      ${sits.map(x2 => tile(x2.s, x2, PATH_COLORS[x2.i % PATH_COLORS.length])).join('')}
+      ${loose.cards.length ? tile({ id: 'none', title: 'From your people', emoji: '🎁' }, loose, '#d93a72') : ''}
+      <button class="path add" data-act="newsit"><span class="pt">${IC.plus}</span><span><h3>New situation</h3><small>Name it, I write it</small></span></button>
+    </div>
+    ${grammarSection(cd)}
+    ${keysSection(cd)}
+    <h2 class="sec">Practice games</h2>
+    <div class="go2">
+      <button class="btn alt boss" data-act="blitz" ${learnedCount() >= 4 ? '' : 'disabled'}>${IC.bolt} Blitz · as many as you can in 60 seconds${S.stats.blitz_best ? ` · best ${S.stats.blitz_best}` : ''}</button>
+      <button class="btn alt boss" data-act="rush" ${learnedCount() >= 3 ? '' : 'disabled'}>${IC.mic} Morning rush · say it out loud</button>
+      <button class="btn alt boss" data-act="review" ${dueCards(cd).length ? '' : 'disabled'}>${IC.repeat} Repeat ${plural(dueCards(cd).length, 'phrase')}</button>
+      <a class="btn alt boss" href="#/log">${IC.pen} Log what you heard today</a>
+    </div>
+  </div>`, 'explore');
+  actions.blitz = () => startBlitz();
+  actions.rush = () => startRush();
+  actions.review = () => startReview();
+  actions.newsit = () => newSituation(c);
+  actions.newkeys = (d, el) => findKeys(c, el);
+  actions.bridgekeys = (d, el) => findKeys(c, el, 'bridge');
+  actions.planpath = (d, el) => planGrammar(c, el);
+}
+
+// Write what the next sessions need before they are needed, one thing at a time.
+const prepared = new Set();
+let preparing = false;
+async function prepareAhead(c, cd) {
+  if (preparing || !navigator.onLine) return;
+  preparing = true;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    await wait(1500);
+    const pl = sessionPlan(cd);
+    const jobs = [];
+    // The words of the phrases coming up next.
+    const upcoming = [...pl.fresh, ...pl.due].filter(x2 => !x2.words);
+    if (upcoming.length) jobs.push(() => explainLater(upcoming));
+    // The grammar step being worked on, and the one after it.
+    const path = gPath(cd), g = gCurrent(cd);
+    [g, g && path[gIndex(cd, g) + 1]].filter(k => k && !k.filled_at && !prepared.has(k.id)).forEach(k => {
+      jobs.push(async () => { prepared.add(k.id); await ai('gstep', { course_id: c.id, key_id: k.id }); return true; });
+    });
+    // More phrases before the current situation runs out.
+    if (pl.sit && pl.sit.cards.length - pl.sit.seen <= 3 && pl.sit.cards.length < 40 && !prepared.has(pl.sit.s.id)) {
+      jobs.push(async () => { prepared.add(pl.sit.s.id); await ai('more', { course_id: c.id, scenario_id: pl.sit.s.id }); return true; });
+    }
+    let changed = false;
+    for (const job of jobs) { try { if (await job()) changed = true; } catch (e) { console.warn('prepare', e); } }
+    if (changed) await loadCourseData();
+  } finally { preparing = false; }
 }
 
 function storyCard(stories) {
@@ -830,6 +939,7 @@ function startBlitz() {
   runRound('blitz', 'Blitz', buildBlitz(pool, cd.cards));
 }
 
+let snapT = null;
 function runRound(mode, title, questions, scenarioId, keyId) {
   const c = course();
   const cd = S.cd;
@@ -850,6 +960,7 @@ function runRound(mode, title, questions, scenarioId, keyId) {
       const row = { card_id: card.id, user_id: me(), ...schedule(prev, ok ? 3 : 1) };
       cd.states.set(card.id, row);
       sb.from('kl_card_state').upsert(row).then(({ error }) => error && console.error(error));
+      clearTimeout(snapT); snapT = setTimeout(saveSnapshot, 800);
       sb.from('kl_reviews').insert({ user_id: me(), course_id: c.id, card_id: card.id, grade: ok ? 3 : 1 }).then(({ error }) => error && console.error(error));
     },
     onQuit: () => go('#/today'),
@@ -859,6 +970,7 @@ function runRound(mode, title, questions, scenarioId, keyId) {
       if (res.perfect) st.perfect += 1;
       st.best_combo = Math.max(st.best_combo, res.best);
       if (mode === 'blitz') st.blitz_best = Math.max(st.blitz_best, res.ok);
+      if (mode === 'session') localStorage.setItem(`kl.sess.${ymd()}`, String(sessionsToday() + 1));
       if (mode === 'key' && keyId) {
         const prev = cd.keyStates.get(keyId);
         const kk = cd.keys.find(x => x.id === keyId);
@@ -1702,7 +1814,8 @@ function renderMe() {
       <button class="btn" type="submit">Save</button></form>
     <div class="plan stack"><h3>Daily goal</h3>
       <div class="chips">${[[20, 'Relaxed'], [50, 'Regular'], [100, 'Serious'], [150, 'Intense']].map(([n, l]) => `<button class="pick ${goal() === n ? 'on' : ''}" data-act="goal" data-n="${n}">${l} · ${n} XP</button>`).join('')}</div>
-      <button class="pick ${prefs.fx ? 'on' : ''}" data-act="snd">${prefs.fx ? IC.spk : IC.mute} Sounds and vibration ${prefs.fx ? 'on' : 'off'}</button></div>
+      <button class="pick ${prefs.fx ? 'on' : ''}" data-act="snd">${prefs.fx ? IC.spk : IC.mute} Sounds and vibration ${prefs.fx ? 'on' : 'off'}</button>
+      <button class="pick ${localStorage.getItem('kl.autonext') === 'off' ? '' : 'on'}" data-act="autonext">${IC.arrow} ${localStorage.getItem('kl.autonext') === 'off' ? 'Tap Continue after every answer' : 'Right answers move on by themselves'}</button></div>
     ${reminderBox()}
     ${speaksPicker()}
     ${c ? `<form data-form="life" class="plan stack"><h3>Your life in ${esc(c.target_name)}</h3>
@@ -1722,6 +1835,7 @@ function renderMe() {
   bindReminders();
   bindSpeaks(renderMe);
   actions.snd = () => { prefs.fx = !prefs.fx; sfx('tap'); renderMe(); };
+  actions.autonext = () => { localStorage.setItem('kl.autonext', localStorage.getItem('kl.autonext') === 'off' ? 'on' : 'off'); sfx('tap'); renderMe(); };
   actions.pick = d => { S.courseId = d.id; localStorage.setItem('kl.course', d.id); S.cd = null; go('#/today'); };
   actions.out = async () => { await sb.auth.signOut(); };
 }
@@ -1800,6 +1914,13 @@ async function boot(session) {
   if (S.stats && !S.stats.goal) S.stats.goal = goal();
   const pending = localStorage.getItem('kl.join');
   if (pending) return go(`#/join/${pending}`);
+  const snap = S.courseId && loadSnapshot(S.courseId);
+  if (snap) {
+    S.cd = snap;
+    route();
+    loadCourseData().then(() => { if (onHome() && !document.body.classList.contains('playing')) renderHome(true); }).catch(e => console.warn('refresh', e));
+    return;
+  }
   route();
 }
 sb.auth.onAuthStateChange((event, session) => {

@@ -30,6 +30,7 @@ function similar(a, b) {
   }
   return 1 - d[n] / Math.max(m, n);
 }
+const reduceMotion = () => { try { return localStorage.getItem('kl.autonext') === 'off'; } catch { return false; } };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 function options(answer, pool) {
@@ -131,7 +132,7 @@ export function play(root, opts) {
     }, 100);
   }
 
-  function stop() { clearInterval(timer); clearInterval(qTimer); try { recog?.abort(); } catch { /* none */ } document.body.classList.remove('playing'); }
+  function stop() { clearTimeout(R.auto); document.body.classList.remove('sheet'); clearInterval(timer); clearInterval(qTimer); try { recog?.abort(); } catch { /* none */ } document.body.classList.remove('playing'); }
 
   function comboUI() {
     const c = $('#combo');
@@ -144,6 +145,8 @@ export function play(root, opts) {
     const x = R.qs[R.i];
     if (!x) return finish();
     R.done = false; R.qt = Date.now(); R.sel = [];
+    clearTimeout(R.auto);
+    document.body.classList.remove('sheet');
     if (!blitz) $('#pbar').style.width = `${(R.i / R.qs.length) * 100}%`;
     comboUI();
     clearInterval(qTimer);
@@ -286,8 +289,18 @@ export function play(root, opts) {
       <div><h3>${ok ? pick(GOOD) : 'Not quite'}${ok && pts ? ` <small>+${pts} XP</small>` : ''}</h3>
         <div class="pair">${x.card.to ? `${x.card.from ? `<span class="kfrom">${hl(x.card.from)} → </span>` : ''}${hl(x.card.to)}` : esc(x.card.front)}</div><p>${esc(x.card.back)}${x.card.note ? ` · ${esc(x.card.note)}` : ''}</p>${wordsHtml(x.card, true)}</div>
       <button class="btn bt" id="next">Continue</button></div>`;
-    $('#next').onclick = () => { R.i++; ask(); };
-    $('#next').scrollIntoView({ behavior: 'smooth', block: 'end' });
+    document.body.classList.add('sheet');
+    const nextQ = () => { if (R.advanced === R.i) return; R.advanced = R.i; clearTimeout(R.auto); R.i++; ask(); };
+    $('#next').onclick = nextQ;
+    $('#fb .fb').addEventListener('click', e => { if (ok && e.target.id !== 'next') nextQ(); });
+    // A right answer moves on by itself; a wrong one waits so the correction can be read.
+    if (ok && !reduceMotion()) {
+      const bar = $('#fb .fb');
+      const ms = x.kind === 'build' || x.kind === 'say' || x.kind === 'gap' ? 1900 : 1300;
+      bar.style.setProperty('--t', `${ms}ms`);
+      bar.classList.add('auto');
+      R.auto = setTimeout(nextQ, ms);
+    }
   }
 
   function finish() {
