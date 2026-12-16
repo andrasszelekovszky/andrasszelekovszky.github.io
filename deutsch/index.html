@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schlüssel — German keys</title>
-<meta name="claude:search" content="A playful German learning app for life in Zürich with eight illustrated paths: café job behind the counter, everyday conversation, streets and trams, restaurant, home life, couple life, grammar mini-games and sound keys that turn English words into German. Exercises are chat-bubble dialogues, listening, word-tile sentence building and gap fills, with a coffee-cup mascot, a daily plan, combos, a chest and recorded voices, including an invite for a partner to record phrases. Memory and Progress tabs show spaced-repetition boxes, levels, streaks and badges. Red Swiss-style mobile app, similar to Duolingo.">
-<meta name="theme-color" content="#d52b1e">
+<meta name="claude:search" content="A playful German learning app for life in Zürich, in Zürich blue and white, with eight illustrated paths: café job, conversation with story scenes, streets and trams, restaurant, home, couple life, grammar mini-games and sound keys. Exercises include chat-bubble dialogues and multi-turn scenes, speaking self-checks, listen-and-type with umlaut keys, word tiles, gap fills and a 60-second Blitz, plus a Zürich word of the day, a coffee-cup mascot, a daily plan and recorded voices. Memory and Progress tabs track spaced repetition, levels, streaks and badges. Similar to Duolingo.">
+<meta name="theme-color" content="#1a5fd0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Schlüssel">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f7f5f0,#111111);--ink:light-dark(#161616,#f3f1ec);--mut:light-dark(#666,#a5a5a5);--card:light-dark(#ffffff,#1c1c1c);--soft:light-dark(#efece5,#262626);--line:light-dark(#e2ded6,#2e2e2e);--red:#d52b1e;--yel:#ffd23f;--ok:light-dark(#127a3a,#4fd283);--bad:light-dark(#c0261b,#ff6b5e);--cup:#fff6e6}
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f0,#111111);--ink:light-dark(#161616,#f3f1ec);--mut:light-dark(#666,#a5a5a5);--card:light-dark(#ffffff,#1c1c1c);--soft:light-dark(#efece5,#262626);--line:light-dark(#e2ded6,#2e2e2e);--red:#1a5fd0;--yel:#ffd23f;--ok:light-dark(#127a3a,#4fd283);--bad:light-dark(#c0261b,#ff6b5e);--cup:#fff6e6}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
@@ -25,8 +25,8 @@ button{border:0;background:none;cursor:pointer;min-height:44px}
 button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 mark{background:var(--yel);color:#161616;border-radius:4px;padding:0 2px}
 .wrap{max-width:560px;margin:0 auto;padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))}
-.btn{display:block;width:100%;padding:14px 18px;border-radius:16px;font-weight:800;font-size:18px;background:var(--red);color:#fff;box-shadow:0 5px 0 #9c1d13;transition:transform .08s,box-shadow .08s}
-.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #9c1d13}
+.btn{display:block;width:100%;padding:14px 18px;border-radius:16px;font-weight:800;font-size:18px;background:var(--red);color:#fff;box-shadow:0 5px 0 #0f3f99;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #0f3f99}
 .btn.alt{background:var(--card);color:var(--ink);box-shadow:0 5px 0 var(--line)}
 .btn.alt:active{box-shadow:0 1px 0 var(--line)}
 .btn:disabled{opacity:.45;cursor:default;transform:none}
@@ -57,7 +57,7 @@ mark{background:var(--yel);color:#161616;border-radius:4px;padding:0 2px}
 
 <style>
 .top{background:var(--red);color:#fff;padding:16px 0 26px;position:relative;overflow:hidden;border-radius:0 0 28px 28px}
-.top::after{content:"";position:absolute;right:-80px;top:-80px;width:220px;height:220px;opacity:.07;pointer-events:none;background:linear-gradient(#fff,#fff) center/32% 100% no-repeat,linear-gradient(#fff,#fff) center/100% 32% no-repeat}
+.top::after{content:"";position:absolute;right:0;top:0;width:210px;height:210px;pointer-events:none;background:linear-gradient(to bottom left,rgba(255,255,255,.13) 50%,transparent 50%)}
 .top .wrap{position:relative;z-index:1}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .brand{font-weight:800;font-size:20px;display:flex;align-items:center;gap:8px}
@@ -154,12 +154,35 @@ h1,h2,h3{font-weight:900;letter-spacing:-.01em}
 .invite .lk{background:rgba(255,255,255,.18);border-radius:12px;padding:8px 10px;font-size:13px;overflow-wrap:anywhere}
 .invite .two button{background:#fff;color:#d93a72;border-radius:14px;font-weight:900}
 </style>
+
+<style>
+.scn{background:var(--soft);border-radius:14px;padding:10px 12px;font-size:14px;margin:12px 0 6px;line-height:1.4}
+.tr{display:grid;gap:8px;margin:8px 0 12px}
+.tl{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;align-items:start}
+.av.sm{width:32px;height:32px;font-size:14px;box-shadow:none}
+.b3{background:var(--card);border:2px solid var(--line);border-radius:4px 16px 16px 16px;padding:6px 10px;font-size:15px;justify-self:start}
+.b3 small{display:block;font-size:11px;color:var(--mut);font-weight:800}
+.tme{justify-self:end;max-width:85%;background:var(--red);color:#fff;border-radius:16px 16px 4px 16px;padding:6px 12px;font-size:15px}
+#tin{width:100%;font:inherit;font-size:20px;font-weight:700;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 10px}
+#tin:focus{outline:3px solid var(--yel);outline-offset:1px}
+#tin.ok{border-color:var(--ok)}#tin.no{border-color:var(--bad)}
+.ums{display:flex;gap:8px;margin-bottom:16px}
+.rv{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;font-size:24px;font-weight:900;line-height:1.2;margin-bottom:12px;animation:up .25s}
+.zw{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;margin:14px 0 6px;display:grid;gap:4px}
+.zw .wd{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.zw b{font-size:32px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+.zw .ib{background:var(--soft);flex:none}
+.zw .mn{font-weight:800;color:var(--red)}
+.zw p{margin:4px 0 0;font-size:15px;color:var(--mut)}
+#play.blitzing .pr i{background:#f0a500;transition:width .2s linear}
+</style>
 <main id="home" class="wrap">
  <div class="greet"><div id="mas"></div><div class="bub" id="hello"></div></div>
  <div id="today"></div>
+ <div id="zw"></div>
  <h2 class="sec">Your paths</h2>
  <div class="paths" id="paths"></div>
- <div class="go" style="margin-top:22px"><button class="btn alt boss" id="bossb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><span id="bosst">Café rush</span></button></div>
+ <div class="go" style="margin-top:22px"><button class="btn alt boss" id="bossb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><span id="bosst">Café rush</span></button><button class="btn alt boss" id="blitz"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span id="blitzt">Blitz · 60 seconds</span></button></div>
  <div id="invite"></div>
  <p class="foot">Progress is saved in this browser; the backup code in Progress moves it to another phone. On iPhone: Share → Add to Home Screen.</p>
 </main>
@@ -823,7 +846,92 @@ const UNITS=[
  {de:'Willst du etwas trinken?',en:'Would you like something to drink?'},
  {de:'Hallo, hier ist András.',en:"Hello, it's András. (on the phone)"},
  {de:'Ich rufe dich zurück.',en:"I'll call you back."},
- {r:'Darf ich reinkommen?',w:'Freund',en:'A friend is at your door.',a:'Klar, komm rein! Schön, dass du da bist.',o:['Klar, bar oder mit Karte?','Nein, der Zug hat Verspätung.','Ja, ohne Zwiebeln.']}]}
+ {r:'Darf ich reinkommen?',w:'Freund',en:'A friend is at your door.',a:'Klar, komm rein! Schön, dass du da bist.',o:['Klar, bar oder mit Karte?','Nein, der Zug hat Verspätung.','Ja, ohne Zwiebeln.']}]},
+// ---------- Gespräch, part 2 ----------
+{id:'t7',p:'talk',n:'Meinungen',d:'Say what you think, react, agree',it:[
+ {de:'Was meinst du?',en:'What do you think?'},
+ {de:'Ich finde das super.',en:'I think that’s great.'},
+ {de:'Das stimmt.',en:'That’s true.'},
+ {de:'Echt? Erzähl!',en:'Really? Tell me!'},
+ {de:'Da bin ich nicht sicher.',en:'I’m not sure about that.'},
+ {de:'Das ist mir egal.',en:'I don’t mind either way.'},
+ {de:'Kein Wunder!',en:'No wonder!'},
+ {r:'Wie findest du das Bild?',w:'Freund',en:'A friend asks your opinion of a painting.',a:'Ich finde es wunderschön.',o:['Ich finde den Bahnhof.','Ich bin todmüde, gleichfalls.','Zusammen, bitte.']}]},
+{id:'t8',p:'talk',n:'Freizeit',d:'Hobbies, weekends and making plans',it:[
+ {de:'Was machst du gern in deiner Freizeit?',en:'What do you like doing in your free time?'},
+ {de:'Ich gehe gern ins Museum.',en:'I like going to museums.'},
+ {de:'Kochst du gern?',en:'Do you like cooking?'},
+ {de:'Was liest du gerade?',en:'What are you reading at the moment?'},
+ {de:'Hast du Lust auf einen Spaziergang?',en:'Do you feel like a walk?'},
+ {de:'Lass uns am Wochenende wandern!',en:'Let’s go hiking at the weekend!'},
+ {de:'Im Sommer gehen wir segeln.',en:'In summer we go sailing.'},
+ {r:'Was machst du gern am Wochenende?',w:'Kollegin',en:'A colleague asks about your weekends.',a:'Ich gehe gern ins Museum oder an den See.',o:['Ich gehe gern zur Kasse.','Für hier oder zum Mitnehmen?','Mein Handy ist leer.']}]},
+{id:'t9',p:'talk',n:'Szene: Vernissage',d:'A whole conversation at an art opening',scene:'Friday evening, an art opening in Zürich. Céline introduces you to a curator. Use Sie with her.',it:[
+ {r:'Hallo! Sie müssen András sein. Céline hat viel von Ihnen erzählt.',w:'Kuratorin',en:'The curator greets you.',a:'Freut mich! Nur Gutes, hoffe ich.',o:['Bar oder mit Karte?','Ich habe mich verlaufen.','Nein danke, ich schaue nur.']},
+ {r:'Wie gefällt Ihnen die Ausstellung?',w:'Kuratorin',en:'She asks about the show.',a:'Sehr gut! Die Farben sind fantastisch.',o:['Ohne Zwiebeln, bitte.','Der Zug hat Verspätung.','Ich mache den Abwasch.']},
+ {r:'Sind Sie auch in der Kunstwelt tätig?',w:'Kuratorin',en:'She asks if you work in art.',a:'Ja, ich bin Kunsthistoriker.',o:['Ja, mit Hafermilch.','Nein, ich bin todmüde.','Ja, Tisch fünf.']},
+ {r:'Möchten Sie ein Glas Weißwein?',w:'Kellner',en:'A waiter passes with a tray.',a:'Gerne, vielen Dank!',o:['Ja, in Größe M.','Gute Nacht!','Ich rufe dich zurück.']},
+ {r:'Welches Werk gefällt Ihnen am besten?',w:'Kuratorin',en:'She wants your favourite piece.',a:'Das große Bild dort hinten.',o:['Der Kaffee ist fertig.','Wo ist mein Schlüssel?','Zu Fuß fünf Minuten.']},
+ {r:'Gehen wir noch etwas essen?',w:'Céline',en:'Céline whispers at the end of the evening.',a:'Gute Idee! Ich habe Hunger.',o:['Nein, ich bin Kunsthistoriker.','Ja, einmal nach Bern.','Danke, ich schaue nur.']}]},
+{id:'t10',p:'talk',n:'Termine & Telefon',d:'Appointments, being late, rescheduling',it:[
+ {de:'Ich möchte einen Termin vereinbaren.',en:'I’d like to make an appointment.'},
+ {de:'Passt Ihnen Dienstag um zehn?',en:'Does Tuesday at ten suit you?'},
+ {de:'Können wir den Termin verschieben?',en:'Can we move the appointment?'},
+ {de:'Ich komme zehn Minuten später.',en:'I’ll be ten minutes late.'},
+ {de:'Wann passt es dir?',en:'When suits you?'},
+ {de:'Am Donnerstag kann ich nicht.',en:'I can’t on Thursday.'},
+ {de:'Bis dann!',en:'See you then!'},
+ {r:'Passt Ihnen Freitag um neun?',w:'Rezeption',en:'Someone on the phone offers you an appointment.',a:'Ja, Freitag um neun passt gut.',o:['Ja, ein Glas Weißwein.','Nein, ich habe Hunger.','Gleich da vorne.']}]},
+{id:'t11',p:'talk',n:'Szene: Apéro',d:'Meet new people at friends’ place',scene:'Saturday evening, an apéro at Anna’s flat. You don’t know most of the guests. Everyone says du.',it:[
+ {r:'Hoi! Komm rein! Was möchtest du trinken?',w:'Anna',en:'Anna opens the door.',a:'Ein Bier, bitte. Danke für die Einladung!',o:['Einmal nach Bern, bitte.','Die Rechnung, bitte.','Ich habe einen Tisch reserviert.']},
+ {r:'Woher kennst du Anna?',w:'Gast',en:'Another guest starts talking to you.',a:'Über Céline. Und du?',o:['Aus dem Supermarkt, Größe M.','Mit Karte, bitte.','Ich muss hier aussteigen.']},
+ {r:'Und was machst du beruflich?',w:'Gast',en:'The guest is curious.',a:'Ich arbeite in einem Café und in der Kunstwelt.',o:['Ich mache gern Feierabend.','Ich habe mich verlaufen.','Ich schaue nur.']},
+ {r:'Wie lange wohnst du schon in Zürich?',w:'Gast',en:'Now about Zürich.',a:'Schon eine Weile. Es gefällt mir sehr.',o:['Um sieben Uhr, bitte.','Mit Honig, bitte.','Zusammen oder getrennt.']},
+ {r:'Dein Deutsch ist richtig gut!',w:'Gast',en:'A compliment!',a:'Danke! Ich übe jeden Tag.',o:['Danke, ich nehme die Rösti.','Gleich da vorne.','Ja, die Spülmaschine ist voll.']},
+ {r:'Wir gehen nächste Woche an ein Konzert. Kommt ihr mit?',w:'Anna',en:'Anna invites you and Céline.',a:'Sehr gern! Ich frage Céline.',o:['Nein, ich bin Kaffee.','Ja, nächster Halt.','Halten Sie die Karte hier hin.']}]},
+{id:'t12',p:'talk',n:'Geschichten erzählen',d:'Tell what happened, step by step',it:[
+ {de:'Weißt du, was heute passiert ist?',en:'Do you know what happened today?'},
+ {de:'Stell dir vor!',en:'Guess what! (literally: imagine!)'},
+ {de:'Zuerst habe ich Kaffee gemacht.',en:'First I made coffee.'},
+ {de:'Dann ist ein Kunde gekommen.',en:'Then a customer came in.'},
+ {de:'Plötzlich ist die Milch ausgegangen.',en:'Suddenly we ran out of milk.'},
+ {de:'Am Ende haben alle gelacht.',en:'In the end everyone laughed.'},
+ {de:'Und dann?',en:'And then?'},
+ {r:'Wie war die Arbeit heute?',w:'Céline',en:'Céline asks about your shift.',a:'Stell dir vor, plötzlich ist die Milch ausgegangen!',o:['Stell dir vor, ich nehme die Rösti.','Ja, einmal nach Bern.','Gute Nacht, Chef!']}]},
+{id:'t13',p:'talk',n:'Wetter & Jahreszeiten',d:'Snow, Föhn, the lake and Christmas',it:[
+ {de:'Es schneit!',en:'It’s snowing!'},
+ {de:'Es ist neblig.',en:'It’s foggy.'},
+ {de:'Heute haben wir Föhn.',en:'We have Föhn today (the warm Alpine wind).'},
+ {de:'Zieh dich warm an!',en:'Dress warmly!'},
+ {de:'Gehen wir an den See?',en:'Shall we go to the lake?'},
+ {de:'Im Sommer schwimmen wir in der Limmat.',en:'In summer we swim in the Limmat.'},
+ {de:'Bald ist Weihnachten.',en:'It’s Christmas soon.'},
+ {r:'Kalt heute, oder?',w:'Nachbar',en:'Your neighbour in the stairwell.',a:'Ja, eiskalt! Bald schneit es.',o:['Ja, mit Twint.','Nein, ich bin spät dran, gleichfalls.','Ja, Tisch fünf möchte zahlen.']}]},
+{id:'t14',p:'talk',n:'Szene: Im Zug',d:'A whole trip from Zürich to Bern',scene:'You take the train from Zürich to Bern to visit a museum. Use Sie with strangers.',it:[
+ {r:'Grüezi, die Billette, bitte.',w:'Kondukteur',en:'The conductor checks tickets.',a:'Grüezi! Hier, bitte.',o:['Ich nehme das Geschnetzelte.','Komm rein!','Ich räume die Tische ab.']},
+ {r:'Merci. Gute Reise!',w:'Kondukteur',en:'He gives your ticket back.',a:'Danke, Ihnen auch!',o:['Bar oder mit Karte?','Was meinst du?','Ich gehe duschen.']},
+ {r:'Entschuldigung, ist hier noch frei?',w:'Reisende',en:'A woman with a suitcase.',a:'Ja, natürlich. Bitte!',o:['Ja, ohne Zwiebeln.','Nein, ich bin Kunsthistoriker.','Ja, es schneit.']},
+ {r:'Fahren Sie auch nach Bern?',w:'Reisende',en:'She makes small talk.',a:'Ja, ich besuche dort ein Museum.',o:['Ja, ich mache den Abwasch.','Nein, mit Hafermilch.','Ja, Feierabend!']},
+ {r:'Oh, welches denn? Das Kunstmuseum?',w:'Reisende',en:'She is curious.',a:'Genau! Kennen Sie es?',o:['Genau, die Rechnung bitte.','Nein, Größe M.','Ja, die Waschmaschine.']},
+ {r:'Nächster Halt: Bern. Endstation.',w:'Durchsage',en:'The announcement. You say goodbye to her.',a:'Schon da! Schönen Tag noch!',o:['Schon da! Ich habe Hunger, Schatz.','Was kostet das?','Ich stehe auf, Liebling.']}]},
+{id:'t15',p:'talk',n:'Diskutieren',d:'Disagree nicely and find a deal',it:[
+ {de:'Da hast du recht.',en:'You’re right.'},
+ {de:'Das sehe ich anders.',en:'I see it differently.'},
+ {de:'Moment, darf ich etwas sagen?',en:'Hang on, may I say something?'},
+ {de:'Ich verstehe deinen Punkt.',en:'I see your point.'},
+ {de:'Einerseits ja, andererseits nein.',en:'On the one hand yes, on the other hand no.'},
+ {de:'Lass uns einen Kompromiss finden.',en:'Let’s find a compromise.'},
+ {de:'Okay, du hast gewonnen!',en:'Okay, you win!'},
+ {r:'Pizza oder Sushi heute Abend?',w:'Céline',en:'Céline can’t decide.',a:'Einerseits Pizza … okay, du hast gewonnen: Sushi!',o:['Einerseits Bern, andererseits Twint.','Da hast du recht, es schneit.','Ich verstehe deinen Bahnhof.']}]},
+{id:'t16',p:'talk',n:'Züri-Slang',d:'What colleagues and friends really say',it:[
+ {de:'Hoi zäme!',en:'Hi everyone! (Zürich)',ch:1},
+ {de:'Tschau zäme!',en:'Bye everyone! (Zürich)',ch:1},
+ {de:'Was machsch hüt?',en:'What are you doing today? (Zürich)',ch:1},
+ {de:'Mega fein!',en:'Really tasty! (Zürich)',ch:1},
+ {de:'Isch guet.',en:'It’s fine. (Zürich)',ch:1},
+ {de:'Bis spöter!',en:'See you later! (Zürich)',ch:1},
+ {de:'Gliichfalls!',en:'Same to you! (Zürich)',ch:1},
+ {r:"Hoi zäme, wie gaht's?",w:'Kollege',en:'A colleague greets the team in the morning.',a:'Guet, merci! Und dir?',o:['Guet, ohne Zwiebeln.','Isch Endstation.','Mega, Tisch fünf.']}]}
 ];
 
 const MISS=MISSIONS.concat([
@@ -841,13 +949,13 @@ const MISS=MISSIONS.concat([
 ]);
 const PATHS=[
  {id:'cafe',n:'Café-Job',s:'Behind the counter at work',c:'#8a4b2a',spk:'Kunde'},
- {id:'talk',n:'Gespräch',s:'Everyday conversation',c:'#1f6fd1',spk:'Freund'},
- {id:'street',n:'Unterwegs',s:'Streets, trams and shops',c:'#0f8a6c',spk:'Passant'},
+ {id:'talk',n:'Gespräch',s:'Conversation, stories and scenes',c:'#0a8f9c',spk:'Freund'},
+ {id:'street',n:'Unterwegs',s:'Streets, trams and shops',c:'#2f9a4a',spk:'Passant'},
  {id:'resto',n:'Restaurant',s:'Eating out as a guest',c:'#e0662d',spk:'Kellner'},
  {id:'haus',n:'Zu Hause',s:'Daily life at home',c:'#6a4fc4',spk:'Céline'},
  {id:'love',n:'Zu zweit',s:'You and Céline',c:'#d93a72',spk:'Céline'},
  {id:'gram',n:'Grammatik',s:'Rules as mini-games',c:'#2e2e2e',spk:'Freund'},
- {id:'keys',n:'Schlüssel',s:'Decode words with keys',c:'#d52b1e',spk:'Freund'}];
+ {id:'keys',n:'Schlüssel',s:'Decode words with keys',c:'#1a5fd0',spk:'Freund'}];
 const SK='fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
 const ILL={
  cafe:`<svg viewBox="0 0 64 64" ${SK}><path d="M14 28h30v10a12 12 0 0 1-12 12h-6a12 12 0 0 1-12-12z"/><path d="M44 31h3a6 6 0 0 1 0 12h-4"/><path d="M10 56h40"/><path d="M24 20c-3-4 3-6 0-10M34 20c-3-4 3-6 0-10"/></svg>`,
@@ -859,6 +967,25 @@ const ILL={
  gram:`<svg viewBox="0 0 64 64" ${SK}><rect x="8" y="34" width="20" height="20" rx="4"/><rect x="36" y="34" width="20" height="20" rx="4"/><rect x="22" y="10" width="20" height="20" rx="4"/></svg>`,
  keys:`<svg viewBox="0 0 64 64" ${SK}><circle cx="20" cy="32" r="11"/><path d="M31 32h26M50 32v10M57 32v7"/></svg>`};
 const AVC={'Céline':'#d93a72','Kunde':'#8a4b2a','Kundin':'#8a4b2a','Chefin':'#2e2e2e','Du':'#161616'};
+const ZW=[
+ {de:'Znüni',en:'mid-morning snack',f:'Swiss Germans stop for «z’Nüni», a snack at about nine o’clock (nüün = nine).'},
+ {de:'Zvieri',en:'afternoon snack',f:'Its sister: «z’Vieri», the snack at about four o’clock.'},
+ {de:'Föhn',en:'warm Alpine wind',f:'A warm, dry wind that falls from the Alps. On Föhn days the mountains look close enough to touch from Zürich. Föhn also means hair dryer.'},
+ {de:'Sechseläuten',en:'Zürich’s spring festival',f:'Every April Zürich burns the «Böögg», a snowman stuffed with fireworks. The faster his head explodes, the better the summer, people say.'},
+ {de:'Chuchichäschtli',en:'little kitchen cupboard',f:'The classic test word: if you can say Chuchichäschtli, you sound Swiss.'},
+ {de:'Velo',en:'bicycle',f:'Germany says Fahrrad, Switzerland says Velo, from French vélo.'},
+ {de:'Billett',en:'ticket',f:'On Swiss trains it’s a Billett, not a Fahrkarte.'},
+ {de:'Rüebli',en:'carrot',f:'Swiss for Karotte. Try a Rüeblitorte, the Swiss carrot cake.'},
+ {de:'Glace',en:'ice cream',f:'Swiss Germans say Glace, from French. Germans say Eis.'},
+ {de:'Poulet',en:'chicken (to eat)',f:'On Swiss menus chicken is Poulet, not Hähnchen.'},
+ {de:'parkieren',en:'to park',f:'Swiss Standard German says parkieren where Germany says parken.'},
+ {de:'Hoi',en:'hi (informal)',f:'Hoi for friends and colleagues, Grüezi for anyone you call Sie.'},
+ {de:'Merci',en:'thank you',f:'Swiss Germans thank in French: Merci, or Merci vilmal for «thanks a lot».'},
+ {de:'Natel',en:'mobile phone',f:'An old Swiss brand name that became the word for mobile phone. Younger people often just say Handy.'},
+ {de:'Feierabend',en:'end of the workday',f:'There’s no exact English word: the evening after work, and the feeling of being free.'},
+ {de:'Apéro',en:'pre-dinner drinks',f:'A Swiss institution: drinks and snacks with colleagues or friends before dinner.'},
+ {de:'Gipfeli',en:'croissant',f:'The Swiss croissant, a little denser than the French one. Best with a Kafi Crème.'},
+ {de:'Grüezi',en:'hello (polite)',f:'From «Gott grüez i», may God greet you. Say it to everyone you’d call Sie.'}];
 const STUDIO='https://andrasszelekovszky.github.io/deutsch/record.html';
 let REAL={};
 const GOAL=60,INT=[0,0,1,3,7,14],BOX=[0,1,2,4,7,15,30],LS='schluessel-v1';
@@ -980,7 +1107,7 @@ const cv=$('#fx'),cx=cv.getContext('2d');let parts=[],raf=0;
 function confetti(n=120){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;
- const C=['#d52b1e','#ffd23f','#ffffff','#161616','#ff8a00','#d93a72'];
+ const C=['#1a5fd0','#ffd23f','#ffffff','#161616','#ff8a00','#d93a72'];
  for(let i=0;i<n;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*80,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,c:pick(C),a:Math.random()*6,va:(Math.random()-.5)*.4,life:0});
  if(!raf)raf=requestAnimationFrame(tick)}
 function tick(){
@@ -1065,6 +1192,9 @@ function home(){
  $('#paths').innerHTML=PATHS.map(p=>{const g=pathProg(p.id);return `<button class="pc" data-p="${p.id}" style="background:${p.c}"><span class="ill">${ILL[p.id]}</span><span><h3>${esc(p.n)}</h3><small>${esc(p.s)}</small></span><span><span class="pn">${g.done}/${g.all} ${p.id==='keys'?'keys':'units'}</span><span class="pb"><i style="width:${g.done/g.all*100}%"></i></span><small>${esc(g.next)}</small></span></button>`}).join('');
  const bossOk=rushOk();$('#bossb').disabled=!bossOk;
  $('#bosst').textContent=bossOk?'Café rush — real customer orders':'Café rush · opens after Café-Job unit 1';
+ const zw=ZW[Math.floor(Date.now()/864e5)%ZW.length];
+ $('#zw').innerHTML=`<div class="zw"><span class="lbl">Züri-Wort des Tages</span><div class="wd"><b>${esc(zw.de)}</b><button class="ib" data-say="${esc(zw.de)}" aria-label="Hear it">${IC.spk}</button></div><span class="mn">${esc(zw.en)}</span><p>${esc(zw.f)}</p></div>`;
+ $('#blitzt').textContent=S.blitzBest?`Blitz · 60 seconds · best ${S.blitzBest}`:'Blitz · as many as you can in 60 seconds';
  const nr=Object.keys(REAL).length;
  $('#invite').innerHTML=`<div class="invite"><span style="display:flex;gap:10px;align-items:center">${ILL.love.replace('<svg','<svg style="width:34px;height:34px;flex:none"')}<h3>Learn with Céline’s voice</h3></span><p>${nr?`${nr} phrases already play in Céline’s voice. `:''}Send her this link: she records your phrases on her phone and sends you one zip file. Attach it in your chat with Claude and her voice goes into the app.</p><div class="lk">${STUDIO}</div><div class="two"><button id="shr">Send to Céline</button><button id="cpy">Copy link</button></div><p id="shm"></p></div>`}
 const rushOk=()=>S.open>=3||unitDone(UNITS.find(u=>u.id==='c1'));
@@ -1154,12 +1284,14 @@ function qKey(k,w,rev){
 function qItem(id,mode){
  const {it,u}=ITEMS[id],chip=P(u.p).n+' · '+u.n,ch=it.ch?1:0;
  if(it.de){
-  const n=it.de.split(' ').length,modes=['mean','mean','rev','listen'];if(n>=3&&n<=8)modes.push('build','build');
+  const n=it.de.split(' ').length,modes=['mean','mean','rev','listen','say'];if(n>=3&&n<=8)modes.push('build','build');if(!it.ch&&n<=5&&it.de.length<=34)modes.push('type');
   const m=mode||pick(modes),ph=uOf(u.p).flatMap(x=>x.it).filter(x=>x.de);
   const b={id,chip,ch,say:it.de,fb:`<div class="pair">${esc(it.de)}</div><p>${esc(it.en)}</p>`};
   if(m==='rev')return{...b,kind:'mc',p:it.en,s:'Which is the German?',a:it.de,o:opts(it.de,ph.map(x=>x.de))};
   if(m==='listen')return{...b,kind:'mc',listen:1,p:'',s:'Listen — what does it mean?',a:it.en,o:opts(it.en,ph.map(x=>x.en)),first:it.de};
   if(m==='build')return{...b,kind:'build',p:it.en,s:'Tap the words in the right order',a:it.de,alt:[]};
+  if(m==='say')return{...b,kind:'say',p:it.en,a:it.de};
+  if(m==='type')return{...b,kind:'type',p:it.en,a:it.de,first:it.de};
   return{...b,kind:'mc',p:it.de,spk:1,s:'What does it mean?',a:it.en,o:opts(it.en,ph.map(x=>x.en))}}
  if(it.r){const you=/^You:/.test(it.en),who=you?'Du':(it.w||P(u.p).spk),ctx=it.en.replace(/^[^:]{1,12}:\s*/,'');
   return{id,chip,ch,kind:'mc',dlg:{who,col:AVC[who]||P(u.p).c},p:it.r,first:it.r,s:you?ctx:(it.w?ctx+' What do you answer?':`“${ctx}” — what do you answer?`),a:it.a,o:shuffle([it.a,...it.o]),say:it.a,fb:`<div class="pair">${esc(it.r)}<br>→ ${esc(it.a)}</div>`}}
@@ -1183,20 +1315,34 @@ function startRound(){
  S.lastPath='keys';begin('keys',qs,{newest:newest.id})}
 function startUnit(uid){
  const u=UNITS.find(x=>x.id===uid),ids=u.it.map((_,j)=>uid+'.'+j);
+ if(u.scene){S.lastPath=u.p;return begin('unit',ids.map(id=>qItem(id)),{unit:uid,scene:u.scene,hist:[]})}
  let qs=shuffle(ids).map(id=>qItem(id));
  const ph=ids.filter(id=>ITEMS[id].it.de);
  if(ph.length)qs=qs.concat(shuffle(ph).slice(0,2).map(id=>qItem(id,ITEMS[id].it.de.split(' ').length>=3?'build':'listen')));
  S.lastPath=u.p;begin('unit',qs,{unit:uid})}
 function startReview(){const ids=dueIds().slice(0,12);if(!ids.length)return home();begin('review',shuffle(ids).map(qAny))}
+function startBlitz(){
+ let ids=Object.keys(S.m).filter(id=>valid(id)&&S.m[id].c>0&&!(ITEMS[id]&&ITEMS[id].it.b));
+ if(ids.length<10)ids=ids.concat(UNITS.filter(u=>['talk','cafe'].includes(u.p)&&unlocked(u)).flatMap(u=>u.it.map((it,j)=>it.b?null:u.id+'.'+j)).filter(Boolean));
+ ids=[...new Set(ids)];let qs=[];while(qs.length<60)qs=qs.concat(shuffle(ids));
+ qs=qs.slice(0,60).map(id=>id.startsWith('k:')?qAny(id):ITEMS[id].it.de?qItem(id,pick(['mean','rev'])):qItem(id));
+ begin('blitz',qs,{end:Date.now()+60000});
+ clearInterval(R.tm);R.tm=setInterval(()=>{if(!R||R.mode!=='blitz')return;const left=R.end-Date.now();$('#pbar').style.width=Math.max(0,left/600)+'%';if(left<=0){clearInterval(R.tm);if(!$('#play').hidden)finish()}},200)}
 function startBoss(){begin('boss',shuffle(ORDERS).slice(0,6).map(o=>({kind:'mc',boss:1,order:o,a:o.a,o:shuffle([o.a,...o.o]),first:o.t,ch:o.ch})))}
 function comboUI(){const c=$('#combo');c.innerHTML=R.combo>=2?`${IC.fire}${R.combo}`:'';c.classList.remove('pulse');void c.offsetWidth;if(R.combo>=2)c.classList.add('pulse')}
 function ask(){
  const q=R.qs[R.i];R.done=false;R.peek=false;R.qt=Date.now();R.sel=[];
- $('#pbar').style.width=(R.i/R.qs.length*100)+'%';comboUI();
+ $('#play').classList.toggle('blitzing',R.mode==='blitz');
+ if(R.mode!=='blitz')$('#pbar').style.width=(R.i/R.qs.length*100)+'%';comboUI();
+ const pre=R.scene?`<div class="scn">${esc(R.scene)}</div><div class="tr">${R.hist.map(h=>`<div class="tl"><span class="av sm" style="background:${h.col}">${esc(h.who[0])}</span><span class="b3"><small>${esc(h.who)}</small>${esc(h.r)}</span></div><div class="tme">${esc(h.a)}</div>`).join('')}</div>`:'';
  const chip=`<span class="qk${q.ch?' ch':''}">${R.mode==='review'?'Memory · ':''}${esc(q.boss?(q.ch?'Züritüütsch':'Hochdeutsch')+' · customer '+(R.i+1)+' of '+R.qs.length:q.chip)}</span>`;
  const rule=q.rule?`<button class="reveal" id="rule">Rule card</button>`:'';
  const optsH=`<div class="opts">${(q.o||[]).map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fb"></div>`;
- if(q.boss){
+ if(q.kind==='say'){
+  $('#q').innerHTML=`${chip}<div class="qp"><h2 class="long">${esc(q.p)}</h2></div><p class="qs">Say it out loud in German first. Then check yourself.</p><div id="sayz"><button class="btn" id="show">Show the German</button></div><div id="fb"></div>`;
+ }else if(q.kind==='type'){
+  $('#q').innerHTML=`${chip}<div class="qp"><button class="ib bigspk" id="say" aria-label="Listen again">${IC.spk}</button><h2 style="font-size:24px">Type what you hear</h2></div><p class="qs">Meaning: ${esc(q.p)}</p><input id="tin" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-label="Your answer"><div class="ums">${['ä','ö','ü','ß'].map(c=>`<button class="tile" data-um="${c}">${c}</button>`).join('')}</div><button class="btn" id="tchk">Check</button><div id="fb"></div>`;
+ }else if(q.boss){
   $('#q').innerHTML=`${chip}<div class="qp"><button class="ib bigspk" id="say" aria-label="Play the order">${IC.spk}</button><h2 style="font-size:24px">What does the customer want?</h2></div>
   <p class="qs"><span id="otxt" class="blur" style="font-size:20px;color:var(--ink)">${esc(q.order.t)}</span><br><button class="reveal" id="peek">Show the words (half XP)</button></p>${optsH}`;
  }else if(q.kind==='build'){
@@ -1208,9 +1354,10 @@ function ask(){
    :q.listen?`<button class="ib bigspk" id="say" aria-label="Listen again">${IC.spk}</button>`
    :q.gap?`<h2 class="long">${esc(q.p).replace('___','<span class="blank">?</span>')}</h2>`
    :`<h2 class="${q.p.length>16?'long':''}">${esc(q.p)}</h2>${q.spk?`<button class="ib" id="say" aria-label="Hear it">${IC.spk}</button>`:''}`;
-  $('#q').innerHTML=`${chip}<div class="qp">${head}</div><p class="qs">${esc(q.s)} ${rule}</p>${optsH}`;
+  $('#q').innerHTML=`${R.scene?'':chip}${pre}<div class="qp">${head}</div><p class="qs">${esc(q.s)} ${rule}</p>${optsH}`;
+  if(R.scene&&R.hist.length){const d=$('.dlg');if(d)d.scrollIntoView({block:'start',behavior:'smooth'})}
  }
- if(q.first)say(q.first,q.ch)}
+ if(q.first&&R.mode!=='blitz')say(q.first,q.ch)}
 function tiles(){
  $('#ans').innerHTML=R.sel.map(i=>`<button class="tile" data-s="${i}">${esc(R.tiles[i])}</button>`).join('');
  $('#pool').innerHTML=R.tiles.map((w,i)=>`<button class="tile${R.sel.includes(i)?' used':''}" data-t="${i}">${esc(w)}</button>`).join('');
@@ -1222,11 +1369,13 @@ function resolve(ok,i){
  if(R.done)return;R.done=true;
  const q=R.qs[R.i];
  if(q.kind==='mc')document.querySelectorAll('.opt').forEach((b,j)=>{if(q.o[j]===q.a)b.classList.add('ok');else if(j===i)b.classList.add('no')});
- else{$('#ans').classList.add(ok?'ok':'no');$('#chk').disabled=true;document.querySelectorAll('.tile').forEach(b=>b.disabled=true)}
+ else if(q.kind==='build'){$('#ans').classList.add(ok?'ok':'no');$('#chk').disabled=true;document.querySelectorAll('.tile').forEach(b=>b.disabled=true)}
+ else if(q.kind==='type'){$('#tin').classList.add(ok?'ok':'no');$('#tin').disabled=true;$('#tchk').disabled=true;document.querySelectorAll('.ums .tile').forEach(b=>b.disabled=true)}
+ else if(q.kind==='say')document.querySelectorAll('#sayz button').forEach(b=>b.disabled=true);
  let pts=0,bonus=0;
  if(ok){R.ok++;R.combo++;R.best=Math.max(R.best,R.combo);
-  pts=(q.boss?(R.peek?5:10):5)+Math.min(5,R.combo-1);
-  if(!q.boss&&Date.now()-R.qt<(q.kind==='build'?9000:4000)){bonus=2;R.blitz++}
+  pts=R.mode==='blitz'?2+Math.min(3,R.combo-1):(q.boss?(R.peek?5:10):5)+Math.min(5,R.combo-1);
+  if(R.mode!=='blitz'&&!q.boss&&q.kind!=='say'&&Date.now()-R.qt<(q.kind==='build'||q.kind==='type'?9000:4000)){bonus=2;R.blitz++}
   R.xp+=pts+bonus;gain(pts+bonus);
   sfx(R.combo===3||R.combo===6||R.combo===10?'combo':'ok');
   const p=document.createElement('div');p.className='pop';p.innerHTML=`+${pts+bonus}${bonus?'<small>Blitz!</small>':''}`;document.body.appendChild(p);setTimeout(()=>p.remove(),950);
@@ -1236,7 +1385,10 @@ function resolve(ok,i){
  if(q.id)srs(q.id,ok);
  if(q.key){R.per[q.key.id]=R.per[q.key.id]||[0,0];R.per[q.key.id][1]++;if(ok)R.per[q.key.id][0]++}
  save();
+ if(R.scene)R.hist.push({who:q.dlg.who,col:q.dlg.col,r:q.p,a:q.a});
+ if(R.mode==='blitz'){setTimeout(()=>{if(!R||R.mode!=='blitz'||$('#play').hidden)return;if(Date.now()>=R.end)return finish();R.i++;R.i<R.qs.length?ask():finish()},ok?350:900);return}
  let body=q.fb;
+ if(q.kind==='type'&&!ok)body=`<p>You wrote: ${esc($('#tin').value||'—')}</p>`+body;
  if(q.boss){$('#otxt').classList.remove('blur');const pk=$('#peek');if(pk)pk.remove();body=`<div class="pair">${esc(q.order.t)}</div><p>${esc(q.a)}</p>`}
  else say(q.say,q.ch);
  const mood=ok?(R.combo>=3?'happy fire':'happy'):'sad';
@@ -1244,7 +1396,8 @@ function resolve(ok,i){
  $('#fb').innerHTML=`<div class="fb ${ok?'good':'bad'}"><div>${cup(mood)}</div><div><h3>${ok?pick(CHEER):pick(OOPS)+' It’s: '+esc(q.a)}</h3>${body}</div>${q.rule&&!ok?'<button class="reveal bt" id="rule">Look at the rule card</button>':''}<button class="btn bt" id="next">${R.i+1<R.qs.length?'Weiter':'See results'}</button></div>`;
  $('#next').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function finish(){
- S.best=Math.max(S.best,R.best);const L0=level(R.xp0),n=R.qs.length,perfect=R.ok===n,acc=R.ok/n;
+ clearInterval(R.tm);if(R.mode==='blitz'){R.qs=R.qs.slice(0,Math.max(1,R.i+(R.done?1:0)));S.blitzBest=Math.max(S.blitzBest||0,R.ok)}
+ S.best=Math.max(S.best,R.best);const L0=level(R.xp0),n=R.qs.length,perfect=R.ok===n&&R.mode!=='blitz',acc=R.ok/n;
  const l=lg();l.q+=n;l.ok+=R.ok;l.sec+=Math.min((Date.now()-R.t0)/1000,n*45);l.r++;
  S.rounds++;if(perfect)S.perfect++;
  const rows=[];let opened=null,unitMsg='',nextU=null;
@@ -1262,11 +1415,11 @@ function finish(){
    if(!(was&&was.d)){unitMsg=nu?`Unit complete! «${nu.n}» is now open.`:`You finished the whole ${P(u.p).n} path!`;Q.push(()=>unitWin(u,nu))}
    nextU=nu||null}
   else unitMsg='Get 70% to complete the unit — your mistakes are already in Memory for repeating.'}
- if(perfect&&R.mode!=='boss'){gain(10);R.xp+=10}
+ if(perfect&&R.mode!=='boss'&&R.mode!=='blitz'){gain(10);R.xp+=10}
  save();
  const nb=checkBadges(),L1=level(),left=dueIds().length;
- const msg=perfect?'Perfekt! +10 bonus':stars===2?'Sehr guet!':stars===1?'Gut gemacht':'Weiter so — mistakes go to Memory';
- let again=R.mode==='boss'?'Next rush':R.mode==='review'?(left?`Repeat ${Math.min(left,12)} more`:''):R.mode==='unit'?'Play this unit again':'Another round';
+ const msg=R.mode==='blitz'?`Blitz: ${R.ok} right in 60 seconds · best ${S.blitzBest}`:perfect?'Perfekt! +10 bonus':stars===2?'Sehr guet!':stars===1?'Gut gemacht':'Weiter so — mistakes go to Memory';
+ let again=R.mode==='blitz'?'Blitz again':R.mode==='boss'?'Next rush':R.mode==='review'?(left?`Repeat ${Math.min(left,12)} more`:''):R.mode==='unit'?'Play this unit again':'Another round';
  $('#done').innerHTML=`<div class="dm">${cup(stars>=2?'happy':stars?'idle':'sad')}</div>
  ${starsHtml(stars).replace('class="us"','class="stars"')}
  <p style="font-weight:800;font-size:20px;margin:0 0 8px">${msg}</p><div class="big">+<span id="xpc">0</span> XP</div>
@@ -1326,9 +1479,13 @@ function keySheet(id){
  <div class="wl">${k.w.map(w=>{const t=wid(k,w);return wrow(t,k.ch?esc(w[0])+' · '+mk(w[1])+' → '+mk(w[2]):mk(w[0])+' → '+mk(w[1]),'',dot('k:'+t),k.ch)}).join('')}</div>
  <button class="btn alt" id="cls">Close</button>`)}
 function whatsNew(){
- sheet(`<div class="cel"><div class="bigi">${cup('happy')}</div><h2>Neu in Schlüssel</h2><p>A fresh look, four new everyday paths, and Céline’s voice.</p></div>
- <div class="wl">${PATHS.filter(p=>['cafe','street','resto','haus'].includes(p.id)).map(p=>`<div style="display:flex;gap:12px;align-items:center;background:${p.c};color:#fff;border-radius:16px;padding:12px">${ILL[p.id].replace('<svg','<svg style="width:36px;height:36px;flex:none"')}<span><b>${esc(p.n)}</b><br><span style="font-size:14px;opacity:.92">${esc(p.s)}</span></span></div>`).join('')}
- <div style="display:flex;gap:12px;align-items:center;background:#d93a72;color:#fff;border-radius:16px;padding:12px">${ILL.love.replace('<svg','<svg style="width:36px;height:36px;flex:none"')}<span><b>Céline’s voice</b><br><span style="font-size:14px;opacity:.92">Send her the studio link on the home screen</span></span></div></div>
+ const row=(c,ic,t,d)=>`<div style="display:flex;gap:12px;align-items:center;background:${c};color:#fff;border-radius:16px;padding:12px">${ic.replace('<svg','<svg style="width:34px;height:34px;flex:none"')}<span><b>${t}</b><br><span style="font-size:14px;opacity:.92">${d}</span></span></div>`;
+ sheet(`<div class="cel"><div class="bigi">${cup('happy')}</div><h2>Neu: Zürich-Blau</h2><p>New colours, 10 more Gespräch units and new games.</p></div>
+ <div class="wl">${row('#0a8f9c',ILL.talk,'Gespräch, part 2','Opinions, hobbies, stories, weather, discussing, Züri slang')}
+ ${row('#6a4fc4',IC.chat,'3 story scenes','Vernissage, an apéro and a train trip: a whole conversation, turn by turn')}
+ ${row('#1a5fd0',IC.spk,'Speak it & Type it','Say the sentence out loud, or type what you hear (ä ö ü ß keys included)')}
+ ${row('#f0a500',IC.bolt,'Blitz','As many right answers as you can in 60 seconds')}
+ ${row('#2e2e2e',IC.book,'Züri-Wort des Tages','A Swiss word and a fun fact every day')}</div>
  <button class="btn" id="cls">Los geht's</button>`)}
 function settings(){
  sheet(`<h2 style="font-size:28px;margin-bottom:12px">Settings</h2>
@@ -1350,13 +1507,18 @@ document.addEventListener('click',e=>{
  switch(b.id){
   case 'start':return startRound();
   case 'review':return startReview();
+  case 'blitz':return startBlitz();
+  case 'show':{const q=R.qs[R.i];$('#sayz').innerHTML=`<div class="rv">${esc(q.a)}</div><div class="two"><button class="btn alt" id="nope">Not yet</button><button class="btn" id="got">I said it right</button></div>`;return say(q.a,q.ch)}
+  case 'got':return resolve(true,-1);
+  case 'nope':return resolve(false,-1);
+  case 'tchk':{const q=R.qs[R.i],v=$('#tin').value;if(!v.trim())return $('#tin').focus();const nm=t=>t.toLowerCase().replace(/[.,!?;:«»"'’]/g,'').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/\s+/g,' ').trim();return resolve(nm(v)===nm(q.a),-1)}
   case 'bossb':case 'rush':return rushOk()?startBoss():null;
   case 'shr':{const t='Hi Céline! Could you record my German phrases in your voice? It takes a few minutes per batch: ';try{if(navigator.share){navigator.share({title:'Schlüssel studio',text:t,url:STUDIO}).catch(()=>{});return}}catch(x){}}
   case 'cpy':{try{navigator.clipboard.writeText(STUDIO).then(()=>{const m=$('#shm');if(m)m.textContent='Link copied — paste it in your chat with Céline.'},()=>{})}catch(x){}const m=$('#shm');if(m)m.textContent='Link copied — paste it in your chat with Céline.';return}
   case 'chk':return check();
   case 'next':R.i++;return R.i<R.qs.length?ask():finish();
-  case 'quit':R=null;return home();
-  case 'again':return R.mode==='boss'?startBoss():R.mode==='review'?startReview():R.mode==='unit'?startUnit(R.unit):startRound();
+  case 'quit':if(R)clearInterval(R.tm);R=null;return home();
+  case 'again':return R.mode==='blitz'?startBlitz():R.mode==='boss'?startBoss():R.mode==='review'?startReview():R.mode==='unit'?startUnit(R.unit):startRound();
   case 'gohome':case 't-home':case 'back':return home();
   case 't-prog':return prog();
   case 't-mem':return memView();
@@ -1381,6 +1543,7 @@ document.addEventListener('click',e=>{
   case 'kgo':case 'cls':$('#ov').hidden=true;if(!$('#home').hidden)home();return setTimeout(next,200);
   case 'ov':if(e.target.id==='ov')hide();return;
  }
+ if(b.dataset.um){const t=$('#tin');if(t&&!t.disabled){const p=t.selectionStart??t.value.length;t.value=t.value.slice(0,p)+b.dataset.um+t.value.slice(t.selectionEnd??p);t.focus();t.setSelectionRange(p+1,p+1)}return}
  if(b.dataset.go){$('#ov').hidden=true;return unitSheet(b.dataset.go)}
  if(b.dataset.p)return pathView(b.dataset.p);
  if(b.dataset.u)return unitSheet(b.dataset.u);
@@ -1389,12 +1552,13 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if($('#play').hidden||!R)return;
- if(/^[1-4]$/.test(e.key)&&!R.done){const b=document.querySelectorAll('.opt')[+e.key-1];if(b)b.click()}
- if(e.key==='Enter'){const n=R.done?$('#next'):$('#chk');if(n&&!n.disabled)n.click()}
+ const inp=document.activeElement&&document.activeElement.id==='tin';
+ if(!inp&&/^[1-4]$/.test(e.key)&&!R.done){const b=document.querySelectorAll('.opt')[+e.key-1];if(b)b.click()}
+ if(e.key==='Enter'){e.preventDefault();const n=R.done?$('#next'):($('#tchk')||$('#chk'));if(n&&!n.disabled)n.click()}
 });
 
 home();
-if(!S.v4){S.v3=true;S.v4=true;S.intro=true;save();setTimeout(whatsNew,300)}
+if(!S.v5){S.v3=true;S.v4=true;S.v5=true;S.intro=true;save();setTimeout(whatsNew,300)}
 fetch('audio/real.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{if(j&&typeof j==='object'){REAL=j;if(!$('#home').hidden)home()}}).catch(()=>{});
 }
 </script>
