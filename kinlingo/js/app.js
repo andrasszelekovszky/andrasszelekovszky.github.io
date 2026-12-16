@@ -12,8 +12,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const main = $('#main');
 const tabs = $('#tabs');
-const KIN_COLORS = ['#1f3b60', '#5869c7', '#417cf7', '#e2682a', '#c2417a', '#0e8a8a'];
-const PATH_COLORS = ['#1f3b60', '#417cf7', '#5869c7', '#2b2b2b', '#0e8a8a', '#7b5cd6', '#2f6db5', '#c2417a'];
+const KIN_COLORS = ['#2fcf6b', '#1a7fe8', '#ff8a1f', '#8b5cf6', '#ff4fa0', '#12b886'];
+const PATH_COLORS = ['#1a7fe8', '#f26511', '#8b5cf6', '#12a26b', '#e8457f', '#0a95b8', '#1f3b60', '#c2410c'];
 const RELATIONS = { partner: 'Partner', friend: 'Friend', family: 'Family', colleague: 'Colleague' };
 const LEVEL_LABELS = { beginner: 'Complete beginner', a2: 'I know the basics', b1: 'I can get by', b2: 'Fairly fluent' };
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -417,7 +417,7 @@ function renderWelcome() {
           <button class="pick" data-act="other">Another language</button></div>
         <h2 class="sec">Where will I use it?</h2>
         <div class="chips">${CONTEXTS.filter(x => packFor(lang, x.id).length).map(x => `<button class="pick ${x.id === ctx ? 'on' : ''}" data-act="ctx" data-c="${x.id}">${x.emoji} ${esc(x.title)}</button>`).join('')}</div>
-        <button class="btn big" data-act="go">Start my first lesson · 2 min</button>
+        <button class="btn big cta" data-act="go">Start my first lesson · 2 min</button>
         <a class="link center" href="#/signin">I already have an account</a>
       </div>`);
     actions.lang = d => { lang = d.c; if (!packFor(lang, ctx).length) ctx = CONTEXTS.find(x => packFor(lang, x.id).length)?.id || 'daily'; sfx('tap'); paint(); };
@@ -546,7 +546,7 @@ function renderNewPassword() {
     <button class="btn" type="submit">Save password</button></form></div>`);
   forms.pw = async f => { await q(sb.auth.updateUser({ password: f.password })); toast('Password saved.'); go('#/today'); };
 }
-const logo = () => `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 22Q24-6 38 22z" fill="#8d9bf5"/><path d="M24 14c11 1 18 9 18 20 0 9-8 13-18 13S6 43 6 34c0-11 7-19 18-20z" fill="#417cf7"/><circle cx="9" cy="29" r="8" fill="#417cf7"/><circle cx="39" cy="29" r="8" fill="#417cf7"/><circle cx="9" cy="29" r="5" fill="#fff"/><circle cx="39" cy="29" r="5" fill="#fff"/><circle cx="10" cy="29" r="2.6" fill="#161616"/><circle cx="38" cy="29" r="2.6" fill="#161616"/><path d="M18 38q6 5 12 0" fill="none" stroke="#161616" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+const logo = () => `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 22Q24-6 38 22z" fill="#ffc531"/><path d="M24 14c11 1 18 9 18 20 0 9-8 13-18 13S6 43 6 34c0-11 7-19 18-20z" fill="#2fcf6b"/><circle cx="9" cy="29" r="8" fill="#2fcf6b"/><circle cx="39" cy="29" r="8" fill="#2fcf6b"/><circle cx="9" cy="29" r="5" fill="#fff"/><circle cx="39" cy="29" r="5" fill="#fff"/><circle cx="10" cy="29" r="2.6" fill="#161616"/><circle cx="38" cy="29" r="2.6" fill="#161616"/><path d="M18 38q6 5 12 0" fill="none" stroke="#161616" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 
 /* ---------- onboarding interview ---------- */
 function renderStart() {
@@ -783,7 +783,7 @@ async function renderHome(fresh) {
         ${pl.key ? row(IC.key, `${pl.key.kind === 'bridge' ? 'Passage key' : 'Key'} · ${esc(pl.key.title)}`) : ''}
         ${!pl.due.length && !pl.fresh.length ? row(IC.check, 'Every phrase discovered: a mixed review') : ''}
       </ul>
-      <button class="btn big" data-act="session">${done ? 'One more session' : 'Start'}</button>
+      <button class="btn big cta" data-act="session">${done ? 'One more session' : 'Start'}</button>
     </section>`}
 
     ${openCh.map(ch => { const p = personById(ch.from_user); const h = Math.max(1, Math.round((Date.parse(ch.deadline) - Date.now()) / 36e5)); return `<div class="mission challenge"><span class="lbl">${esc(firstName(p))} challenges you · ${h} h left</span><p>Get <b>${ch.target}</b> right in one Blitz.</p><button class="did" data-act="blitz">Accept: start Blitz</button></div>`; }).join('')}
@@ -940,7 +940,7 @@ async function shareWeek() {
   const W = 1080, H = 1350, cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
-  x.fillStyle = '#1f3b60'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#1a7fe8'; x.fillRect(0, 0, W, H);
   x.fillStyle = '#ffffff'; x.textBaseline = 'top';
   const font = (w, px) => `${w} ${px}px Archivo, system-ui, sans-serif`;
   x.font = font(800, 56); x.fillText('Kinlingo', 90, 90);
@@ -1188,7 +1188,7 @@ async function renderSituation(id) {
       <h1>${esc(s ? s.title : 'From your people')}</h1>
       <span class="pt">${esc(s?.emoji || '🎁')}</span>
     </div>
-    <button class="btn big" data-act="go" ${st.cards.length ? '' : 'disabled'}>${st.next ? 'Start lesson' : 'Practise this situation'}</button>
+    <button class="btn big cta" data-act="go" ${st.cards.length ? '' : 'disabled'}>${st.next ? 'Start lesson' : 'Practise this situation'}</button>
     <div class="row2">
       ${s ? `<button class="btn alt" data-act="more">${IC.sparkle} Write 8 more</button>` : ''}
       <a class="btn alt" href="#/ask">${IC.mic} Ask for voices</a>
