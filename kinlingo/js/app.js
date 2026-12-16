@@ -233,15 +233,29 @@ function voiceFor(card) {
   return partner || recs[0];
 }
 const voiceName = card => { const r = voiceFor(card); return r ? firstName(personById(r.recorder)) : null; };
-let audio = null;
-let voicesOff = false; // set when the natural-voice service is not switched on
+// One audio player, unlocked by the first tap (iPhone only lets sound play from a tap).
+const player = new Audio();
+player.preload = 'auto';
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+let unlocked = false;
+function unlockAudio() {
+  if (unlocked) return;
+  unlocked = true;
+  try { player.src = SILENT; player.play().catch(() => {}); } catch { /* ignore */ }
+  try { if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch { /* ignore */ }
+}
+document.addEventListener('touchend', unlockAudio, { passive: true });
+document.addEventListener('click', unlockAudio);
+
+let voicesOff = false; // the natural-voice service is off or failing: stop asking for now
+let voiceFails = 0;
 const ttsPending = new Map();
 async function signed(path) {
   let url = urlCache.get(path);
   if (!url) { url = (await q(sb.storage.from(BUCKET).createSignedUrl(path, 3600))).signedUrl; urlCache.set(path, url); }
   return url;
 }
-// The best voice for a phrase: someone you know, then a natural voice, then the phone's best voice.
+// Get the best voice ready: someone you know, then a natural voice.
 async function voiceUrl(card) {
   const r = voiceFor(card);
   if (r) return signed(r.path);
@@ -249,44 +263,63 @@ async function voiceUrl(card) {
   if (voicesOff) return null;
   if (!ttsPending.has(card.id)) {
     ttsPending.set(card.id, naturalVoice(card.id).then(d => {
+      voiceFails = 0;
       card.tts_path = d.path;
       const c = S.cd?.cards.find(x => x.id === card.id);
       if (c) c.tts_path = d.path;
       urlCache.set(d.path, d.url);
       return d.url;
-    }).catch(e => { if (e.code === 'no_key') voicesOff = true; ttsPending.delete(card.id); return null; }));
+    }).catch(e => {
+      voiceFails += 1;
+      if (e.code === 'no_key' || voiceFails >= 3) voicesOff = true;
+      ttsPending.delete(card.id);
+      return null;
+    }));
   }
   return ttsPending.get(card.id);
 }
-// Warm up the voices of a round so playback is instant.
+const readyUrl = card => {
+  const r = voiceFor(card);
+  if (r) return urlCache.get(r.path) || null;
+  return card.tts_path ? urlCache.get(card.tts_path) || null : null;
+};
+// Warm up the voices of a round so playback starts on the tap.
 async function prefetchVoices(cards) {
-  for (const c of cards) { if (voicesOff) return; await voiceUrl(c).catch(() => {}); }
+  for (const c of cards) { if (voicesOff && !voiceFor(c) && !c.tts_path) continue; await voiceUrl(c).catch(() => {}); }
 }
 let phoneVoices = [];
 const loadVoices = () => { try { phoneVoices = speechSynthesis.getVoices(); } catch { /* none */ } };
 if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 function bestPhoneVoice(tag) {
   const base = tag.split('-')[0].toLowerCase();
-  const list = phoneVoices.filter(v => v.lang.toLowerCase().startsWith(base));
+  const list = phoneVoices.filter(v => v.lang.toLowerCase().replace('_', '-').startsWith(base));
   const score = v => (/premium|enhanced|natural|neural|online/i.test(v.name) ? 4 : 0) + (/google|siri/i.test(v.name) ? 2 : 0)
-    + (v.lang.toLowerCase() === tag.toLowerCase() ? 3 : 0) + (v.localService === false ? 1 : 0);
+    + (v.lang.toLowerCase().replace('_', '-') === tag.toLowerCase() ? 3 : 0) + (v.localService === false ? 1 : 0);
   return list.sort((a, b) => score(b) - score(a))[0] || null;
 }
-async function speak(card) {
-  try {
-    speechSynthesis?.cancel();
-    audio?.pause();
-    const url = await voiceUrl(card);
-    if (url) { audio = new Audio(url); await audio.play(); return; }
-    const tag = langByCode(course()?.target_lang).tts;
-    if (!tag || !('speechSynthesis' in window)) return;
-    const u = new SpeechSynthesisUtterance(card.front);
-    const v = bestPhoneVoice(tag);
-    if (v) u.voice = v;
-    u.lang = v ? v.lang : tag;
-    u.rate = 0.92;
-    speechSynthesis.speak(u);
-  } catch { /* audio is a bonus, never block the game */ }
+function phoneSay(card) {
+  const tag = langByCode(course()?.target_lang).tts;
+  if (!tag || !('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(card.front);
+  const v = bestPhoneVoice(tag);
+  if (v) u.voice = v;
+  u.lang = v ? v.lang : tag;
+  u.rate = 0.92;
+  speechSynthesis.speak(u);
+}
+// Play right away, inside the tap: the ready voice if there is one, else the phone's voice
+// while the natural voice is fetched for next time.
+function speak(card) {
+  try { speechSynthesis.cancel(); } catch { /* none */ }
+  try { player.pause(); } catch { /* none */ }
+  const url = readyUrl(card);
+  if (url) {
+    player.src = url;
+    player.play().catch(() => phoneSay(card));
+    return;
+  }
+  try { phoneSay(card); } catch { /* none */ }
+  voiceUrl(card).catch(() => {});
 }
 
 /* ---------- router ---------- */
