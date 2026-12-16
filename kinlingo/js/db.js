@@ -1,0 +1,19 @@
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+// Publishable key: safe in the browser, row-level security guards the data.
+const URL = 'https://tllvgetutngweuwwdstt.supabase.co';
+const KEY = 'sb_publishable_aUKROGbZmwCztzPPRExEAg_JfCgqhSU';
+
+export const SITE = 'https://andrasszelekovszky.github.io/kinlingo/';
+export const BUCKET = 'kl-voices';
+
+export const sb = createClient(URL, KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'kinlingo-auth' },
+});
+
+// Throw on error so callers can use try/catch and show one message.
+export async function q(promise) {
+  const { data, error, count } = await promise;
+  if (error) throw error;
+  return count !== undefined && count !== null && data === null ? count : data;
+}
