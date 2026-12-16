@@ -1,5 +1,5 @@
 /* Kinlingo: the look of Kislábuj (Archivo, white page, flat warm cards,
-   deep green header, 3D buttons, a framed mascot with moods). */
+   deep green header, 3D buttons, Kin crossing the bridge of words). */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#ffffff, #121212);
@@ -585,7 +585,7 @@ body.sheet #q { padding-bottom: 230px; }
 
 /* ---------- Kin comes alive ---------- */
 .kin .eyes circle { transform-box: fill-box; transform-origin: center; }
-.kin.idle .eyes circle, .kin.fire .eyes circle, .kin.wave .eyes circle, .kin.listen .eyes circle { animation: blink 4.6s infinite; }
+.kin.idle .eyes circle, .kin.fire .eyes circle, .kin.wave .eyes circle, .kin.hear .eyes circle { animation: blink 4.6s infinite; }
 @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
 .kin .spark, .kin .dots { opacity: 0; }
 .kin .spark path { transform-box: fill-box; transform-origin: center; }
@@ -598,11 +598,11 @@ body.sheet #q { padding-bottom: 230px; }
 @keyframes droop { 0% { transform: rotate(0); } 30% { transform: rotate(-9deg); } 60% { transform: rotate(5deg); } 100% { transform: rotate(-4deg) translateY(2px); } }
 .kin.wave .bd { animation: hello 1.2s ease-in-out; transform-origin: 60px 110px; }
 @keyframes hello { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-10deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
-.kin.think .dots, .kin.listen .dots { opacity: 1; }
-.kin.think .dots circle, .kin.listen .dots circle { animation: type 1s ease-in-out infinite; }
-.kin.think .dots circle:nth-child(2), .kin.listen .dots circle:nth-child(2) { animation-delay: .15s; }
-.kin.think .dots circle:nth-child(3), .kin.listen .dots circle:nth-child(3) { animation-delay: .3s; }
-.kin.listen .bd { animation: lean 1.4s ease-in-out infinite; transform-origin: 60px 110px; }
+.kin.think .dots, .kin.hear .dots { opacity: 1; }
+.kin.think .dots circle, .kin.hear .dots circle { animation: type 1s ease-in-out infinite; }
+.kin.think .dots circle:nth-child(2), .kin.hear .dots circle:nth-child(2) { animation-delay: .15s; }
+.kin.think .dots circle:nth-child(3), .kin.hear .dots circle:nth-child(3) { animation-delay: .3s; }
+.kin.hear .bd { animation: lean 1.4s ease-in-out infinite; transform-origin: 60px 110px; }
 @keyframes lean { 0%, 100% { transform: rotate(0) scale(1); } 50% { transform: rotate(4deg) scale(1.03); } }
 .kin.fire.happy .bd { animation: hop .55s ease-out; }
 .writing .kin .dots, .loading .kin .dots { opacity: 1; }
@@ -653,3 +653,34 @@ main.enter > * { animation-fill-mode: backwards; }
 #q.qin > * { animation-fill-mode: backwards; }
 #q.qin > #fb { animation: none; }
 .wrap.center > .kin { width: 150px; margin: 10px auto 0; display: block; }
+
+/* ---------- Kin on the bridge of words: every word you learn is a plank to the other side ---------- */
+.kin { --kc: var(--brand); }
+.kin .me { fill: var(--kc); }
+.kin.fire { --kc: #e8711a; }
+.kin.sad { --kc: #7f9a8c; }
+.kin .plank { transform-box: fill-box; transform-origin: center; }
+.kin.happy .plank { animation: plank .5s ease-out both; }
+.kin.happy .plank:nth-of-type(2) { animation-delay: .08s; }
+.kin.happy .plank:nth-of-type(3) { animation-delay: .16s; }
+.kin.happy .plank:nth-of-type(4) { animation-delay: .24s; }
+@keyframes plank { 0% { transform: translateY(0); fill: #ffd23f; } 40% { transform: translateY(-5px); fill: #fff3a6; } 100% { transform: none; fill: #ffd23f; } }
+.kin.wave .plank { animation: drop .45s cubic-bezier(.34, 1.56, .64, 1) both; }
+.kin.wave .plank:nth-of-type(2) { animation-delay: .1s; }
+.kin.wave .plank:nth-of-type(3) { animation-delay: .2s; }
+.kin.wave .plank:nth-of-type(4) { animation-delay: .3s; }
+@keyframes drop { from { transform: translateY(-26px); opacity: 0; } to { transform: none; opacity: 1; } }
+.kin.hear .bd { animation: lean 1.4s ease-in-out infinite; transform-origin: 60px 74px; }
+.kin.hear .eyes circle { animation: look 1.6s ease-in-out infinite; }
+@keyframes look { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
+.kin.think .eyes circle { transform: translate(1px, -2px); }
+.kin.think .dots circle, .kin.hear .dots circle { animation: type 1s ease-in-out infinite; }
+.kin.think .dots, .kin.hear .dots { opacity: 1; }
+.kin .bd { transform-origin: 60px 74px; }
+.kin.sad .bd { transform-origin: 60px 74px; }
+.kin .waves { display: none; }
+.kin.wave .waves, .kin.fire .waves { display: inline; }
+/* on green, Kin turns yellow, like the app icon */
+.top .kin, .session .kin, .uhead .kin, .khead .kin { --kc: #ffd23f; }
+.top .kin.sad { --kc: #c9c1a3; }
+.top .kin .cliff-l { fill: #ffd23f; }

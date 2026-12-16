@@ -256,7 +256,7 @@ export function play(root, opts) {
       const mic = $('#mic');
       mic.classList.add('on');
       mic.querySelector('span').textContent = 'Listening…';
-      setKin('listen');
+      setKin('hear');
       recog.onresult = ev => {
         const res = ev.results[ev.results.length - 1];
         const alts = [...res].map(a => a.transcript);

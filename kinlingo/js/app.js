@@ -545,7 +545,7 @@ function renderNewPassword() {
     <button class="btn" type="submit">Save password</button></form></div>`);
   forms.pw = async f => { await q(sb.auth.updateUser({ password: f.password })); toast('Password saved.'); go('#/today'); };
 }
-const logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 6h18a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4H14l-6 4 1-4H6a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4z" fill="currentColor"/><path d="M10 12v6M14 10v10M18 13v4M22 11v8" stroke="var(--brand)" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+const logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="17" width="7" height="13" rx="2" fill="currentColor"/><rect x="24" y="17" width="7" height="13" rx="2" fill="#d93a72"/><path d="M8 17h16" stroke="#ffd23f" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 1.4"/><circle cx="16" cy="9" r="6.5" fill="currentColor"/><circle cx="14" cy="8.5" r="1.4" fill="#2e6e4e"/><circle cx="18" cy="8.5" r="1.4" fill="#2e6e4e"/></svg>`;
 
 /* ---------- onboarding interview ---------- */
 function renderStart() {
@@ -971,7 +971,7 @@ function welcome(c, sits) {
   sfx('open');
   sheet(`<div class="wel"><div class="bigi">${kin('happy')}</div>
     <h2>${esc(hello)} ${esc(firstName(S.profile))}!</h2>
-    <p>This is <b>Kinlingo</b>, written for your life. I'm Kin, your little framed coach. Your ${esc(c.target_name)} has ${plural(sits.length, 'path')}:</p>
+    <p>This is <b>Kinlingo</b>, written for your life. I'm Kin. Every phrase you learn is a plank on the bridge to the people around you. Your ${esc(c.target_name)} has ${plural(sits.length, 'path')}:</p>
     ${sits.map(x => `<div class="wrow" style="--pc:${PATH_COLORS[x.i % PATH_COLORS.length]}"><span class="pt">${esc(x.s.emoji || '📍')}</span><span><b>${esc(x.s.title)}</b><small>${plural(x.cards.length, 'phrase')}</small></span></div>`).join('')}
     <p class="mut">Each lesson takes three minutes. Reach your daily goal to grow your streak, and invite your people to record phrases in their voice.</p>
     <button class="btn big" data-close>Let's go!</button></div>`);

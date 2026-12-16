@@ -73,26 +73,29 @@ function tick() {
   if (!raf) cx.clearRect(0, 0, cv.width, cv.height);
 }
 
-// Kin: a little framed coach, like Pici in Kislábuj. Moods: idle, happy, sad, fire.
+// Kin crosses the bridge of words: every word you learn is a plank to the other side.
+// Moods: idle, happy, sad, fire, wave, think, hear.
 export function kin(cls = 'idle') {
   return `<svg class="kin ${cls}" viewBox="0 0 120 120" aria-hidden="true">
-  <g class="waves" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".7"><path d="M6 40h10M11 35v10"/><path d="M104 34h10M109 29v10"/></g>
+  <g class="waves" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".7"><path d="M8 24h10M13 19v10"/><path d="M102 18h10M107 13v10"/></g>
+  <g class="bridge">
+    <rect class="cliff-l" x="2" y="76" width="24" height="40" rx="5" fill="var(--brand)"/>
+    <rect x="94" y="76" width="24" height="40" rx="5" fill="#d93a72"/>
+    <g fill="#ffd23f"><rect class="plank" x="27" y="74" width="15.5" height="10" rx="3"/><rect class="plank" x="44" y="74" width="15.5" height="10" rx="3"/><rect class="plank" x="61" y="74" width="15.5" height="10" rx="3"/><rect class="plank" x="78" y="74" width="15.5" height="10" rx="3"/></g>
+  </g>
   <g class="bd">
-    <ellipse cx="60" cy="112" rx="40" ry="6" fill="var(--line)"/>
-    <path d="M44 20L60 7l16 13" fill="none" stroke="#161616" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="60" cy="7" r="3.5" fill="#161616"/>
-    <rect x="17" y="19" width="86" height="84" rx="5" fill="#e0a83c" stroke="#161616" stroke-width="4"/>
-    <rect x="27" y="29" width="66" height="64" fill="var(--kin)" stroke="#161616" stroke-width="3"/>
-    <path d="M27 29h16L27 45z" fill="var(--brand)"/>
-    <path d="M76 34h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6l-4 3 1-3h-3a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z" fill="#d93a72"/>
-    <rect x="74" y="82" width="14" height="7" fill="#1f6fd1"/>
-    <circle cx="41" cy="73" r="5" fill="#ffb4a8"/><circle cx="79" cy="73" r="5" fill="#ffb4a8"/>
-    <g fill="#161616" class="eyes"><circle class="e-n" cx="49" cy="62" r="4.5"/><circle class="e-n" cx="71" cy="62" r="4.5"/></g>
-    <g fill="none" stroke="#161616" stroke-width="4" stroke-linecap="round">
-      <path class="e-h" d="M43 64q6-8 12 0M65 64q6-8 12 0"/><path class="e-s" d="M44 59l10 4M76 59l-10 4"/>
-      <path class="m-n" d="M53 75q7 6 14 0"/><path class="m-h" d="M51 73q9 13 18 0z" fill="#161616"/><path class="m-s" d="M53 81q7-6 14 0"/>
+    <ellipse cx="51" cy="73" rx="7" ry="3.5" fill="#161616"/><ellipse cx="69" cy="73" rx="7" ry="3.5" fill="#161616"/>
+    <circle class="me" cx="60" cy="48" r="25"/>
+    <ellipse cx="51" cy="37" rx="7" ry="4" fill="#fff" opacity=".25"/>
+    <g fill="#fff"><circle cx="51" cy="45" r="6.5"/><circle cx="69" cy="45" r="6.5"/></g>
+    <g fill="#161616" class="eyes"><circle class="e-n" cx="52" cy="46" r="3.4"/><circle class="e-n" cx="70" cy="46" r="3.4"/></g>
+    <circle cx="44" cy="56" r="4" fill="#d93a72" opacity=".45"/><circle cx="76" cy="56" r="4" fill="#d93a72" opacity=".45"/>
+    <g fill="none" stroke="#161616" stroke-width="3.5" stroke-linecap="round">
+      <path class="e-h" d="M45 47q6-7 12 0M63 47q6-7 12 0"/><path class="e-s" d="M44 36l10 4M76 36l-10 4"/>
+      <path class="m-n" d="M53 57q7 6 14 0"/><path class="m-h" d="M51 55q9 13 18 0z" fill="#161616"/><path class="m-s" d="M53 61q7-6 14 0"/>
     </g>
   </g>
-  <g class="spark" fill="#ffd23f" stroke="#161616" stroke-width="2"><path d="M14 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M104 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M110 70l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
+  <g class="spark" fill="#ffd23f" stroke="#161616" stroke-width="2"><path d="M14 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M104 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M110 44l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
   <g class="dots" fill="var(--brand)"><circle cx="96" cy="14" r="4"/><circle cx="106" cy="14" r="4"/><circle cx="116" cy="14" r="4"/></g>
   </svg>`;
 }
