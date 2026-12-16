@@ -3,7 +3,7 @@ import { LANGS, BASE_LANGS, langByCode } from './langs.js';
 import { CONTEXTS, packFor } from './packs.js';
 import { schedule, isKnown, dayKey } from './srs.js';
 import { sfx, confetti, kin, IC, prefs } from './fx.js';
-import { play, buildLesson, buildReview, buildBlitz, buildRush } from './game.js';
+import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, wordsHtml, hl } from './game.js';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -127,17 +127,20 @@ async function loadStats() {
 }
 async function loadCourseData(courseId = S.courseId) {
   if (!courseId) return (S.cd = null);
-  const [scenarios, cards, recs] = await Promise.all([
+  const [scenarios, cards, recs, keys] = await Promise.all([
     q(sb.from('kl_scenarios').select('*').eq('course_id', courseId).order('position').order('created_at')),
     fetchAll(() => sb.from('kl_cards').select('*').eq('course_id', courseId).order('created_at')),
     fetchAll(() => sb.from('kl_recordings').select('id,card_id,recorder,path,created_at,kl_cards!inner(course_id)').eq('kl_cards.course_id', courseId)),
+    q(sb.from('kl_keys').select('*').eq('course_id', courseId).order('position')).catch(() => []),
   ]);
+  const keyStates = new Map();
+  if (keys.length) (await q(sb.from('kl_key_state').select('*').eq('user_id', me()).in('key_id', keys.map(k => k.id))).catch(() => [])).forEach(k => keyStates.set(k.key_id, k));
   const ids = new Set(cards.map(c => c.id));
   const states = new Map();
   (await fetchAll(() => sb.from('kl_card_state').select('*').eq('user_id', me()))).forEach(s => ids.has(s.card_id) && states.set(s.card_id, s));
   const recMap = new Map();
   recs.forEach(r => { if (!recMap.has(r.card_id)) recMap.set(r.card_id, []); recMap.get(r.card_id).push(r); });
-  S.cd = { courseId, scenarios, cards, states, recs: recMap };
+  S.cd = { courseId, scenarios, cards, states, recs: recMap, keys, keyStates };
   return S.cd;
 }
 const ensureCourseData = async () => (S.cd && S.cd.courseId === S.courseId ? S.cd : loadCourseData());
@@ -205,6 +208,7 @@ async function saveStats() {
 const learnedCount = () => (S.cd ? [...S.cd.states.values()].filter(s => s.reps > 0 || s.last_reviewed_at).length : 0);
 const knownCount = () => (S.cd ? [...S.cd.states.values()].filter(isKnown).length : 0);
 const BADGES = [
+  { id: 'keys3', n: 'Key holder', d: 'Practise 3 keys', i: 'key', t: () => (S.cd?.keyStates?.size || 0) >= 3 },
   { id: 'first', n: 'First round', d: 'Finish a round', i: 'star', t: () => S.stats.rounds >= 1 },
   { id: 'perfect', n: 'Flawless', d: 'A perfect round', i: 'check', t: () => S.stats.perfect >= 1 },
   { id: 'combo10', n: 'On fire', d: '10 right in a row', i: 'fire', t: () => S.stats.best_combo >= 10 },
@@ -285,7 +289,7 @@ const readyUrl = card => {
 };
 // Warm up the voices of a round so playback starts on the tap.
 async function prefetchVoices(cards) {
-  for (const c of cards) { if (voicesOff && !voiceFor(c) && !c.tts_path) continue; await voiceUrl(c).catch(() => {}); }
+  for (const c of cards) { if (isKeyCard(c)) continue; if (voicesOff && !voiceFor(c) && !c.tts_path) continue; await voiceUrl(c).catch(() => {}); }
 }
 let phoneVoices = [];
 const loadVoices = () => { try { phoneVoices = speechSynthesis.getVoices(); } catch { /* none */ } };
@@ -309,9 +313,11 @@ function phoneSay(card) {
 }
 // Play right away, inside the tap: the ready voice if there is one, else the phone's voice
 // while the natural voice is fetched for next time.
+const isKeyCard = card => String(card?.id || '').startsWith('k:');
 function speak(card) {
   try { speechSynthesis.cancel(); } catch { /* none */ }
   try { player.pause(); } catch { /* none */ }
+  if (isKeyCard(card)) { try { phoneSay(card); } catch { /* none */ } return; }
   const url = readyUrl(card);
   if (url) {
     player.src = url;
@@ -335,6 +341,8 @@ const routes = [
   [/^#\/progress$/, renderProgress],
   [/^#\/me$/, renderMe],
   [/^#\/story\/([\w-]+)$/, renderStory],
+  [/^#\/k\/([\w-]+)$/, renderKey],
+  [/^#\/keys$/, renderKeys],
   [/^#\/start$/, renderStart],
   [/^#\/join\/(\w+)$/, renderJoin],
   [/^#\/newpass$/, renderNewPassword],
@@ -623,7 +631,8 @@ async function renderHome() {
       <button class="btn alt boss" data-act="blitz" ${learnedCount() >= 4 ? '' : 'disabled'}>${IC.bolt} Blitz · as many as you can in 60 seconds${S.stats.blitz_best ? ` · best ${S.stats.blitz_best}` : ''}</button>
       <button class="btn alt boss" data-act="rush" ${learnedCount() >= 3 ? '' : 'disabled'}>${IC.mic} Morning rush · say it out loud</button>
       <a class="btn alt boss" href="#/log">${IC.pen} Log what you heard today</a>
-    </div>`}
+    </div>
+    ${keysSection(cd)}`}
 
     <h2 class="sec">This week</h2>
     ${duo ? `<div class="duo"><span class="flame ${duo.n ? 'on' : ''}">${IC.fire}<b>${duo.n}</b></span><span><b>${duo.n ? `${plural(duo.n, 'day')} in a row with ${esc(firstName(partner))}` : `Start a streak with ${esc(firstName(partner))}`}</b>
@@ -643,6 +652,8 @@ async function renderHome() {
   actions.lesson = d => startLesson(d.id);
   actions.blitz = () => startBlitz();
   actions.rush = () => startRush();
+  actions.newkeys = (d, el) => findKeys(c, el);
+  autoKeys(c, cd);
   actions.story = d => go(`#/story/${d.id}`);
   actions.unlock = (d, el) => unlockEpisode(c, el);
   actions.recap = () => shareWeek();
@@ -808,7 +819,7 @@ function startBlitz() {
   runRound('blitz', 'Blitz', buildBlitz(pool, cd.cards));
 }
 
-function runRound(mode, title, questions, scenarioId) {
+function runRound(mode, title, questions, scenarioId, keyId) {
   const c = course();
   const cd = S.cd;
   const graded = new Set();
@@ -822,7 +833,7 @@ function runRound(mode, title, questions, scenarioId) {
     speak, voiceName,
     srLang: (() => { const t = langByCode(c.target_lang).tts; return t === 'de-CH' ? 'de-CH' : t; })(),
     onAnswer: (card, ok) => {
-      if (graded.has(card.id) || mode === 'blitz') return;
+      if (graded.has(card.id) || mode === 'blitz' || isKeyCard(card)) return;
       graded.add(card.id);
       const prev = cd.states.get(card.id);
       const row = { card_id: card.id, user_id: me(), ...schedule(prev, ok ? 3 : 1) };
@@ -837,6 +848,12 @@ function runRound(mode, title, questions, scenarioId) {
       if (res.perfect) st.perfect += 1;
       st.best_combo = Math.max(st.best_combo, res.best);
       if (mode === 'blitz') st.blitz_best = Math.max(st.blitz_best, res.ok);
+      if (mode === 'key' && keyId) {
+        const prev = cd.keyStates.get(keyId);
+        const row = { user_id: me(), key_id: keyId, rounds: (prev?.rounds || 0) + 1, best: Math.max(prev?.best || 0, res.n ? Math.round((res.ok / res.n) * 100) : 0), updated_at: new Date().toISOString() };
+        cd.keyStates.set(keyId, row);
+        sb.from('kl_key_state').upsert(row).then(({ error }) => error && console.error(error));
+      }
       let challengeWon = null;
       if (mode === 'blitz') {
         const open = await q(sb.from('kl_challenges').select('*').eq('to_user', me()).eq('status', 'open').gte('deadline', new Date().toISOString())).catch(() => []);
@@ -856,7 +873,7 @@ function runRound(mode, title, questions, scenarioId) {
         if (L1.l > L0.l) queue.push(next => levelUp(L1, next));
         if (reached) queue.push(next => chest(next));
         badges.forEach(b => queue.push(next => badgeSheet(b, next)));
-        const runQueue = () => { const f = queue.shift(); if (f) f(runQueue); else go('#/today'); };
+        const runQueue = () => { const f = queue.shift(); if (f) f(runQueue); else go(mode === 'key' && keyId ? `#/k/${keyId}` : '#/today'); };
         runQueue();
       });
       saveStats().catch(fail);
@@ -941,6 +958,7 @@ async function renderSituation(id) {
     ${s ? '<button class="link danger" data-act="delscen">Delete this situation</button>' : ''}
   </div>`, 'today');
   actions.go = () => startLesson(id);
+  explainLater(st.cards, () => location.hash === `#/s/${id}` && renderSituation(id));
   actions.say = d => speak(cd.cards.find(x => x.id === d.id));
   actions.edit = d => editSheet(d.id);
   actions.more = async (d, el) => {
@@ -974,7 +992,7 @@ function phraseRow(x, cd) {
   const by = x.source === 'kin' && x.created_by !== me() ? personById(x.created_by) : null;
   return `<div class="key">
     <button class="kb" data-act="say" data-id="${x.id}"><span class="lv">${[1, 2, 3].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span>
-      <span class="kt"><b>${esc(x.front)}</b><span class="ex">${esc(x.back)}</span>
+      <span class="kt"><b>${esc(x.front)}</b><span class="ex">${esc(x.back)}</span>${wordsHtml(x, true)}
       ${recs.length ? `<span class="cv">${IC.heart} ${recs.map(r => esc(firstName(personById(r.recorder)))).join(', ')}</span>` : ''}
       ${by ? `<span class="cv">from ${esc(firstName(by))}</span>` : ''}</span>${IC.spk}</button>
     <button class="ib edit" data-act="edit" data-id="${x.id}" aria-label="Edit">${IC.pen}</button></div>`;
@@ -1220,7 +1238,7 @@ async function renderStory(id) {
         const you = /^(you|du|vous|te|tu)$/i.test(l.speaker);
         return `<button class="line ${you ? 'you' : ''}" data-act="say" data-id="${l.id}">
           ${you ? '' : `<span class="av sm" style="background:${esc(cast[l.speaker || '?'])}">${esc((l.speaker || '?').charAt(0))}</span>`}
-          <span class="b3"><small>${esc(you ? 'You' : l.speaker)}</small><b>${esc(l.front)}</b>${showMeaning ? `<span class="ex">${esc(l.back)}</span>` : ''}</span></button>`;
+          <span class="b3"><small>${esc(you ? 'You' : l.speaker)}</small><b>${esc(l.front)}</b>${showMeaning ? `<span class="ex">${esc(l.back)}</span>${wordsHtml(l, true)}` : ''}</span></button>`;
       }).join('')}</div>
       <p class="mut small center">Tap a line to hear it.</p>
       <button class="btn big" data-act="practise">Practise these lines</button>
@@ -1231,6 +1249,116 @@ async function renderStory(id) {
   }
   paint();
   prefetchVoices(lines);
+  explainLater(lines, () => location.hash === `#/story/${id}` && paint());
+}
+
+/* ---------- keys: patterns that connect words, and grammar ---------- */
+const explainTried = new Set();
+// Break phrases into words, a situation at a time, without making anyone wait.
+async function explainLater(cards, after) {
+  const todo = cards.filter(x => !x.words && x.status !== 'inbox' && !explainTried.has(x.id)).slice(0, 15);
+  if (!todo.length) return;
+  todo.forEach(x => explainTried.add(x.id));
+  try {
+    const r = await ai('explain', { course_id: S.cd.courseId, card_ids: todo.map(x => x.id) });
+    if (!r.explained) return;
+    const rows = await q(sb.from('kl_cards').select('id,words').in('id', todo.map(x => x.id)));
+    rows.forEach(r2 => { const c = S.cd.cards.find(x => x.id === r2.id); if (c) c.words = r2.words; });
+    after?.();
+  } catch (e) { console.warn('explain', e); }
+}
+function keyLevel(k, cd) {
+  const st = cd.keyStates.get(k.id);
+  return !st ? 0 : st.best >= 90 ? 3 : st.best >= 60 ? 2 : 1;
+}
+const dots = n => `<span class="lv">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+function keyTile(k, cd) {
+  const first = (k.pairs || [])[0];
+  return `<a class="ktile ${k.kind}" href="#/k/${k.id}">
+    <span class="kk">${k.kind === 'grammar' ? IC.link : IC.key}<small>${k.kind === 'grammar' ? 'Grammar' : 'Word key'}</small></span>
+    <b>${esc(k.title)}</b>
+    ${first ? `<span class="kp">${hl(first.from)} <i>→</i> ${hl(first.to)}</span>` : ''}
+    ${dots(keyLevel(k, cd))}</a>`;
+}
+function keysSection(cd) {
+  const keys = cd.keys || [];
+  const learned = cd.cards.filter(x => x.status === 'active').length;
+  return `<h2 class="sec">Keys · how words connect</h2>
+    ${keys.length ? `<div class="keyrow">${keys.slice(-6).reverse().map(k => keyTile(k, cd)).join('')}</div>
+      <div class="row2"><a class="btn alt" href="#/keys">All ${plural(keys.length, 'key')}</a><button class="btn alt" data-act="newkeys">${IC.sparkle} Find new keys</button></div>`
+      : `<div class="ktile empty"><span class="kk">${IC.key}<small>Keys</small></span><b>One key opens many words</b>
+        <p>Word families, endings, words that look like ones you know, and the grammar behind your phrases: found in what you learn.</p>
+        <button class="btn" data-act="newkeys" ${learned >= 5 ? '' : 'disabled'}>${learned >= 5 ? 'Find my first keys' : 'Learn 5 phrases first'}</button></div>`}`;
+}
+async function findKeys(c, el) {
+  if (el) { el.disabled = true; el.textContent = 'Looking for keys…'; }
+  try {
+    const r = await ai('keys', { course_id: c.id });
+    await loadCourseData();
+    sfx('open');
+    toast(r.keys ? `${plural(r.keys, 'new key')} found.` : 'No new keys this time. Learn a few more phrases.');
+    route();
+  } catch (e) { if (el) { el.disabled = false; el.innerHTML = `${IC.sparkle} Find new keys`; } throw e; }
+}
+// The first keys arrive on their own once there are enough phrases.
+function autoKeys(c, cd) {
+  if ((cd.keys || []).length || cd.cards.filter(x => x.status === 'active').length < 10) return;
+  const flag = `kl.keys.${c.id}`;
+  if (localStorage.getItem(flag)) return;
+  localStorage.setItem(flag, '1');
+  ai('keys', { course_id: c.id }).then(async r => {
+    if (!r.keys) return;
+    await loadCourseData();
+    if (location.hash === '#/today' || !location.hash) { toast(`${plural(r.keys, 'key')} found in your phrases.`); route(); }
+  }).catch(() => localStorage.removeItem(flag));
+}
+async function renderKeys() {
+  loading();
+  const cd = await ensureCourseData();
+  const keys = cd.keys || [];
+  const word = keys.filter(k => k.kind !== 'grammar'), gram = keys.filter(k => k.kind === 'grammar');
+  view(`<div class="wrap pad">
+    <a class="back" href="#/today">${IC.back} Back</a>
+    <div class="uhead" style="--pc:#6a4fc9"><small>${plural(keys.length, 'key')} · ${[...cd.keyStates.values()].length} practised</small><h1>Your keys</h1><span class="pt">🗝️</span></div>
+    ${word.length ? `<h2 class="sec">Word keys</h2><div class="keygrid">${word.map(k => keyTile(k, cd)).join('')}</div>` : ''}
+    ${gram.length ? `<h2 class="sec">Grammar</h2><div class="keygrid">${gram.map(k => keyTile(k, cd)).join('')}</div>` : ''}
+    <button class="btn big" data-act="newkeys">${IC.sparkle} Find new keys</button>
+  </div>`, 'today');
+  actions.newkeys = (d, el) => findKeys(course(), el);
+}
+async function renderKey(id) {
+  loading();
+  const cd = await ensureCourseData();
+  const k = (cd.keys || []).find(x => x.id === id);
+  if (!k) return go('#/keys');
+  const st = cd.keyStates.get(k.id);
+  const ex = (k.examples || []).map(f => cd.cards.find(x => x.front === f)).filter(Boolean);
+  view(`<div class="wrap pad">
+    <a class="back" href="#/keys">${IC.back} Keys</a>
+    <div class="khead ${k.kind}">
+      <span class="kk">${k.kind === 'grammar' ? IC.link : IC.key}<small>${k.kind === 'grammar' ? 'Grammar' : 'Word key'}</small></span>
+      <h1>${esc(k.title)}</h1>
+      <p class="rule">${esc(k.rule)}</p>
+    </div>
+    <p class="khow">${esc(k.how)}</p>
+    <div class="pairs">${(k.pairs || []).map((p, i) => `<button class="pairrow" data-act="sayk" data-i="${i}">
+      <span class="pf">${hl(p.from)}</span><span class="pa">${IC.arrow}</span><span class="pt2"><b>${hl(p.to)}</b><small>${esc(p.meaning)}</small></span>${IC.spk}</button>`).join('')}</div>
+    ${k.tip ? `<div class="mission"><span class="lbl">Remember it</span><p>${esc(k.tip)}</p></div>` : ''}
+    ${ex.length ? `<h2 class="sec">In your phrases</h2><div class="keys">${ex.map(x => phraseRow(x, cd)).join('')}</div>` : ''}
+    <button class="btn big" data-act="practise">${st ? `Practise again · best ${st.best}%` : 'Practise this key'}</button>
+    <button class="link danger" data-act="delkey">Remove this key</button>
+  </div>`, 'today');
+  actions.sayk = d => { const p = k.pairs[+d.i]; speak({ id: `k:${k.id}:${d.i}`, front: p.to.replace(/[[\]]/g, '') }); };
+  actions.say = d => speak(cd.cards.find(x => x.id === d.id));
+  actions.edit = d => editSheet(d.id);
+  actions.practise = () => runRound('key', k.title, buildKey(k), null, k.id);
+  actions.delkey = async () => {
+    if (!confirm(`Remove the key "${k.title}"?`)) return;
+    await q(sb.from('kl_keys').delete().eq('id', k.id));
+    await loadCourseData();
+    go('#/keys');
+  };
+  explainLater(ex, () => location.hash === `#/k/${id}` && renderKey(id));
 }
 
 /* ---------- people ---------- */

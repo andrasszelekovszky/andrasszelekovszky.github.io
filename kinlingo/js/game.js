@@ -8,6 +8,16 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const words = s => s.replace(/[.!?¿¡,;:«»"“”]/g, ' ').split(/\s+/).filter(Boolean);
 const norm = s => words(s).join(' ').toLowerCase();
 
+// Square brackets mark the part of a word a key explains: "Kafi[li]".
+export const hl = s => esc(s).replace(/\[([^\]]+)\]/g, '<mark>$1</mark>');
+export const strip = s => String(s ?? '').replace(/[\[\]]/g, '');
+// The words of a phrase, each with its meaning and grammar.
+export function wordsHtml(card, small = false) {
+  const w = card?.words;
+  if (!w?.parts?.length) return '';
+  return `<div class="wds${small ? ' sm' : ''}">${w.parts.map(p => `<span class="wd"><b>${esc(p.w)}</b><i>${esc(p.m)}</i>${p.g && !small ? `<small>${esc(p.g)}</small>` : ''}</span>`).join('')}</div>${w.how && !small ? `<p class="how">${IC.link}${esc(w.how)}</p>` : ''}`;
+}
+
 const GOOD = ['Right', 'Exactly', 'Well done', 'Yes', 'Correct'];
 const flat = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ß ]+/g, ' ').replace(/\s+/g, ' ').trim();
 function similar(a, b) {
@@ -52,6 +62,19 @@ export function buildLesson(fresh, due, all) {
 }
 export const buildReview = (cards, all) => shuffle(cards.map(c => q(pick(['rev', 'listen', 'build', 'mean']), c, all)));
 export const buildRush = cards => shuffle(cards).slice(0, 8).map(card => ({ kind: 'say', card, answer: card.front }));
+// A key round: use the key to find the right form, then say what it means.
+export function buildKey(key) {
+  const pairs = (key.pairs || []).filter(p => p.to);
+  const cards = pairs.map((p, i) => ({ id: `k:${key.id}:${i}`, front: strip(p.to), back: p.meaning, note: '', from: p.from, to: p.to }));
+  const tos = cards.map(c => c.front), means = cards.map(c => c.back).filter(Boolean);
+  const out = [];
+  cards.forEach(c => {
+    out.push({ kind: 'kform', card: c, from: c.from, rule: key.rule, answer: c.front, options: options(c.front, tos) });
+    if (c.back) out.push({ kind: 'mean', card: c, answer: c.back, options: options(c.back, means) });
+  });
+  const first = shuffle(out.filter(x => x.kind === 'kform')), rest = shuffle(out.filter(x => x.kind === 'mean'));
+  return [...first, ...rest].slice(0, 12);
+}
 export function buildBlitz(cards, all) {
   let qs = [];
   while (qs.length < 60 && cards.length) qs = qs.concat(shuffle(cards).map(c => q(pick(['mean', 'rev']), c, all)));
@@ -114,7 +137,7 @@ export function play(root, opts) {
     if (x.kind === 'intro') {
       $('#q').innerHTML = `${chip}<p class="qs new">New phrase</p>
         <div class="intro"><div class="qp"><h2 class="${c.front.length > 22 ? 'long' : ''}">${esc(c.front)}</h2>${voiceBtn}</div>
-        <p class="mean">${esc(c.back)}</p>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}
+        <p class="mean">${esc(c.back)}</p>${wordsHtml(c)}${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}
         ${opts.voiceName?.(c) ? `<span class="cv">${IC.heart} ${esc(opts.voiceName(c))}'s voice</span>` : ''}</div>
         <button class="btn" id="got">Got it</button>`;
       opts.speak(c);
@@ -122,6 +145,8 @@ export function play(root, opts) {
     } else if (x.kind === 'mean') {
       $('#q').innerHTML = `${chip}<div class="qp"><h2 class="${c.front.length > 22 ? 'long' : ''}">${esc(c.front)}</h2>${voiceBtn}</div><p class="qs">What does it mean?</p>${optsH}`;
       if (!blitz) opts.speak(c);
+    } else if (x.kind === 'kform') {
+      $('#q').innerHTML = `${chip}<p class="qs">${esc(x.rule)}</p><div class="qp"><h2 class="long">${hl(x.from)}</h2></div><p class="qs">Which one follows the key?</p>${optsH}`;
     } else if (x.kind === 'rev') {
       $('#q').innerHTML = `${chip}<div class="qp"><h2 class="long">${esc(c.back)}</h2></div><p class="qs">How do you say it?</p>${optsH}`;
     } else if (x.kind === 'listen') {
@@ -234,7 +259,7 @@ export function play(root, opts) {
     $('#fb').innerHTML = `<div class="fb ${ok ? 'good' : 'bad'}">
       <div class="fbk">${kin(ok ? 'happy' : 'sad')}</div>
       <div><h3>${ok ? pick(GOOD) : 'Not quite'}${ok && pts ? ` <small>+${pts} XP</small>` : ''}</h3>
-        <div class="pair">${esc(x.card.front)}</div><p>${esc(x.card.back)}${x.card.note ? ` · ${esc(x.card.note)}` : ''}</p></div>
+        <div class="pair">${x.card.to ? hl(x.card.to) : esc(x.card.front)}</div><p>${esc(x.card.back)}${x.card.note ? ` · ${esc(x.card.note)}` : ''}</p>${wordsHtml(x.card, true)}</div>
       <button class="btn bt" id="next">Continue</button></div>`;
     $('#next').onclick = () => { R.i++; ask(); };
     $('#next').scrollIntoView({ behavior: 'smooth', block: 'end' });
