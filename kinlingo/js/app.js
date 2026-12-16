@@ -2,7 +2,7 @@ import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js';
 import { LANGS, BASE_LANGS, langByCode } from './langs.js';
 import { CONTEXTS, packFor, hasPacks } from './packs.js';
 import { schedule, isKnown, dayKey } from './srs.js';
-import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene } from './fx.js';
+import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes } from './fx.js';
 import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js';
 
 /* ---------- helpers ---------- */
@@ -387,6 +387,7 @@ async function route() {
   location.hash = '#/today';
 }
 window.addEventListener('hashchange', route);
+initEyes();
 const go = h => (location.hash === h ? route() : (location.hash = h));
 
 /* ---------- first lesson before an account ---------- */

@@ -702,3 +702,22 @@ main.enter > * { animation-fill-mode: backwards; }
 @keyframes tip { 0%, 100% { opacity: 0; } 35%, 60% { opacity: 1; } }
 .kin { overflow: visible; }
 .kin.happy .band { animation: chromaS 1.5s ease-in-out; }
+
+/* ---------- Kin turns to look at you ---------- */
+.kin .hs, .kin .hf { transform-box: fill-box; transform-origin: center; }
+.kin .hf { opacity: 0; }
+.kin .ringf { stroke: color-mix(in srgb, var(--kc) 65%, #000); }
+.kin .trk { transform: translate(calc(var(--ex, 0) * 2.4px), calc(var(--ey, 0) * 2.2px)); transition: transform .18s ease-out; }
+.kin .trk2 { transform: translate(calc(var(--wx, 0) * 2.4px), calc(var(--wy, 0) * 2.2px)); transition: transform .35s ease-in-out; }
+/* idle and hello: profile, then a turn of the head to face you, then back */
+.kin.idle .hs, .kin.wave .hs { animation: sideTurn 9s ease-in-out infinite; }
+.kin.idle .hf, .kin.wave .hf { animation: frontTurn 9s ease-in-out infinite; }
+.kin.wave .hs { animation-delay: -5.4s; } .kin.wave .hf { animation-delay: -5.4s; }
+@keyframes sideTurn { 0%, 56% { opacity: 1; transform: scaleX(1); } 60% { opacity: 1; transform: scaleX(.05); } 61%, 89% { opacity: 0; transform: scaleX(.05); } 90% { opacity: 1; transform: scaleX(.05); } 94%, 100% { opacity: 1; transform: scaleX(1); } }
+@keyframes frontTurn { 0%, 60% { opacity: 0; transform: scaleX(.05); } 61% { opacity: 1; transform: scaleX(.05); } 65%, 85% { opacity: 1; transform: scaleX(1); } 89% { opacity: 1; transform: scaleX(.05); } 90%, 100% { opacity: 0; transform: scaleX(.05); } }
+/* when something happens, Kin turns to you right away */
+.kin.happy .hs, .kin.sad .hs, .kin.fire .hs { opacity: 0; }
+.kin.happy .hf, .kin.sad .hf, .kin.fire .hf { opacity: 1; animation: faceYou .3s ease-out; }
+@keyframes faceYou { from { transform: scaleX(.05); } to { transform: scaleX(1); } }
+.kin.happy .hf .crest, .kin.happy .hf .skin, .kin.happy .hf .turrets circle { animation: chroma 1.5s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .kin .hs, .kin .hf { animation: none !important; } }
