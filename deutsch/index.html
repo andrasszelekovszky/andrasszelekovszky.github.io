@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schlüssel — German keys</title>
-<meta name="claude:search" content="A playful German learning app with four paths: keys that turn English words into German (water to Wasser), everyday conversation, couple life and sweet words, and grammar as mini-games with rule cards. Exercises include multiple choice, listening, sentence building with word tiles, gap fills and best-reply dialogues, with a coffee-cup mascot, combos, a daily chest and recorded voice. A Memory tab uses spaced repetition boxes to show what is known and what to repeat today; a Progress tab shows levels, charts, a streak calendar and badges. Red and white Swiss-style mobile app, similar to Duolingo.">
+<meta name="claude:search" content="A playful German learning app for life in Zürich with eight illustrated paths: café job behind the counter, everyday conversation, streets and trams, restaurant, home life, couple life, grammar mini-games and sound keys that turn English words into German. Exercises are chat-bubble dialogues, listening, word-tile sentence building and gap fills, with a coffee-cup mascot, a daily plan, combos, a chest and recorded voices, including an invite for a partner to record phrases. Memory and Progress tabs show spaced-repetition boxes, levels, streaks and badges. Red Swiss-style mobile app, similar to Duolingo.">
 <meta name="theme-color" content="#d52b1e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,12 +12,12 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#161616,#f3f1ec);--mut:light-dark(#666,#a5a5a5);--card:light-dark(#f3f1ed,#1e1e1e);--line:light-dark(#e2ded6,#2e2e2e);--red:#d52b1e;--yel:#ffd23f;--ok:light-dark(#127a3a,#4fd283);--bad:light-dark(#c0261b,#ff6b5e);--cup:#fff6e6}
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f0,#111111);--ink:light-dark(#161616,#f3f1ec);--mut:light-dark(#666,#a5a5a5);--card:light-dark(#ffffff,#1c1c1c);--soft:light-dark(#efece5,#262626);--line:light-dark(#e2ded6,#2e2e2e);--red:#d52b1e;--yel:#ffd23f;--ok:light-dark(#127a3a,#4fd283);--bad:light-dark(#c0261b,#ff6b5e);--cup:#fff6e6}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 body.playing{padding-bottom:20px}
 h1,h2,h3{margin:0;line-height:1.05;font-weight:800}
 button,textarea{font:inherit;color:inherit}
@@ -56,7 +56,9 @@ mark{background:var(--yel);color:#161616;border-radius:4px;padding:0 2px}
 </style>
 
 <style>
-.top{background:var(--red);color:#fff;padding:16px 0 24px}
+.top{background:var(--red);color:#fff;padding:16px 0 26px;position:relative;overflow:hidden;border-radius:0 0 28px 28px}
+.top::after{content:"";position:absolute;right:-80px;top:-80px;width:220px;height:220px;opacity:.07;pointer-events:none;background:linear-gradient(#fff,#fff) center/32% 100% no-repeat,linear-gradient(#fff,#fff) center/100% 32% no-repeat}
+.top .wrap{position:relative;z-index:1}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .brand{font-weight:800;font-size:20px;display:flex;align-items:center;gap:8px}
 .brand svg{width:26px;height:26px}
@@ -117,25 +119,64 @@ mark{background:var(--yel);color:#161616;border-radius:4px;padding:0 2px}
 .more{color:var(--mut);font-size:14px;text-align:center;margin-top:6px}
 .foot{color:var(--mut);font-size:13px;margin-top:26px;line-height:1.5}
 </style>
+
+<style>
+.mission,.bub,.st,.stats div,.fb,.mh,.fc div,.wl button,.il button,.lvl+div,.bdg,.plan,.dlg .b2,.weak div{border:2px solid var(--line)}
+.bub{border-radius:18px}
+.chip{background:rgba(255,255,255,.18)}
+h1,h2,h3{font-weight:900;letter-spacing:-.01em}
+.sec{font-size:24px}
+.plan{background:var(--card);border-radius:22px;padding:6px 14px;margin-bottom:8px}
+.plan h3{font-size:15px;color:var(--mut);font-weight:800;padding:10px 2px 2px}
+.pr0{display:grid;grid-template-columns:40px minmax(0,1fr) 24px;gap:12px;align-items:center;width:100%;text-align:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.pr0:last-child{border-bottom:0}
+.pr0 .n{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:var(--soft);color:var(--ink)}
+.pr0 .n svg{width:22px;height:22px}
+.pr0.ok .n{background:var(--ok);color:#fff}
+.pr0 b{display:block;font-size:17px;line-height:1.25}
+.pr0 small{display:block;color:var(--mut);font-size:13px;line-height:1.3}
+.pr0 .ar{width:22px;height:22px;color:var(--mut)}
+.pr0.ok b{text-decoration:line-through;text-decoration-thickness:2px;color:var(--mut)}
+.pr0.next{}
+.pr0.next .n{background:var(--red);color:#fff}
+.dlg{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start;margin:6px 0 6px}
+.av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.b2{position:relative;background:var(--card);border-radius:4px 20px 20px 20px;padding:10px 14px}
+.b2 small{display:block;font-size:12px;font-weight:800;color:var(--mut)}
+.b2 b{display:block;font-size:clamp(22px,6.4vw,28px);line-height:1.2;font-weight:900}
+.b2 .ib{position:absolute;right:6px;bottom:6px;background:var(--soft)}
+.b2 b{padding-right:44px}
+.cv{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:#d93a72;background:color-mix(in srgb,#d93a72 12%,transparent);border-radius:99px;padding:2px 9px;margin-top:6px}
+.cv svg{width:13px;height:13px}
+.invite{background:#d93a72;color:#fff;border-radius:22px;padding:16px;display:grid;gap:10px;margin-top:26px}
+.invite h3{font-size:20px}
+.invite p{margin:0;font-size:14px;opacity:.95}
+.invite .lk{background:rgba(255,255,255,.18);border-radius:12px;padding:8px 10px;font-size:13px;overflow-wrap:anywhere}
+.invite .two button{background:#fff;color:#d93a72;border-radius:14px;font-weight:900}
+</style>
 <main id="home" class="wrap">
  <div class="greet"><div id="mas"></div><div class="bub" id="hello"></div></div>
- <div class="go" id="today"></div>
+ <div id="today"></div>
  <h2 class="sec">Your paths</h2>
  <div class="paths" id="paths"></div>
  <div class="go" style="margin-top:22px"><button class="btn alt boss" id="bossb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><span id="bosst">Café rush</span></button></div>
- <div class="mission" id="mis"></div>
- <p class="foot">Progress is saved in this browser; use the backup code in Progress to move it. On iPhone: Share → Add to Home Screen.</p>
+ <div id="invite"></div>
+ <p class="foot">Progress is saved in this browser; the backup code in Progress moves it to another phone. On iPhone: Share → Add to Home Screen.</p>
 </main>
 
 <style>
 .paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.pc{border-radius:20px;padding:14px;color:#fff;text-align:start;display:grid;gap:8px;min-height:158px;align-content:space-between;box-shadow:0 5px 0 rgba(0,0,0,.28);transition:transform .08s}
+.pc{position:relative;overflow:hidden;border-radius:22px;padding:14px;color:#fff;text-align:start;display:grid;gap:10px;min-height:170px;align-content:space-between;box-shadow:0 5px 0 rgba(0,0,0,.25);transition:transform .08s}
+.pc .ill{position:absolute;right:10px;bottom:12px;width:52px;height:52px;opacity:.92}
+.pc .ill svg{width:52px;height:52px}
+.pc>span{display:grid;gap:6px}
+.pc>span:last-child{margin-right:58px}
+.pb{display:block}
 .pc:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
-.pc svg{width:30px;height:30px}
+
 .pc h3{font-size:21px}
 .pc small{display:block;opacity:.92;font-size:13px;line-height:1.3;margin-top:3px}
-.pc>span{display:grid;gap:6px}
-.pb{display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}
+.pb{height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}
 .pb i{display:block;height:100%;background:var(--yel);border-radius:99px}
 .pn{font-size:12px;font-weight:800}
 #path{padding-block:16px 30px}
@@ -625,7 +666,164 @@ const UNITS=[
  {pk:1,en:'To a customer: Would you like milk?',a:'Möchten Sie Milch?',o:['Möchtest du Milch?','Möchten du Milch?','Möchtest Sie Milch?']},
  {pk:1,en:'To Céline: Would you like milk?',a:'Möchtest du Milch?',o:['Möchten Sie Milch?','Möchten du Milch?','Möchtest Sie Milch?']},
  {b:'Wie geht es Ihnen?',en:'How are you? (formal)'},
- {b:'Wie geht es dir, Céline?',en:'How are you, Céline?'}]}
+ {b:'Wie geht es dir, Céline?',en:'How are you, Céline?'}]},
+// ---------- Café-Job (staff side) ----------
+{id:'c1',p:'cafe',n:'Bestellung aufnehmen',d:'Greet customers and take their order',it:[
+ {de:'Grüezi! Was darf es sein?',en:'Hello! What can I get you?'},
+ {de:'Für hier oder zum Mitnehmen?',en:'For here or to take away?'},
+ {de:'Welche Größe möchten Sie?',en:'Which size would you like?'},
+ {de:'Mit Hafermilch?',en:'With oat milk?'},
+ {de:'Möchten Sie etwas dazu?',en:'Would you like anything with it?'},
+ {de:'Sonst noch etwas?',en:'Anything else?'},
+ {de:'Gerne, kommt sofort.',en:'Sure, coming right up.'},
+ {r:'Einen Cappuccino, bitte.',w:'Kunde',en:'A customer orders.',a:'Gerne. Für hier oder zum Mitnehmen?',o:['Ich habe Hunger.','Gute Nacht!','Wie heißt du, Schatz?']}]},
+{id:'c2',p:'cafe',n:'Zürcher Café-Wörter',d:'What Zürich customers really say',it:[
+ {de:'En Kafi Crème, bitte.',en:'A coffee with cream, please. (Zürich classic)',ch:1},
+ {de:'Es Gipfeli',en:'A croissant (Zürich)',ch:1},
+ {de:'En Schale',en:'A milky coffee, like a café au lait (Zürich)',ch:1},
+ {de:'Es Weggli',en:'A soft white bread roll (Zürich)',ch:1},
+ {de:'Es Glas Hahnenwasser',en:'A glass of tap water (Zürich)',ch:1},
+ {de:'Merci vilmal!',en:'Thanks a lot! (Zürich)',ch:1},
+ {de:'Stimmt so.',en:'Keep the change.'},
+ {r:'Stimmt so.',w:'Kunde',en:'A customer hands you 10 francs for 8.50.',a:'Merci vilmal! Schönen Tag noch!',o:['Das macht zehn Franken.','Wie bitte, Schatz?','Ich habe keine Zeit.']}]},
+{id:'c3',p:'cafe',n:'Bezahlen',d:'Prices, card, cash and Twint',it:[
+ {de:'Das macht acht Franken fünfzig.',en:"That's 8.50 francs."},
+ {de:'Bar oder mit Karte?',en:'Cash or card?'},
+ {de:'Halten Sie die Karte bitte hier hin.',en:'Please hold your card here.'},
+ {de:'Sie können auch mit Twint bezahlen.',en:'You can also pay with Twint.'},
+ {de:'Möchten Sie eine Quittung?',en:'Would you like a receipt?'},
+ {de:'Hier ist Ihr Rückgeld.',en:"Here's your change."},
+ {de:'Schönen Tag noch!',en:'Have a nice day!'},
+ {r:'Kann ich mit Karte zahlen?',w:'Kunde',en:'A customer asks.',a:'Ja, natürlich! Halten Sie die Karte bitte hier hin.',o:['Nein, ich bin müde.','Ja, ich komme aus Ungarn.','Gute Nacht, Schatz!']}]},
+{id:'c4',p:'cafe',n:'Fragen & Probleme',d:'Allergies, sold out, and not understanding',it:[
+ {de:'Einen Moment, bitte.',en:'One moment, please.'},
+ {de:'Ich frage kurz nach.',en:"I'll quickly check."},
+ {de:'Das ist leider aus.',en:"Sorry, we're out of that."},
+ {de:'Enthält das Nüsse?',en:'Does this contain nuts?'},
+ {de:'Dieser Kuchen ist ohne Gluten.',en:'This cake is gluten-free.'},
+ {de:'Können Sie das bitte wiederholen?',en:'Could you repeat that, please?'},
+ {de:'Mein Deutsch ist noch nicht so gut.',en:"My German isn't very good yet."},
+ {r:'Ist der Kuchen vegan?',w:'Kundin',en:'A customer asks about the cake.',a:'Einen Moment, ich frage kurz nach.',o:['Ja, ich bin vegan.','Das macht acht Franken.','Schönes Wochenende!']}]},
+{id:'c5',p:'cafe',n:'Hinter der Theke',d:'Talk with your boss and colleagues (du)',it:[
+ {de:'Wir brauchen mehr Milch.',en:'We need more milk.'},
+ {de:'Tisch fünf möchte zahlen.',en:'Table five wants to pay.'},
+ {de:'Ich räume die Tische ab.',en:"I'll clear the tables."},
+ {de:'Die Spülmaschine ist voll.',en:'The dishwasher is full.'},
+ {de:'Ich mache eine kurze Pause.',en:"I'm taking a short break."},
+ {de:'Wann ist meine Schicht morgen?',en:'When is my shift tomorrow?'},
+ {de:'Endlich Feierabend!',en:'Finally, end of the working day!'},
+ {r:'Kannst du am Samstag arbeiten?',w:'Chefin',en:'Your boss asks.',a:'Ja, das geht. Ab wann?',o:['Ja, mit Hafermilch.','Nein, ich bin Kaffee.','Bar oder mit Karte?']}]},
+// ---------- Unterwegs (on the street) ----------
+{id:'s1',p:'street',n:'Den Weg finden',d:'Ask for directions and understand them',it:[
+ {de:'Entschuldigung, wo ist der Bahnhof?',en:'Excuse me, where is the station?'},
+ {de:'Geradeaus und dann links.',en:'Straight ahead and then left.'},
+ {de:'Rechts um die Ecke.',en:'Right around the corner.'},
+ {de:'Ist es weit?',en:'Is it far?'},
+ {de:'Zu Fuß fünf Minuten.',en:'Five minutes on foot.'},
+ {de:'Gleich da vorne.',en:'Just up ahead.'},
+ {de:'Ich habe mich verlaufen.',en:"I'm lost."},
+ {r:'Wie komme ich zum Kunsthaus?',w:'Tourist',en:'A tourist asks you the way.',a:'Geradeaus, dann rechts. Zu Fuß fünf Minuten.',o:['Ein Glas Weißwein, bitte.','Ich habe Hunger.','Gute Nacht!']}]},
+{id:'s2',p:'street',n:'Tram & Zug',d:'Get around Zürich and Switzerland',it:[
+ {de:'Welches Tram fährt zum Bellevue?',en:'Which tram goes to Bellevue?'},
+ {de:'Wo kann ich ein Ticket kaufen?',en:'Where can I buy a ticket?'},
+ {de:'Nächster Halt: Paradeplatz.',en:'Next stop: Paradeplatz.'},
+ {de:'Ich muss hier aussteigen.',en:'I need to get off here.'},
+ {de:'Der Zug hat Verspätung.',en:'The train is delayed.'},
+ {de:'Einmal nach Bern, bitte.',en:'One ticket to Bern, please.'},
+ {de:'Ist dieser Platz frei?',en:'Is this seat free?'},
+ {r:'Ist dieser Platz frei?',w:'Passagier',en:'Someone on the tram asks you.',a:'Ja, bitte!',o:['Nein, ich heiße András.','Zusammen, bitte.','Mit Hafermilch.']}]},
+{id:'s3',p:'street',n:'Einkaufen',d:'Shops, the supermarket and prices',it:[
+ {de:'Was kostet das?',en:'How much is that?'},
+ {de:'Ich schaue nur.',en:"I'm just looking."},
+ {de:'Haben Sie das in Größe M?',en:'Do you have this in size M?'},
+ {de:'Kann ich das anprobieren?',en:'Can I try this on?'},
+ {de:'Wo finde ich die Milch?',en:'Where can I find the milk?'},
+ {de:'Das nehme ich.',en:"I'll take it."},
+ {de:'Brauchen Sie eine Tüte?',en:'Do you need a bag?'},
+ {r:'Kann ich Ihnen helfen?',w:'Verkäuferin',en:'A shop assistant asks.',a:'Danke, ich schaue nur.',o:['Ja, ich liebe dich.','Zu Fuß fünf Minuten.','Tisch fünf möchte zahlen.']}]},
+{id:'s4',p:'street',n:'Small Talk',d:'Weather, neighbours and goodbyes',it:[
+ {de:'Schönes Wetter heute!',en:'Nice weather today!'},
+ {de:'Es regnet schon wieder.',en:"It's raining again."},
+ {de:'Wohnen Sie hier im Quartier?',en:'Do you live here in the neighbourhood?'},
+ {de:'Entschuldigung!',en:'Sorry! / Excuse me!'},
+ {de:'Kein Problem.',en:'No problem.'},
+ {de:'Schönes Wochenende!',en:'Have a nice weekend!'},
+ {de:'Danke, gleichfalls!',en:'Thanks, same to you!'},
+ {r:'Schönes Wochenende!',w:'Nachbarin',en:'Your neighbour says goodbye on Friday.',a:'Danke, gleichfalls!',o:['Bar oder mit Karte?','Ich muss hier aussteigen.','Ja, das nehme ich.']}]},
+{id:'s5',p:'street',n:'Hilfe!',d:'When something goes wrong',it:[
+ {de:'Können Sie mir helfen?',en:'Can you help me?'},
+ {de:'Wo ist die nächste Apotheke?',en:'Where is the nearest pharmacy?'},
+ {de:'Ich brauche einen Arzt.',en:'I need a doctor.'},
+ {de:'Mein Handy ist leer.',en:'My phone is dead.'},
+ {de:'Darf ich kurz telefonieren?',en:'May I make a quick call?'},
+ {de:'Rufen Sie bitte die Polizei!',en:'Please call the police!'},
+ {de:'Alles in Ordnung?',en:'Is everything okay?'},
+ {r:'Alles in Ordnung?',w:'Passant',en:'A passer-by sees you looking lost.',a:'Ja, danke. Ich habe mich nur verlaufen.',o:['Ja, mit Karte.','Die Spülmaschine ist voll.','Schönen Abend, Schatz!']}]},
+// ---------- Restaurant (as a guest) ----------
+{id:'r1',p:'resto',n:'Ankommen',d:'Get a table and the menu',it:[
+ {de:'Wir haben einen Tisch für zwei reserviert.',en:"We've booked a table for two."},
+ {de:'Haben Sie einen Tisch für zwei?',en:'Do you have a table for two?'},
+ {de:'Drinnen oder draußen?',en:'Inside or outside?'},
+ {de:'Können wir die Karte haben?',en:'Can we have the menu?'},
+ {de:'Was empfehlen Sie?',en:'What do you recommend?'},
+ {de:'Gibt es etwas Vegetarisches?',en:'Is there something vegetarian?'},
+ {de:'Auf den Namen András.',en:'Under the name András.'},
+ {r:'Haben Sie reserviert?',w:'Kellner',en:'The waiter asks at the door.',a:'Ja, auf den Namen András.',o:['Ja, mit Hafermilch.','Nein, ich schaue nur.','Ich muss hier aussteigen.']}]},
+{id:'r2',p:'resto',n:'Bestellen',d:'Order food and drinks like a local',it:[
+ {de:'Ich nehme das Zürcher Geschnetzelte.',en:"I'll have the Zürich-style sliced veal."},
+ {de:'Für mich die Rösti, bitte.',en:'The rösti for me, please.'},
+ {de:'Als Vorspeise einen Salat.',en:'A salad as a starter.'},
+ {de:'Eine Flasche Wasser ohne Kohlensäure.',en:'A bottle of still water.'},
+ {de:'Ein Glas Weißwein, bitte.',en:'A glass of white wine, please.'},
+ {de:'Ohne Zwiebeln, bitte.',en:'Without onions, please.'},
+ {de:'Wir teilen uns ein Dessert.',en:"We're sharing a dessert."},
+ {r:'Haben Sie schon gewählt?',w:'Kellnerin',en:'The waitress comes to your table.',a:'Ja, ich nehme die Rösti.',o:['Ja, ich bin verliebt.','Nein, es regnet.','Ja, zu Fuß fünf Minuten.']}]},
+{id:'r3',p:'resto',n:'Die Rechnung',d:'Compliments, the bill and the tip',it:[
+ {de:'Es schmeckt sehr gut.',en:'It tastes very good.'},
+ {de:'Könnten wir noch etwas Brot haben?',en:'Could we have some more bread?'},
+ {de:'Die Rechnung, bitte.',en:'The bill, please.'},
+ {de:'Zusammen oder getrennt?',en:'Together or separately?'},
+ {de:'Zusammen, bitte.',en:'Together, please.'},
+ {de:'Machen Sie fünfzig.',en:'Make it fifty. (to leave a tip)'},
+ {de:'Es war ausgezeichnet!',en:'It was excellent!'},
+ {r:'Zusammen oder getrennt?',w:'Kellner',en:'The waiter brings the bill.',a:'Zusammen, bitte. Ich lade sie ein.',o:['Getrennt, ich liebe dich.','Zusammen, ich habe mich verlaufen.','Drinnen, bitte.']}]},
+// ---------- Zu Hause (at home) ----------
+{id:'h1',p:'haus',n:'Der Morgen',d:'Getting up and out of the door',it:[
+ {de:'Ich stehe auf.',en:"I'm getting up."},
+ {de:'Ich gehe duschen.',en:"I'm going to take a shower."},
+ {de:'Der Kaffee ist fertig.',en:'The coffee is ready.'},
+ {de:'Wo ist mein Schlüssel?',en:"Where's my key?"},
+ {de:'Hast du meine Brille gesehen?',en:'Have you seen my glasses?'},
+ {de:'Ich bin spät dran!',en:"I'm running late!"},
+ {de:'Bis heute Abend!',en:'See you tonight!'},
+ {r:'Hast du meinen Schlüssel gesehen, András?',w:'Céline',en:'Céline is looking for her key.',a:'Ja, er liegt auf dem Tisch.',o:['Ja, mit Karte.','Nein, ich bin Kunsthistoriker.','Zusammen, bitte.']}]},
+{id:'h2',p:'haus',n:'Haushalt',d:'Chores, cooking and shopping lists',it:[
+ {de:'Ich mache den Abwasch.',en:"I'll do the dishes."},
+ {de:'Kannst du den Müll rausbringen?',en:'Can you take out the rubbish?'},
+ {de:'Ich räume auf.',en:"I'm tidying up."},
+ {de:'Die Waschmaschine ist fertig.',en:'The washing machine is done.'},
+ {de:'Wir müssen einkaufen.',en:'We need to go shopping.'},
+ {de:'Wer kocht heute?',en:"Who's cooking today?"},
+ {de:'Danke fürs Kochen!',en:'Thanks for cooking!'},
+ {r:'Kannst du den Müll rausbringen?',w:'Céline',en:'Céline asks you.',a:'Klar, mache ich sofort.',o:['Klar, auf den Namen András.','Nein, ich schaue nur.','Ja, nächster Halt.']}]},
+{id:'h3',p:'haus',n:'Gemütlicher Abend',d:'Sofa, tea, films and bedtime',it:[
+ {de:'Was schauen wir heute?',en:'What are we watching tonight?'},
+ {de:'Mir ist kalt.',en:"I'm cold."},
+ {de:'Machst du die Heizung an?',en:'Will you turn the heating on?'},
+ {de:'Willst du einen Tee?',en:'Do you want a tea?'},
+ {de:'Machst du das Licht aus?',en:'Will you turn off the light?'},
+ {de:'Ich bin todmüde.',en:"I'm dead tired."},
+ {de:'Gehen wir ins Bett?',en:'Shall we go to bed?'},
+ {r:'Willst du einen Tee?',w:'Céline',en:'Céline is in the kitchen.',a:'Ja, gern. Mit Honig, bitte.',o:['Ja, Tisch fünf.','Nein, ich muss aussteigen.','Ja, in Größe M.']}]},
+{id:'h4',p:'haus',n:'Besuch & Telefon',d:'Guests at the door and calls',it:[
+ {de:'Es klingelt!',en:"Someone's at the door!"},
+ {de:'Komm rein!',en:'Come in!'},
+ {de:'Schön, dass du da bist!',en:"So nice that you're here!"},
+ {de:'Fühl dich wie zu Hause.',en:'Make yourself at home.'},
+ {de:'Willst du etwas trinken?',en:'Would you like something to drink?'},
+ {de:'Hallo, hier ist András.',en:"Hello, it's András. (on the phone)"},
+ {de:'Ich rufe dich zurück.',en:"I'll call you back."},
+ {r:'Darf ich reinkommen?',w:'Freund',en:'A friend is at your door.',a:'Klar, komm rein! Schön, dass du da bist.',o:['Klar, bar oder mit Karte?','Nein, der Zug hat Verspätung.','Ja, ohne Zwiebeln.']}]}
 ];
 
 const MISS=MISSIONS.concat([
@@ -635,13 +833,34 @@ const MISS=MISSIONS.concat([
 'Ask someone «Wie war dein Tag?» and listen to the whole answer.',
 'Say three sentences about your day in German, out loud.',
 'Before dinner with Céline, say «En Guete!»',
+'At work, ask a customer «Für hier oder zum Mitnehmen?»',
+'On the tram, repeat every stop announcement under your breath.',
+'In a restaurant or shop, do the whole thing in German, even if it’s short.',
+'At home, name five things in the kitchen in German.',
 'Send one text message in German today, even a short one.'
 ]);
 const PATHS=[
- {id:'keys',n:'Schlüssel',s:'Decode words with keys',c:'#d52b1e',i:'key'},
- {id:'talk',n:'Gespräch',s:'Everyday conversation',c:'#1f6fd1',i:'chat'},
- {id:'love',n:'Zu zweit',s:'Couple life and sweet words',c:'#d93a72',i:'heart'},
- {id:'gram',n:'Grammatik',s:'Rules as mini-games',c:'#2e2e2e',i:'blocks'}];
+ {id:'cafe',n:'Café-Job',s:'Behind the counter at work',c:'#8a4b2a',spk:'Kunde'},
+ {id:'talk',n:'Gespräch',s:'Everyday conversation',c:'#1f6fd1',spk:'Freund'},
+ {id:'street',n:'Unterwegs',s:'Streets, trams and shops',c:'#0f8a6c',spk:'Passant'},
+ {id:'resto',n:'Restaurant',s:'Eating out as a guest',c:'#e0662d',spk:'Kellner'},
+ {id:'haus',n:'Zu Hause',s:'Daily life at home',c:'#6a4fc4',spk:'Céline'},
+ {id:'love',n:'Zu zweit',s:'You and Céline',c:'#d93a72',spk:'Céline'},
+ {id:'gram',n:'Grammatik',s:'Rules as mini-games',c:'#2e2e2e',spk:'Freund'},
+ {id:'keys',n:'Schlüssel',s:'Decode words with keys',c:'#d52b1e',spk:'Freund'}];
+const SK='fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
+const ILL={
+ cafe:`<svg viewBox="0 0 64 64" ${SK}><path d="M14 28h30v10a12 12 0 0 1-12 12h-6a12 12 0 0 1-12-12z"/><path d="M44 31h3a6 6 0 0 1 0 12h-4"/><path d="M10 56h40"/><path d="M24 20c-3-4 3-6 0-10M34 20c-3-4 3-6 0-10"/></svg>`,
+ talk:`<svg viewBox="0 0 64 64" ${SK}><path d="M8 12h32v20H20l-8 7v-7H8z"/><path d="M30 38v6h16l8 7v-7h4V24H46"/></svg>`,
+ street:`<svg viewBox="0 0 64 64" ${SK}><rect x="12" y="16" width="40" height="30" rx="6"/><path d="M18 23h12v9H18zM34 23h12v9H34z"/><path d="M32 16l-6-8h12"/><path d="M8 56h48M18 46l-4 10M46 46l4 10"/></svg>`,
+ resto:`<svg viewBox="0 0 64 64" ${SK}><circle cx="34" cy="34" r="15"/><circle cx="34" cy="34" r="8"/><path d="M9 14v38M5 14v9a4 4 0 0 0 8 0v-9"/><path d="M59 14c-5 5-5 15 0 20v18"/></svg>`,
+ haus:`<svg viewBox="0 0 64 64" ${SK}><path d="M8 32L32 12l24 20"/><path d="M14 28v26h36V28"/><path d="M28 54V41h8v13"/><path d="M40 34h6v6h-6z"/></svg>`,
+ love:`<svg viewBox="0 0 64 64"><path d="M32 54S10 40 10 24a11 11 0 0 1 22-5 11 11 0 0 1 22 5c0 16-22 30-22 30z" fill="#fff"/></svg>`,
+ gram:`<svg viewBox="0 0 64 64" ${SK}><rect x="8" y="34" width="20" height="20" rx="4"/><rect x="36" y="34" width="20" height="20" rx="4"/><rect x="22" y="10" width="20" height="20" rx="4"/></svg>`,
+ keys:`<svg viewBox="0 0 64 64" ${SK}><circle cx="20" cy="32" r="11"/><path d="M31 32h26M50 32v10M57 32v7"/></svg>`};
+const AVC={'Céline':'#d93a72','Kunde':'#8a4b2a','Kundin':'#8a4b2a','Chefin':'#2e2e2e','Du':'#161616'};
+const STUDIO='https://andrasszelekovszky.github.io/deutsch/record.html';
+let REAL={};
 const GOAL=60,INT=[0,0,1,3,7,14],BOX=[0,1,2,4,7,15,30],LS='schluessel-v1';
 const LV=[0,100,250,450,700,1000,1400,1900,2500,3200,4000,5000,6200,7600,9200,11000];
 const TITLES=['Neuling','Lehrling','Kafi-Kenner','Gipfeli-Fan','Milchschaum-Profi','Barista','Stammgast-Liebling','Chef de Service','Sprachdetektiv','Schlüsselmeister','Züri-Original','Legende'];
@@ -791,6 +1010,10 @@ const BADGES=[
  {id:'love6',n:'Charmeur',d:'Finish all Zu zweit units',i:'heart',t:()=>doneIn('love')>=6},
  {id:'gram3',n:'Grammar fan',d:'Finish 3 grammar units',i:'blocks',t:()=>doneIn('gram')>=3},
  {id:'gram10',n:'Grammar boss',d:'Finish all grammar units',i:'blocks',t:()=>doneIn('gram')>=10},
+ {id:'job1',n:'At work',d:'Finish a Café-Job unit',i:'cup',t:()=>doneIn('cafe')>=1},
+ {id:'city1',n:'Stadtmensch',d:'Finish an Unterwegs unit',i:'bolt',t:()=>doneIn('street')>=1},
+ {id:'resto1',n:'Gourmet',d:'Finish a Restaurant unit',i:'star',t:()=>doneIn('resto')>=1},
+ {id:'home1',n:'Daheim',d:'Finish a Zu Hause unit',i:'heart',t:()=>doneIn('haus')>=1},
  {id:'cafe',n:'First rush',d:'Finish a café rush',i:'cup',t:()=>S.rush>=1},
  {id:'cafeP',n:'Star waiter',d:'A perfect café rush',i:'cup',t:()=>S.rushP>=1},
  {id:'swiss',n:'Züri-Ohr',d:'Unlock all 6 Swiss keys',i:'key',t:()=>KEYS.slice(0,S.open).filter(k=>k.ch).length>=6},
@@ -830,29 +1053,32 @@ function pathProg(p){if(p==='keys')return{done:S.open,all:KEYS.length,next:S.ope
 function home(){
  show('home');header();
  $('#mas').innerHTML=cup('idle');$('#hello').textContent=hello();
- const due=dueIds().length;let h='';
- h+=due?`<button class="btn" id="review">Repeat ${Math.min(due,12)} from memory${due>12?` · ${due} due`:''}</button>`:'<button class="btn alt" disabled>Memory is fresh — nothing to repeat</button>';
- const lp=S.lastPath||'love';
- if(lp==='keys')h+=`<button class="btn ${due?'alt':''}" id="start">Continue · Schlüssel round</button>`;
- else{const nu=nextUnit(lp)||PATHS.slice(1).map(p=>nextUnit(p.id)).find(Boolean);
-  if(nu)h+=`<button class="btn ${due?'alt':''}" data-go="${nu.id}">Continue · ${esc(P(nu.p).n)}: ${esc(nu.n)}</button>`}
+ const due=dueIds().length,lgd=S.log[day()]||{},md=S.mission[day()],mi=MISS[Math.floor(Date.now()/864e5)%MISS.length];
+ const lp=S.lastPath||'cafe';let nu=null;if(lp!=='keys')nu=nextUnit(lp)||PATHS.filter(p=>p.id!=='keys').map(p=>nextUnit(p.id)).find(Boolean);
+ const rows=[
+  {ok:!due,attr:due?'id="review"':'disabled',b:due?`Repeat ${Math.min(due,12)} from memory`:'Memory is fresh',sm:due?`${due} due · two minutes so they stay`:'Nothing to repeat today'},
+  {ok:(lgd.un||0)>0,attr:nu?`data-go="${nu.id}"`:'id="start"',b:nu?`${P(nu.p).n}: ${nu.n}`:'Schlüssel round',sm:nu?nu.d:'Decode words with keys'},
+  {ok:!!md,attr:md?'disabled':'id="misb"',b:mi,sm:md?'Done · +20 XP':'Tap when you’ve done it · +20 XP'}];
+ let first=rows.findIndex(r=>!r.ok);
+ let h=`<div class="plan"><h3>Today’s plan · ${rows.filter(r=>r.ok).length}/3</h3>${rows.map((r,i)=>`<button class="pr0${r.ok?' ok':''}${i===first?' next':''}" ${r.attr}><span class="n">${r.ok?IC.check:i+1}</span><span><b>${esc(r.b)}</b><small>${esc(r.sm)}</small></span><span class="ar">${r.ok?'':IC.back.replace('M15 5l-7 7 7 7','M9 5l7 7-7 7')}</span></button>`).join('')}</div>`;
  $('#today').innerHTML=h;
- $('#paths').innerHTML=PATHS.map(p=>{const g=pathProg(p.id);return `<button class="pc" data-p="${p.id}" style="background:${p.c}">${IC[p.i]}<span><h3>${esc(p.n)}</h3><small>${esc(p.s)}</small></span><span><span class="pn">${g.done}/${g.all} ${p.id==='keys'?'keys':'units'}</span><span class="pb"><i style="width:${g.done/g.all*100}%"></i></span><small>${esc(g.next)}</small></span></button>`}).join('');
- const bossOk=S.open>=3;$('#bossb').disabled=!bossOk;
- $('#bosst').textContent=bossOk?'Café rush — real orders':'Café rush · opens with key 3';
- const mi=MISS[Math.floor(Date.now()/864e5)%MISS.length],md=S.mission[day()];
- $('#mis').innerHTML=`<span class="lbl">Today’s mission</span><p>${esc(mi)}</p><button id="misb" ${md?'disabled':''}>${md?'Done · +20 XP':'I did it · +20 XP'}</button>`}
-
+ $('#paths').innerHTML=PATHS.map(p=>{const g=pathProg(p.id);return `<button class="pc" data-p="${p.id}" style="background:${p.c}"><span class="ill">${ILL[p.id]}</span><span><h3>${esc(p.n)}</h3><small>${esc(p.s)}</small></span><span><span class="pn">${g.done}/${g.all} ${p.id==='keys'?'keys':'units'}</span><span class="pb"><i style="width:${g.done/g.all*100}%"></i></span><small>${esc(g.next)}</small></span></button>`}).join('');
+ const bossOk=rushOk();$('#bossb').disabled=!bossOk;
+ $('#bosst').textContent=bossOk?'Café rush — real customer orders':'Café rush · opens after Café-Job unit 1';
+ const nr=Object.keys(REAL).length;
+ $('#invite').innerHTML=`<div class="invite"><span style="display:flex;gap:10px;align-items:center">${ILL.love.replace('<svg','<svg style="width:34px;height:34px;flex:none"')}<h3>Learn with Céline’s voice</h3></span><p>${nr?`${nr} phrases already play in Céline’s voice. `:''}Send her this link: she records your phrases on her phone and sends you one zip file. Attach it in your chat with Claude and her voice goes into the app.</p><div class="lk">${STUDIO}</div><div class="two"><button id="shr">Send to Céline</button><button id="cpy">Copy link</button></div><p id="shm"></p></div>`}
+const rushOk=()=>S.open>=3||unitDone(UNITS.find(u=>u.id==='c1'));
 function pathView(pid){
  show('path');const p=P(pid),g=pathProg(pid),t=day();
  let h=`<div class="ph"><button class="ib" id="back" aria-label="Back">${IC.back}</button><b style="font-size:18px">Paths</b></div>
- <div class="pv" style="background:${p.c}">${IC[p.i].replace('<svg','<svg style="width:34px;height:34px"')}<h2>${esc(p.n)}</h2><p>${esc(p.s)} · ${g.done}/${g.all} ${pid==='keys'?'keys':'units'}</p><span class="pb"><i style="width:${g.done/g.all*100}%"></i></span></div>`;
+ <div class="pv" style="background:${p.c}">${ILL[pid].replace('<svg','<svg style="width:52px;height:52px"')}<h2>${esc(p.n)}</h2><p>${esc(p.s)} · ${g.done}/${g.all} ${pid==='keys'?'keys':'units'}</p><span class="pb"><i style="width:${g.done/g.all*100}%"></i></span></div>`;
  if(pid==='keys'){
   h+=`<div class="go"><button class="btn" id="start">Play a key round</button></div><div class="keys">`+KEYS.slice(0,S.open).map(k=>{const st=ks(k.id),w=k.w[0],m=k.w.filter(x=>/[sm]/.test(stat('k:'+wid(k,x)))).length;
    return `<button class="key${k.ch?' ch':''}" data-k="${k.id}"><span class="r">${esc(k.r)}</span><span>${k.ch?'<span class="tag">Züritüütsch</span>':''}<span class="ex">${k.ch?`${esc(strip(w[1]))} → <b>${esc(strip(w[2]))}</b>`:`${esc(strip(w[0]))} → <b>${esc(strip(w[1]))}</b>`} · ${m}/${k.w.length} solid</span></span><span><span class="lv">${[1,2,3,4,5].map(i=>`<i class="${i<=st.lvl?'on':''}"></i>`).join('')}</span>${st.due<=t?'<span class="due" style="display:block">Review</span>':''}</span></button>`}).join('');
   if(S.open<KEYS.length){const c=KEYS[S.open-1];h+=`<div class="key lock"><div class="r">? → ?</div><div class="ex">Next key unlocks when «${esc(c.r)}» reaches 2 dots</div><div></div></div>`;if(KEYS.length-S.open>1)h+=`<p class="more">${KEYS.length-S.open-1} more keys after that</p>`}
   h+='</div>';
  }else{
+  if(pid==='cafe')h+=`<div class="go"><button class="btn alt boss" id="rush" ${rushOk()?'':'disabled'}>${IC.cup}<span>${rushOk()?'Café rush — real customer orders':'Café rush · finish unit 1 first'}</span></button></div>`;
   h+='<div class="units">'+uOf(pid).map((u,i)=>{const st=S.u[u.id],inM=u.it.filter((_,j)=>stat(u.id+'.'+j)!=='n').length;
    if(!unlocked(u))return `<div class="un lock"><span class="no" style="background:var(--line);color:var(--mut)">${i+1}</span><span><b>${esc(u.n)}</b><small>Finish the unit above to open it</small></span><span></span></div>`;
    return `<button class="un${st&&st.d?'':' cur'}" data-u="${u.id}"><span class="no" style="background:${p.c}">${st&&st.d?IC.check:i+1}</span><span><b>${esc(u.n)}</b><small>${esc(u.d)}</small><small>${inM}/${u.it.length} in memory</small></span>${starsHtml(st?st.st:0)}</button>`}).join('')+'</div>';
@@ -935,7 +1161,8 @@ function qItem(id,mode){
   if(m==='listen')return{...b,kind:'mc',listen:1,p:'',s:'Listen — what does it mean?',a:it.en,o:opts(it.en,ph.map(x=>x.en)),first:it.de};
   if(m==='build')return{...b,kind:'build',p:it.en,s:'Tap the words in the right order',a:it.de,alt:[]};
   return{...b,kind:'mc',p:it.de,spk:1,s:'What does it mean?',a:it.en,o:opts(it.en,ph.map(x=>x.en))}}
- if(it.r)return{id,chip,ch,kind:'mc',p:it.r,spk:1,first:it.r,s:`“${it.en}” — what’s the best answer?`,a:it.a,o:shuffle([it.a,...it.o]),say:it.a,fb:`<div class="pair">${esc(it.r)}<br>→ ${esc(it.a)}</div>`};
+ if(it.r){const you=/^You:/.test(it.en),who=you?'Du':(it.w||P(u.p).spk),ctx=it.en.replace(/^[^:]{1,12}:\s*/,'');
+  return{id,chip,ch,kind:'mc',dlg:{who,col:AVC[who]||P(u.p).c},p:it.r,first:it.r,s:you?ctx:(it.w?ctx+' What do you answer?':`“${ctx}” — what do you answer?`),a:it.a,o:shuffle([it.a,...it.o]),say:it.a,fb:`<div class="pair">${esc(it.r)}<br>→ ${esc(it.a)}</div>`}}
  if(it.g)return{id,chip,ch,kind:'mc',gap:1,p:it.g,s:it.en+(it.v?` · verb: ${it.v}`:''),a:it.a,o:shuffle([it.a,...it.o]),say:fill(it),rule:u.id,fb:`<div class="pair">${esc(it.g).replace('___','<mark>'+esc(it.a)+'</mark>')}</div><p>${esc(it.h||'')}</p>`};
  if(it.b)return{id,chip,ch,kind:'build',p:it.en,s:'Tap the words in the right order',a:it.b,alt:it.alt||[],say:it.b,rule:u.r?u.id:null,fb:`<div class="pair">${esc(it.b)}</div>${(it.alt||[]).length?`<p>Also right: ${esc(it.alt.join(' · '))}</p>`:''}`};
  return{id,chip,ch,kind:'mc',p:it.en,s:'Which sentence is right?',a:it.a,o:shuffle([it.a,...it.o]),say:it.a,rule:u.id,fb:`<div class="pair">${esc(it.a)}</div>`}}
@@ -977,7 +1204,8 @@ function ask(){
   $('#q').innerHTML=`${chip}<div class="qp"><h2 class="long">${esc(q.p)}</h2></div><p class="qs">${esc(q.s)} ${rule}</p><div class="ans" id="ans"></div><div class="pool" id="pool"></div><button class="btn" id="chk" disabled>Check</button><div id="fb"></div>`;
   tiles();
  }else{
-  const head=q.listen?`<button class="ib bigspk" id="say" aria-label="Listen again">${IC.spk}</button>`
+  const head=q.dlg?`<div class="dlg"><div class="av" style="background:${q.dlg.col}">${esc(q.dlg.who==='Du'?'A':q.dlg.who[0])}</div><div class="b2"><small>${esc(q.dlg.who==='Du'?'You (András)':q.dlg.who)}</small><b>${esc(q.p)}</b><button class="ib" id="say" aria-label="Hear it">${IC.spk}</button></div></div>`
+   :q.listen?`<button class="ib bigspk" id="say" aria-label="Listen again">${IC.spk}</button>`
    :q.gap?`<h2 class="long">${esc(q.p).replace('___','<span class="blank">?</span>')}</h2>`
    :`<h2 class="${q.p.length>16?'long':''}">${esc(q.p)}</h2>${q.spk?`<button class="ib" id="say" aria-label="Hear it">${IC.spk}</button>`:''}`;
   $('#q').innerHTML=`${chip}<div class="qp">${head}</div><p class="qs">${esc(q.s)} ${rule}</p>${optsH}`;
@@ -1012,6 +1240,7 @@ function resolve(ok,i){
  if(q.boss){$('#otxt').classList.remove('blur');const pk=$('#peek');if(pk)pk.remove();body=`<div class="pair">${esc(q.order.t)}</div><p>${esc(q.a)}</p>`}
  else say(q.say,q.ch);
  const mood=ok?(R.combo>=3?'happy fire':'happy'):'sad';
+ if(!q.boss&&q.say&&REAL[slug(q.say)])body+=`<span class="cv">${ILL.love.replace('fill="#fff"','fill="currentColor"')}Céline’s voice</span>`;
  $('#fb').innerHTML=`<div class="fb ${ok?'good':'bad'}"><div>${cup(mood)}</div><div><h3>${ok?pick(CHEER):pick(OOPS)+' It’s: '+esc(q.a)}</h3>${body}</div>${q.rule&&!ok?'<button class="reveal bt" id="rule">Look at the rule card</button>':''}<button class="btn bt" id="next">${R.i+1<R.qs.length?'Weiter':'See results'}</button></div>`;
  $('#next').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function finish(){
@@ -1029,7 +1258,7 @@ function finish(){
   const last=KEYS[S.open-1];if(ks(last.id).lvl>=2&&S.open<KEYS.length){S.open++;opened=KEYS[S.open-1];ks(opened.id)}}
  const stars=perfect?3:acc>=.75?2:acc>=.5?1:0;
  if(R.mode==='unit'){const u=UNITS.find(x=>x.id===R.unit),was=S.u[u.id];
-  if(acc>=.7){S.u[u.id]={d:1,st:Math.max(was?was.st:0,stars)};const l2=uOf(u.p),nu=l2[l2.indexOf(u)+1];
+  if(acc>=.7){l.un=(l.un||0)+1;S.u[u.id]={d:1,st:Math.max(was?was.st:0,stars)};const l2=uOf(u.p),nu=l2[l2.indexOf(u)+1];
    if(!(was&&was.d)){unitMsg=nu?`Unit complete! «${nu.n}» is now open.`:`You finished the whole ${P(u.p).n} path!`;Q.push(()=>unitWin(u,nu))}
    nextU=nu||null}
   else unitMsg='Get 70% to complete the unit — your mistakes are already in Memory for repeating.'}
@@ -1097,15 +1326,16 @@ function keySheet(id){
  <div class="wl">${k.w.map(w=>{const t=wid(k,w);return wrow(t,k.ch?esc(w[0])+' · '+mk(w[1])+' → '+mk(w[2]):mk(w[0])+' → '+mk(w[1]),'',dot('k:'+t),k.ch)}).join('')}</div>
  <button class="btn alt" id="cls">Close</button>`)}
 function whatsNew(){
- sheet(`<div class="cel"><div class="bigi">${cup('happy')}</div><h2>Neu in Schlüssel</h2><p style="text-align:start">Three new paths and a memory system:</p></div>
- <div class="wl">${PATHS.slice(1).map(p=>`<div style="display:flex;gap:12px;align-items:center;background:${p.c};color:#fff;border-radius:14px;padding:12px">${IC[p.i].replace('<svg','<svg style="width:28px;height:28px;flex:none"')}<span><b>${esc(p.n)}</b><br><span style="font-size:14px;opacity:.9">${esc(p.s)}</span></span></div>`).join('')}
- <div style="display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:12px">${IC.rep.replace('<svg','<svg style="width:28px;height:28px;flex:none"')}<span><b>Memory tab</b><br><span style="font-size:14px;color:var(--mut)">What you know, and what to repeat today so it sticks</span></span></div></div>
+ sheet(`<div class="cel"><div class="bigi">${cup('happy')}</div><h2>Neu in Schlüssel</h2><p>A fresh look, four new everyday paths, and Céline’s voice.</p></div>
+ <div class="wl">${PATHS.filter(p=>['cafe','street','resto','haus'].includes(p.id)).map(p=>`<div style="display:flex;gap:12px;align-items:center;background:${p.c};color:#fff;border-radius:16px;padding:12px">${ILL[p.id].replace('<svg','<svg style="width:36px;height:36px;flex:none"')}<span><b>${esc(p.n)}</b><br><span style="font-size:14px;opacity:.92">${esc(p.s)}</span></span></div>`).join('')}
+ <div style="display:flex;gap:12px;align-items:center;background:#d93a72;color:#fff;border-radius:16px;padding:12px">${ILL.love.replace('<svg','<svg style="width:36px;height:36px;flex:none"')}<span><b>Céline’s voice</b><br><span style="font-size:14px;opacity:.92">Send her the studio link on the home screen</span></span></div></div>
  <button class="btn" id="cls">Los geht's</button>`)}
 function settings(){
  sheet(`<h2 style="font-size:28px;margin-bottom:12px">Settings</h2>
  <div class="row"><span>Read German aloud</span><button class="sw" id="tsnd">${S.sound?'On':'Off'}</button></div>
  <div class="row"><span>Voice</span><button class="sw" id="tvoice">${S.voice==='rec'?'Recorded':'Phone'}</button></div>
  <div class="row"><span>Game sounds and vibration</span><button class="sw" id="tfx">${S.fx?'On':'Off'}</button></div>
+ <div class="row"><span>Phrases in Céline’s voice</span><b>${Object.keys(REAL).length}</b></div>
  <div class="row"><span>Try the voice</span><button class="sw" id="tvtest">Play</button></div>
  <div class="row"><span>Start again from zero</span><button class="danger" id="reset">Reset</button></div>
  <p class="foot" style="margin-top:14px">“Recorded” uses a natural German neural voice saved with the app. “Phone” uses your phone’s best German voice; on iPhone you can download a better one under Settings → Accessibility → Spoken Content → Voices → German. Swiss German is read with a German accent, so trust your ears at the café.</p>
@@ -1120,7 +1350,9 @@ document.addEventListener('click',e=>{
  switch(b.id){
   case 'start':return startRound();
   case 'review':return startReview();
-  case 'bossb':return startBoss();
+  case 'bossb':case 'rush':return rushOk()?startBoss():null;
+  case 'shr':{const t='Hi Céline! Could you record my German phrases in your voice? It takes a few minutes per batch: ';try{if(navigator.share){navigator.share({title:'Schlüssel studio',text:t,url:STUDIO}).catch(()=>{});return}}catch(x){}}
+  case 'cpy':{try{navigator.clipboard.writeText(STUDIO).then(()=>{const m=$('#shm');if(m)m.textContent='Link copied — paste it in your chat with Céline.'},()=>{})}catch(x){}const m=$('#shm');if(m)m.textContent='Link copied — paste it in your chat with Céline.';return}
   case 'chk':return check();
   case 'next':R.i++;return R.i<R.qs.length?ask():finish();
   case 'quit':R=null;return home();
@@ -1162,7 +1394,8 @@ document.addEventListener('keydown',e=>{
 });
 
 home();
-if(!S.v3){S.v3=true;S.intro=true;save();setTimeout(whatsNew,300)}
+if(!S.v4){S.v3=true;S.v4=true;S.intro=true;save();setTimeout(whatsNew,300)}
+fetch('audio/real.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{if(j&&typeof j==='object'){REAL=j;if(!$('#home').hidden)home()}}).catch(()=>{});
 }
 </script>
 </body>
