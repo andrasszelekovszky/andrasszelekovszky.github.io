@@ -1,5 +1,5 @@
 // The game: builds rounds from phrase cards and plays them.
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170722';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170727';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -326,7 +326,7 @@ export function play(root, opts) {
     document.body.classList.add('fbopen');
     const nextQ = () => { if (R.advanced === R.i) return; R.advanced = R.i; clearTimeout(R.auto); document.removeEventListener('pointerdown', R.skip, true); R.i++; ask(); };
     $('#next').onclick = nextQ;
-    // A right answer moves on by itself in under a second; a tap anywhere skips the wait.
+    // A right answer stays long enough to enjoy (about 2 s), then moves on; a tap anywhere skips the wait.
     if (ok) {
       R.skip = e => {
         if (e.target.closest('#quit')) return;
@@ -340,7 +340,7 @@ export function play(root, opts) {
       setTimeout(() => { if (R.advanced !== R.i) document.addEventListener('pointerdown', R.skip, true); }, 120);
       if (!reduceMotion()) {
         const bar = $('#fb .fb');
-        const ms = x.kind === 'build' || x.kind === 'say' || x.kind === 'gap' ? 1200 : 800;
+        const ms = x.kind === 'build' || x.kind === 'say' || x.kind === 'gap' ? 2600 : 1900;
         bar.style.setProperty('--t', `${ms}ms`);
         bar.classList.add('auto');
         R.auto = setTimeout(nextQ, ms);
