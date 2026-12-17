@@ -1031,3 +1031,4 @@ svg.ic { flex: none; }
 .pnow { text-align: center; font-weight: 800; color: #1a9e4f; padding: 10px; background: #dcfbe6; border-radius: 14px; }
 .pfaq { display: grid; gap: 8px; font-size: 14px; margin-top: 8px; }
 .upsheet .bub { font-weight: 700; }
+.invite .gift { display: flex; gap: 6px; align-items: center; font-size: 14px; } .invite .gift svg { color: var(--cta); }

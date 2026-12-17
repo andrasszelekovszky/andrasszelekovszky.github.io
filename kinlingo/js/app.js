@@ -1,10 +1,10 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170911';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170911';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170911';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612170911';
-import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612170911';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170911';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170911';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170924';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170924';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170924';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612170924';
+import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612170924';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170924';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170924';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -47,8 +47,8 @@ const fail = e => { if (['limit', 'month', 'plan'].includes(e?.code)) return upg
 /* ---------- plans: attractive, fair, profitable ---------- */
 const CUR = 'CHF';
 const PLANS = [
-  { id: 'free', name: 'Free', m: 0, y: 0, line: 'Start for free, keep for free', perks: ['3 phrase writes a day', 'Voices recorded by your people', 'Grammar tree and visual guide', 'Ear training with the phone voice'] },
-  { id: 'plus', name: 'Plus', m: 7.9, y: 59, line: 'Everything, for one person', perks: ['10 phrase writes a day, every language', 'Natural native voices', 'Ear training in a busy café', 'Briefing before each shift'] },
+  { id: 'free', name: 'Free', m: 0, y: 0, line: 'Keep everything you learned', perks: ['Your phrases and progress, for good', 'Voices recorded by your people', 'Unlimited practice, review and ear training', 'Grammar tree and visual guide'] },
+  { id: 'plus', name: 'Plus', m: 7.9, y: 59, line: 'Everything, for one person', perks: ['New phrases written for your life, every day', 'Natural native voices', 'Grammar lessons made from your phrases', 'Briefing before each shift, every language'] },
   { id: 'duo', name: 'Duo', m: 11.9, y: 89, line: 'Plus for two people', tag: 'Made for couples', perks: ['Plus for both of you', 'Record phrases for each other', 'A shared streak and a weekly duel', 'Learn each other\'s language'] },
 ];
 const PLAN_NAME = { free: 'Free', trial: 'Plus · free week', plus: 'Plus', duo: 'Duo', founder: 'Founder', owner: 'Owner' };
@@ -98,8 +98,8 @@ async function renderPlans() {
       }).join('')}</div>
       <div class="pfaq">
         <p><b>Every new account starts with a free week of Plus.</b> No card needed.</p>
-        <p><b>Fair use keeps it cheap.</b> Plus writes up to 10 phrase sets a day (150 a month) and 60 new natural voices a day. Repeating, listening and practising are always unlimited.</p>
-        <p><b>Invite a friend who subscribes:</b> you both get a month free.</p>
+        <p><b>Fair use keeps it cheap.</b> Plus writes up to 10 phrase sets a day (150 a month) and 60 new natural voices a day. Repeating, listening and practising are always unlimited, on every plan.</p>
+        <p><b>Invite a friend:</b> when they join, you both get a week of Plus (up to 10 a year).</p>
         <p class="mut">Payments open in January. Reserving keeps your price; nothing is charged now.</p>
       </div>
     </div>`, 'me');
@@ -1070,7 +1070,9 @@ async function renderExplore() {
 // Write what the next sessions need before they are needed, one thing at a time.
 const prepared = new Set();
 let preparing = false;
+const canWrite = () => !S.plan || S.plan.limits?.writes_day > 0;
 async function prepareAhead(c, cd) {
+  if (!canWrite()) return;
   if (preparing || !navigator.onLine) return;
   preparing = true;
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -1747,6 +1749,7 @@ const explainTried = new Set();
 // Words without type, gender and picture (explained before) are explained again.
 const needsWords = x => !x.words || x.words.v !== 2;
 async function explainLater(cards, after) {
+  if (!canWrite()) return;
   const todo = cards.filter(x => needsWords(x) && x.status !== 'inbox' && !explainTried.has(x.id)).slice(0, 15);
   if (!todo.length) return;
   todo.forEach(x => explainTried.add(x.id));
@@ -1816,6 +1819,7 @@ async function findKeys(c, el, focus) {
 }
 // The first keys arrive on their own once there are enough phrases.
 function autoKeys(c, cd) {
+  if (!canWrite()) return;
   if ((cd.keys || []).length || cd.cards.filter(x => x.status === 'active').length < 10) return;
   const flag = `kl.keys.${c.id}`;
   if (localStorage.getItem(flag)) return;
@@ -1886,6 +1890,7 @@ async function planGrammar(c, el) {
   } catch (e) { if (el) { el.disabled = false; el.innerHTML = label; } throw e; }
 }
 function autoGrammar(c, cd) {
+  if (!canWrite()) return;
   if (gPath(cd).length || cd.cards.filter(x => x.status === 'active').length < 5) return;
   const flag = `kl.grammar.${c.id}`;
   if (localStorage.getItem(flag)) return;
@@ -2056,6 +2061,11 @@ async function renderGrammarStep(k, cd) {
     <div class="khead grammar"><span class="kk">${IC.link}<small>Step ${i + 1} of ${path.length}${k.level ? ` · ${esc(k.level)}` : ''} · ${esc(gTopicName(topicOf(k)))}${st ? ` · best ${st.best}%` : ''}</small></span>
       <h1>${esc(k.title)}</h1>${L.goal ? `<p class="ggoal"><span>After this step you can</span>${esc(L.goal)}</p>` : `<p class="rule">${esc(k.rule)}</p>`}</div>`;
   const ready = k.filled_at && (k.drills || []).length >= 4 && (L.analysis || []).length && L.v >= 2;
+  if (!ready && !canWrite()) {
+    view(`<div class="wrap pad">${head}<div class="gprep">${kin('think')}<p><b>This lesson is written from your own phrases.</b><br>Grammar lessons come with Plus: goal, rule, the classic mistake, sentence analysis and exercises.</p>
+      <a class="btn big cta" href="#/plans">See Plus</a><p class="mut small">Steps you already opened stay yours on every plan.</p></div></div>`, 'explore');
+    return;
+  }
   if (!ready) {
     const prep = (msg, retry) => view(`<div class="wrap pad">${head}<div class="gprep">${kin(retry ? 'sad' : 'think')}<p>${msg}</p>${retry ? '<button class="btn" data-act="retry">Try again</button>' : '<div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>'}</div></div>`, 'explore');
     const run = () => {
@@ -2164,6 +2174,7 @@ async function renderPeople() {
     }).join('') || '<p class="mut">Nobody yet. Share your code below.</p>'}</div>
     <div class="invite"><h3>${IC.heart} Invite someone</h3>
       <p>Your partner, a friend or a colleague. They can record phrases for you, send you new ones and cheer you on.</p>
+      <p class="gift">${IC.sparkle} When they join, <b>you both get a week of Plus</b>.</p>
       <p class="code">${esc(S.profile.invite_code)}</p>
       <div class="row2"><button class="btn white" data-act="share">Share invite</button><button class="btn white" data-act="copy">Copy link</button></div></div>
     <form data-form="join" class="plan stack"><h3>Got a code?</h3>
@@ -2171,7 +2182,7 @@ async function renderPeople() {
       <select name="relation" aria-label="They are your">${Object.entries(RELATIONS).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
       <button class="btn" type="submit">Connect</button></form>
   </div>`, 'people');
-  const text = `Learn with me on Kinlingo! My code is ${S.profile.invite_code}: ${link}`;
+  const text = `Learn with me on Kinlingo: it writes phrases from your own life. Join with my code ${S.profile.invite_code} and we both get a week of Plus: ${link}`;
   actions.share = async () => { if (navigator.share) await navigator.share({ title: 'Kinlingo', text, url: link }).catch(() => {}); else { await navigator.clipboard.writeText(text); toast('Invite copied.'); } };
   actions.copy = async () => { await navigator.clipboard.writeText(link); toast('Link copied.'); };
   forms.join = f => joinWith(f.code, f.relation);
@@ -2181,12 +2192,13 @@ async function joinWith(code, relation) {
   localStorage.removeItem('kl.join');
   await loadKin();
   sfx('open');
-  toast(`You and ${firstName(other)} are connected.`);
+  if (other.gift) { await loadPlan(); confetti(); toast(`You and ${firstName(other)} are connected: a week of Plus for both of you!`); }
+  else toast(`You and ${firstName(other)} are connected.`);
   go(`#/p/${other.id}`);
 }
 function renderJoin(code) {
   code = code.toUpperCase();
-  view(`<div class="wrap pad"><div class="greet">${kin('happy')}<div class="bub">Someone wants to learn with you! Code <b>${esc(code)}</b>.</div></div>
+  view(`<div class="wrap pad"><div class="greet">${kin('happy')}<div class="bub">Someone wants to learn with you! Code <b>${esc(code)}</b>. Connect and you both get a week of Plus.</div></div>
     <form data-form="join" class="plan stack"><label>They are your<select name="relation">${Object.entries(RELATIONS).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
     <button class="btn" type="submit">Connect</button></form></div>`, 'people');
   forms.join = f => joinWith(code, f.relation);
