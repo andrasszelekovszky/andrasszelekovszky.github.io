@@ -18,8 +18,8 @@ export const ORDER = ['verb', 'noun', 'article', 'adjective', 'pronoun', 'adverb
 // The questions of Montessori sentence analysis, asked around the verb.
 export const ROLE_Q = { subject: 'Who?', object: 'What? Whom?', time: 'When?', place: 'Where?', manner: 'How?' };
 
-export function shape(t, size = 14) {
-  const w = WT[t] || WT.other, c = w.c;
+export function shape(t, size = 14, colour) {
+  const w = WT[t] || WT.other, c = colour || w.c;
   const p = {
     sun: `<circle cx="7" cy="7" r="6.2" fill="${c}"/>`,
     'sun-s': `<circle cx="7" cy="7" r="4.2" fill="${c}"/>`,
@@ -36,12 +36,38 @@ export function shape(t, size = 14) {
 }
 
 // A word type from the AI's label when no type was saved (older phrases): "verb · I form" → verb.
+// The first part of the label names the type; words like "die" inside it are not the type.
 export function typeOf(part) {
   if (part?.t && WT[part.t]) return part.t;
   const g = String(part?.g || '').toLowerCase();
-  for (const [re, t] of [[/\bverb|infinitive|participle|modal/, 'verb'], [/pronoun/, 'pronoun'], [/article|\bder\b|\bdie\b|\bdas\b/, 'article'], [/adjective/, 'adjective'], [/adverb/, 'adverb'], [/preposition/, 'preposition'], [/conjunction/, 'conjunction'], [/interjection|greeting|exclamation/, 'interjection'], [/noun/, 'noun']]) if (re.test(g)) return t;
+  const head = g.split(/[·,;:(]/)[0];
+  const rules = [[/\bverb|infinitive|participle|modal|auxiliary/, 'verb'], [/\bnoun/, 'noun'], [/pronoun/, 'pronoun'], [/\barticle/, 'article'], [/adjective/, 'adjective'], [/adverb/, 'adverb'], [/preposition/, 'preposition'], [/conjunction/, 'conjunction'], [/interjection|greeting|exclamation/, 'interjection']];
+  for (const [re, t] of rules) if (re.test(head)) return t;
+  for (const [re, t] of rules) if (re.test(g)) return t;
   return 'other';
 }
+
+// Noun colours: the triangle of a noun takes the colour of its gender, so the article sticks to the word.
+export const GEN = {
+  m: { name: 'masculine', c: '#2f6fe0', art: { de: 'der', gsw: 'de', fr: 'le', es: 'el', it: 'il', pt: 'o' } },
+  f: { name: 'feminine', c: '#e8457f', art: { de: 'die', gsw: 'd', fr: 'la', es: 'la', it: 'la', pt: 'a' } },
+  n: { name: 'neuter', c: '#1fa556', art: { de: 'das', gsw: 's', fr: '', es: '', it: '', pt: '' } },
+  pl: { name: 'plural', c: '#f28c1b', art: { de: 'die', gsw: 'd', fr: 'les', es: 'los / las', it: 'i / le', pt: 'os / as' } },
+};
+export function genderOf(part) {
+  if (part?.gen && GEN[part.gen]) return part.gen;
+  const g = String(part?.g || '').toLowerCase();
+  if (/plural|\bpl\b/.test(g)) return 'pl';
+  if (/masc|\(m\)|\bder\b/.test(g)) return 'm';
+  if (/fem|\(f\)/.test(g)) return 'f';
+  if (/neut|\(n\)|\bdas\b/.test(g)) return 'n';
+  return null;
+}
+// The colour a word is drawn in: its type, or for nouns, its gender when known.
+export const colourOf = part => { const t = typeOf(part); const gn = t === 'noun' ? genderOf(part) : null; return gn ? GEN[gn].c : WT[t].c; };
+
+// Persons of a verb, to draw conjugations as a sun with the persons as rays.
+export const PERSON = /^(ich|i|du|er|sie|si|es|är|mir|wir|ihr|me|you|he|she|it|we|they|je|j'|tu|il|elle|on|nous|vous|ils|elles|én|te|ő|mi|ti|ők|maga|ön|yo|tú|él|ella|usted|nosotros|vosotros|ellos|io|lui|lei|noi|voi|loro)\b/i;
 
 export const GUIDE = [
   ['verbs', 'Verbs and tenses'],

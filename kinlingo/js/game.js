@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, ROLE_Q } from './shapes.js?v=202612170738';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170738';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612170748';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170748';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,7 +16,7 @@ export const strip = s => String(s ?? '').replace(/[\[\]]/g, '');
 export function wordsHtml(card, small = false) {
   const w = card?.words;
   if (!w?.parts?.length) return '';
-  return `<div class="wds${small ? ' sm' : ''}">${w.parts.map(p => { const t = typeOf(p); return `<span class="wd" style="--wc:${WT[t].c}" title="${WT[t].name}">${shape(t, small ? 10 : 12)}<b>${esc(p.w)}</b><i>${esc(p.m)}</i>${p.g && !small ? `<small>${esc(p.g)}</small>` : ''}</span>`; }).join('')}</div>${w.how && !small ? `<p class="how">${IC.link}${esc(w.how)}</p>` : ''}`;
+  return `<div class="wds${small ? ' sm' : ''}">${w.parts.map(p => { const t = typeOf(p), c = colourOf(p); return `<span class="wd" style="--wc:${c}" title="${WT[t].name}">${shape(t, small ? 10 : 12, c)}<b>${p.e && !small ? `<span class="we">${esc(p.e)}</span>` : ''}${esc(p.w)}</b><i>${esc(p.m)}</i>${p.g && !small ? `<small>${esc(p.g)}</small>` : ''}</span>`; }).join('')}</div>${w.how && !small ? `<p class="how">${IC.link}${esc(w.how)}</p>` : ''}`;
 }
 
 const GOOD = ['Nice!', 'Great!', 'Excellent!', 'Well done!', 'Yes!', 'Perfect!'];

@@ -1,10 +1,10 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170738';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170738';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170738';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612170738';
-import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes } from './fx.js?v=202612170738';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q } from './shapes.js?v=202612170738';
-import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170738';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170748';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170748';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170748';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612170748';
+import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes } from './fx.js?v=202612170748';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170748';
+import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170748';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -892,7 +892,7 @@ async function prepareAhead(c, cd) {
     const pl = sessionPlan(cd);
     const jobs = [];
     // The words of the phrases coming up next.
-    const upcoming = [...pl.fresh, ...pl.due].filter(x2 => !x2.words);
+    const upcoming = [...pl.fresh, ...pl.due].filter(needsWords);
     if (upcoming.length) jobs.push(() => explainLater(upcoming));
     // The grammar step being worked on, and the one after it.
     const path = gPath(cd), g = gCurrent(cd);
@@ -1557,8 +1557,10 @@ async function renderStory(id) {
 /* ---------- keys: patterns that connect words, and grammar ---------- */
 const explainTried = new Set();
 // Break phrases into words, a situation at a time, without making anyone wait.
+// Words without type, gender and picture (explained before) are explained again.
+const needsWords = x => !x.words || x.words.v !== 2;
 async function explainLater(cards, after) {
-  const todo = cards.filter(x => !x.words && x.status !== 'inbox' && !explainTried.has(x.id)).slice(0, 15);
+  const todo = cards.filter(x => needsWords(x) && x.status !== 'inbox' && !explainTried.has(x.id)).slice(0, 15);
   if (!todo.length) return;
   todo.forEach(x => explainTried.add(x.id));
   try {
@@ -1720,9 +1722,47 @@ function gStepRow(cd, k, i, now) {
 }
 function shapesLegend(cd) {
   const seen = {};
-  (cd.cards || []).forEach(c => (c.words?.parts || []).forEach(p => { const t = typeOf(p); (seen[t] = seen[t] || new Set()).add(p.w); }));
+  (cd.cards || []).forEach(c => (c.words?.parts || []).forEach(p => { const t = typeOf(p); (seen[t] = seen[t] || new Map()).set(p.w.toLowerCase(), p); }));
   return `<p class="mut small gintro">Every word type has its own shape and colour, as in Montessori classrooms. The verb is the red sun at the heart of the sentence; the other words turn around it. You will see these shapes on your words, in lessons and when you build sentences.</p>
-  <div class="legend">${ORDER.map(t => `<div class="lg-row" style="--wc:${WT[t].c}">${shape(t, 26)}<span><b>${WT[t].name}</b><small>${esc(WT[t].what)}</small>${seen[t]?.size ? `<em>${[...seen[t]].slice(0, 5).map(esc).join(' · ')}</em>` : ''}</span></div>`).join('')}</div>`;
+  <div class="legend">${ORDER.map(t => `<div class="lg-row" style="--wc:${WT[t].c}">${shape(t, 26)}<span><b>${WT[t].name}</b><small>${esc(WT[t].what)}</small>${seen[t]?.size ? `<em>${[...seen[t].values()].slice(0, 5).map(p => `${p.e ? `${esc(p.e)} ` : ''}${esc(p.w)}`).join(' · ')}</em>` : ''}</span></div>`).join('')}</div>`;
+}
+// Nouns sorted by gender: each gender a colour, so the article sticks to the word.
+function genderGarden(cd, lang) {
+  const by = { m: new Map(), f: new Map(), n: new Map(), pl: new Map() };
+  (cd.cards || []).forEach(c => (c.words?.parts || []).forEach(p => { if (typeOf(p) !== 'noun') return; const gn = genderOf(p); if (gn) by[gn].set(p.w.toLowerCase(), p); }));
+  const cols = (lang === 'fr' || lang === 'es' || lang === 'it' || lang === 'pt' ? ['m', 'f', 'pl'] : ['m', 'f', 'n', 'pl']).filter(g => g !== 'pl' || by.pl.size);
+  if (!cols.some(g => by[g].size)) return '';
+  return `<h3 class="glevel">Noun colours</h3>
+  <p class="mut small gintro">A noun keeps its triangle, but the triangle takes the colour of its gender. See the colour, hear the article: ${cols.map(g => `<b style="color:${GEN[g].c}">${esc(GEN[g].art[lang] || GEN[g].name)}</b>`).join(' · ')}.</p>
+  <div class="garden" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${cols.map(g => `<div class="gcol" style="--wc:${GEN[g].c}"><div class="gh">${shape('noun', 22, GEN[g].c)}<b>${esc(GEN[g].art[lang] || '')}</b><small>${GEN[g].name}</small></div>${[...by[g].values()].slice(0, 8).map(p => `<span>${p.e ? `${esc(p.e)} ` : ''}${esc(p.w)}</span>`).join('') || '<span class="mut">…</span>'}</div>`).join('')}</div>`;
+}
+// Conjugation as a sun: the verb in the middle, one ray per person.
+function verbSun(forms, centre) {
+  const rows = (forms || []).filter(f => PERSON.test(String(f.label).trim()));
+  if (rows.length < 3) return '';
+  const n = rows.length;
+  return `<div class="vsun" role="img" aria-label="${esc(centre)}: ${rows.map(f => `${f.label} ${f.form.replace(/[[\]]/g, '')}`).join(', ')}">
+    <div class="vs-core">${shape('verb', 14, '#fff')}<b>${esc(centre)}</b></div>
+    ${rows.map((f, i) => { const a = (360 / n) * i - 90; return `<div class="vs-ray" style="--a:${a}deg"><div class="vs-tip" style="--a:${a}deg"><small>${esc(f.label)}</small><b>${hl(f.form)}</b></div></div>`; }).join('')}
+  </div><p class="mut small center">The verb is the sun; each person is a ray. The bright part is what changes.</p>`;
+}
+// Word order as a train: numbered cars, the verb cars in red.
+function sentenceTrain(a) {
+  let n = 0;
+  const vpos = a.words.map((w, i) => (w.role === 'verb' || w.t === 'verb' ? i + 1 : 0)).filter(Boolean);
+  return `<div class="train">${a.words.map((w, i) => { n += 1; const v = w.role === 'verb' || w.t === 'verb'; return `<div class="car${v ? ' v' : ''}" style="--wc:${v ? '#e23b2e' : (WT[w.t]?.c || WT.other.c)}"><small>${n}</small><b>${esc(w.w)}</b></div>`; }).join('<i class="hitch"></i>')}</div>
+  <p class="mut small">${vpos.length ? `The verb ${vpos.length > 1 ? 'cars are' : 'car is'} number ${vpos.join(' and ')}.` : ''}</p>`;
+}
+function visualGuide(cd) {
+  const c = course();
+  const now = gCurrent(cd) || gPath(cd).find(k => k.lesson?.analysis?.length);
+  const a = (gPath(cd).find(k => k.lesson?.analysis?.length)?.lesson.analysis || [])[0];
+  const sunStep = gPath(cd).find(k => verbSun(k.forms, k.title));
+  return `${shapesLegend(cd)}
+  ${genderGarden(cd, c?.target_lang)}
+  ${a ? `<h3 class="glevel">The sentence sun</h3><p class="mut small gintro">Find the action first. Then ask around it: who? what? when? where? how?</p>${sentenceMap(a)}
+  <h3 class="glevel">The sentence train</h3><p class="mut small gintro">Every sentence is a train of words. Watch which car the verb sits in: it is the rule that changes most between languages.</p>${sentenceTrain(a)}` : ''}
+  ${sunStep ? `<h3 class="glevel">The verb sun</h3><p class="mut small gintro">From your step «${esc(sunStep.title)}».</p>${verbSun(sunStep.forms, sunStep.title)}` : ''}`;
 }
 async function renderGrammar() {
   loading();
@@ -1743,13 +1783,14 @@ async function renderGrammar() {
       body = `<input class="gsearch" type="search" placeholder="Search the guide: Perfekt, articles, questions…" value="${esc(query)}" aria-label="Search the grammar guide">
       ${GUIDE.map(([t, name]) => { const ks = path.filter(k => topicOf(k) === t && match(k)); return ks.length ? `<h3 class="glevel">${esc(name)} <small>${ks.filter(k => gDone(cd, k)).length}/${ks.length}</small></h3><div class="gpath">${ks.map(k => gStepRow(cd, k, path.indexOf(k), now)).join('')}</div>` : ''; }).join('') || '<p class="mut">Nothing found.</p>'}`;
     } else {
-      body = shapesLegend(cd);
+      body = visualGuide(cd);
+      explainLater(cd.cards.filter(x => x.status === 'active'), () => { if (tab === 'shapes' && location.hash === '#/grammar') paint(); });
     }
     view(`<div class="wrap pad">
       <a class="back" href="#/explore">${IC.back} Explore</a>
       <div class="uhead" style="--pc:#0e8a8a"><small>${path.filter(k => gDone(cd, k)).length}/${path.length} steps done</small><h1>Grammar</h1><span class="pt">🧩</span></div>
       ${now ? `<a class="gnow" href="#/k/${now.id}"><small>Working on now</small><b>${esc(now.title)}</b><span>${esc(now.lesson?.goal || now.rule)}</span></a>` : ''}
-      <div class="seg" role="tablist">${[['path', 'Path'], ['guide', 'Guide'], ['shapes', 'Word shapes']].map(([v, l]) => `<button role="tab" aria-selected="${tab === v}" data-act="gtab" data-v="${v}">${l}</button>`).join('')}</div>
+      <div class="seg" role="tablist">${[['path', 'Path'], ['guide', 'Guide'], ['shapes', 'Visual guide']].map(([v, l]) => `<button role="tab" aria-selected="${tab === v}" data-act="gtab" data-v="${v}">${l}</button>`).join('')}</div>
       ${body}
     </div>`, 'explore');
     actions.planpath = (d, el) => planGrammar(course(), el);
@@ -1773,7 +1814,7 @@ function sentenceMap(a) {
 const gUpgrading = new Set();
 function phraseShapes(x) {
   const parts = x.words?.parts;
-  return parts?.length ? parts.map(p => { const t = typeOf(p); return `<span class="smw" style="--wc:${WT[t].c}">${shape(t, 11)}<b>${esc(p.w)}</b></span>`; }).join('') : `<b>${esc(x.front)}</b>`;
+  return parts?.length ? parts.map(p => { const t = typeOf(p), c = colourOf(p); return `<span class="smw" style="--wc:${c}">${shape(t, 11, c)}<b>${p.e ? `<span class="we">${esc(p.e)}</span>` : ''}${esc(p.w)}</b></span>`; }).join('') : `<b>${esc(x.front)}</b>`;
 }
 async function renderGrammarStep(k, cd) {
   const path = gPath(cd), i = gIndex(cd, k);
@@ -1803,6 +1844,7 @@ async function renderGrammarStep(k, cd) {
     <section id="gs2" class="gsec"><h2><span class="gnum">2</span>Understand</h2>
       <p class="grule">${esc(k.rule)}</p>
       ${k.how ? `<p class="khow">${esc(k.how)}</p>` : ''}
+      ${verbSun(k.forms, k.title)}
       ${(k.forms || []).length ? `<table class="forms">${k.forms.map(f => `<tr><th>${esc(f.label)}</th><td><b>${hl(f.form)}</b></td><td>${esc(f.note)}</td></tr>`).join('')}</table>` : ''}
       ${L.mistake ? `<div class="gmistake"><p class="no">${IC.x}<s>${esc(L.mistake.wrong)}</s></p><p class="yes">${IC.check}<b>${esc(L.mistake.right)}</b></p><small>${esc(L.mistake.why)}</small></div>` : ''}
       ${(k.pairs || []).length ? `<div class="pairs">${k.pairs.map((p, j) => `<button class="pairrow" data-act="sayk" data-i="${j}"><span class="pf">${hl(p.from)}</span><span class="pa">${IC.arrow}</span><span class="pt2"><b>${hl(p.to)}</b><small>${esc(p.meaning)}</small></span>${IC.spk}</button>`).join('')}</div>` : ''}
@@ -1810,7 +1852,7 @@ async function renderGrammarStep(k, cd) {
 
     <section id="gs3" class="gsec"><h2><span class="gnum">3</span>Analyse a sentence</h2>
       <p class="mut small">Find the action first: the verb, the red sun. Then ask around it: who does it? what? when, where, how?</p>
-      ${(L.analysis || []).length ? L.analysis.map(sentenceMap).join('') : '<p class="mut">Coming with the update of this step.</p>'}</section>
+      ${(L.analysis || []).length ? L.analysis.map(a => sentenceMap(a) + sentenceTrain(a)).join('') : '<p class="mut">Coming with the update of this step.</p>'}</section>
 
     <section id="gs4" class="gsec"><h2><span class="gnum">4</span>Practise</h2>
       <ul class="gplan">${nSpot ? `<li>${shape('verb', 12)} ${plural(nSpot, 'sentence analysis', 'sentence analyses')}</li>` : ''}${nBox ? `<li>${shape('noun', 12)} ${plural(nBox, 'grammar box', 'grammar boxes')}: build sentences with word shapes</li>` : ''}${nGap ? `<li>${shape('adjective', 12)} ${plural(nGap, 'gap')} to fill</li>` : ''}</ul>
@@ -1821,7 +1863,7 @@ async function renderGrammarStep(k, cd) {
     <div class="row2">${prev ? `<a class="btn alt" href="#/k/${prev.id}">${IC.back} ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="btn alt" href="#/k/${next.id}">${esc(next.title)} ${IC.arrow}</a>` : ''}</div>
   </div>`, 'explore');
   actions.jump = d => document.getElementById(d.to)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  actions.legend = () => sheet(`<div class="stack"><h2>Word shapes</h2>${shapesLegend(cd)}<button class="btn" data-close>Got it</button></div>`);
+  actions.legend = () => sheet(`<div class="stack"><h2>Word shapes</h2>${shapesLegend(cd)}${genderGarden(cd, course()?.target_lang)}<button class="btn" data-close>Got it</button></div>`);
   actions.sayk = d => { const p = k.pairs[+d.i]; speak({ id: `k:${k.id}:${d.i}`, front: p.to.replace(/[[\]]/g, '') }); };
   actions.say = d => speak(cd.cards.find(x => x.id === d.id));
   actions.practise = () => { const qs = buildGrammar(k); if (!qs.length) return toast('No drills yet. Rewrite this step first.'); runRound('key', k.title, qs, null, k.id); };
