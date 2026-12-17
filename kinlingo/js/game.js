@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612170933';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170933';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171017';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171017';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

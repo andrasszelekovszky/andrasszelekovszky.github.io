@@ -1,10 +1,10 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170933';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170933';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170933';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612170933';
-import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612170933';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170933';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170933';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612171017';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171017';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171017';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612171017';
+import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171017';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171017';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171017';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -90,10 +90,10 @@ async function renderPlans() {
         const mine = cur === p.id || (cur === 'trial' && p.id === 'plus');
         return `<div class="pcard p-${p.id} ${p.tag ? 'hot' : ''}">${p.tag ? `<span class="ptag">${esc(p.tag)}</span>` : ''}
           <h2>${p.name}</h2><p class="mut">${esc(p.line)}</p>
-          <p class="price">${price ? `<b>${CUR} ${money(price)}</b><small>/ ${cycle === 'year' ? 'year' : 'month'}</small>` : '<b>Free</b>'}</p>${per ? `<p class="per">${per}${p.id === 'duo' ? ` · ${CUR} ${money(p.y / 24)} per person` : ''}</p>` : ''}
+          <p class="price">${price ? `<b>${CUR} ${money(price)}</b><small>/ ${cycle === 'year' ? 'year' : 'month'}</small>` : `<b>${CUR} 0</b><small>/ for good</small>`}</p>${per ? `<p class="per">${per}${p.id === 'duo' ? ` · ${CUR} ${money(p.y / 24)} per person` : ''}</p>` : ''}
           <ul>${p.perks.map(x => `<li>${IC.check}${esc(x)}</li>`).join('')}</ul>
           ${p.id === 'free' ? (cur === 'free' ? '<span class="pnow">Your plan</span>' : '') : mine ? `<span class="pnow">${cur === 'trial' ? `Your free week · ${plural(daysLeft(S.plan.until), 'day')} left` : 'Your plan'}</span>`
-            : `<button class="btn ${p.tag ? 'cta' : ''}" data-act="reserve" data-plan="${p.id}" data-cycle="${cycle}">${wl?.plan === p.id ? '✓ Reserved' : `Choose ${p.name}`}</button>`}
+            : `<button class="btn ${p.tag ? 'cta' : 'alt'}" data-act="reserve" data-plan="${p.id}" data-cycle="${cycle}">${wl?.plan === p.id ? '✓ Reserved' : `Choose ${p.name}`}</button>`}
         </div>`;
       }).join('')}</div>
       <div class="pfaq">
@@ -1202,7 +1202,7 @@ async function renderCourse(id) {
       <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label>Your life<textarea name="context" rows="5">${esc(c.context || '')}</textarea></label>
       <p class="mut small">New phrases follow these settings. Phrases you already have stay as they are.</p>
-      <button class="btn" type="submit">Save</button></form>
+      <button class="btn alt" type="submit">Save</button></form>
     <div class="plan stack"><h3>Change the language</h3>
       <p class="mut small">Learn another language instead of ${esc(c.target_name)}. I keep your life story and level and write a new course.</p>
       <a class="btn alt" href="#/start/replace/${c.id}">${IC.swap || IC.arrow} Change to another language</a></div>
@@ -2336,7 +2336,7 @@ function renderMe() {
       <label>Name<input name="display_name" value="${esc(S.profile.display_name)}" required></label>
       <fieldset><legend class="lbl">Your colour, on your voice and your progress</legend>
         <div class="swatches">${KIN_COLORS.map(col => `<label><input type="radio" name="color" value="${col}" ${col === S.profile.color ? 'checked' : ''}><span style="background:${col}"></span></label>`).join('')}</div></fieldset>
-      <button class="btn" type="submit">Save</button></form>
+      <button class="btn alt" type="submit">Save</button></form>
     <div class="plan stack"><h3>Daily goal</h3>
       <div class="chips">${[[20, 'Relaxed'], [50, 'Regular'], [100, 'Serious'], [150, 'Intense']].map(([n, l]) => `<button class="pick ${goal() === n ? 'on' : ''}" data-act="goal" data-n="${n}">${l} · ${n} XP</button>`).join('')}</div>
       <button class="pick ${prefs.fx ? 'on' : ''}" data-act="snd">${prefs.fx ? IC.spk : IC.mute} Sounds and vibration ${prefs.fx ? 'on' : 'off'}</button>
@@ -2347,7 +2347,7 @@ function renderMe() {
       <p class="mut small">I write every phrase from this. Update it when something changes: a new job, a trip, new people.</p>
       <textarea name="context" rows="5">${esc(c.context)}</textarea>
       <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <button class="btn" type="submit">Save</button></form>` : ''}
+      <button class="btn alt" type="submit">Save</button></form>` : ''}
     <div class="plan stack"><h3>Your languages</h3>
       ${S.courses.map(x => `<a class="pr0 ${x.id === S.courseId ? 'next' : ''}" href="#/course/${x.id}"><span class="n">${esc(langByCode(x.target_lang).hello.charAt(0))}</span><span><b>${esc(x.target_name)}${x.id === S.courseId ? ' <em class="nowtag">Learning now</em>' : ''}</b><small>${x.dialect ? esc(x.dialect) + ' · ' : ''}${esc(LEVEL_LABELS[x.level] || '')} · Edit or delete</small></span>${IC.arrow}</a>`).join('')}
       <a class="btn alt" href="#/start">${IC.plus} Learn another language</a></div>
