@@ -6,6 +6,8 @@ export const prefs = {
 };
 
 export function sfx(kind) {
+  // every happy sound is also a happy Kin
+  if (kind === 'coin' || kind === 'lvl' || kind === 'combo') cheer();
   if (!prefs.fx) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
@@ -173,6 +175,25 @@ export function bridgeScene(n) {
     <g class="walker" style="--to:276px;animation-delay:${walkDelay}s">${kin('happy').replace('<svg class="kin happy" viewBox="0 0 120 120"', '<svg class="kin happy" x="2" y="38" width="62" height="62" viewBox="0 0 120 120"')}</g>
   </svg>`;
 }
+
+
+// Kin changes colour when he is happy: cheer() replays the colour wave on every Kin on screen
+// (or only `one`), then gives him back his mood. Sad or thinking Kins are left alone.
+const KEEP = /\b(sad|think)\b/;
+export function cheer(one) {
+  const list = one ? [one] : [...document.querySelectorAll('svg.kin')].filter(k => k.getBoundingClientRect().width);
+  for (const k of list) {
+    const was = k.dataset.mood ?? (k.dataset.mood = k.getAttribute('class').replace(/\bkin\b/g, '').trim() || 'idle');
+    if (KEEP.test(was)) continue;
+    clearTimeout(k._cheer);
+    k.setAttribute('class', 'kin');
+    void k.getBoundingClientRect();
+    k.setAttribute('class', `kin happy ${/fire/.test(was) ? 'fire' : ''}`.trim());
+    k._cheer = setTimeout(() => k.setAttribute('class', `kin ${was}`), 1900);
+  }
+}
+// tapping Kin anywhere makes him change colour
+addEventListener('click', e => { const k = e.target.closest?.('svg.kin'); if (k && !k.closest('#pk')) cheer(k); });
 
 // Line icons.
 const P = d => `<svg class="ic" width="1.25em" height="1.25em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

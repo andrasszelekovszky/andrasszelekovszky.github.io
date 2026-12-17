@@ -699,12 +699,12 @@ main.enter > * { animation-fill-mode: backwards; }
 .kin .tail { transform-box: fill-box; transform-origin: left center; }
 .kin.idle .tail, .kin.wave .tail { animation: curl 3.2s ease-in-out infinite; }
 @keyframes curl { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
-.kin.happy .skin, .kin.happy .turrets circle { animation: chroma 1.5s ease-in-out; }
-.kin.happy .tail, .kin.happy .leg { animation: chromaS 1.5s ease-in-out; }
-.kin.happy .belly { animation: chromaB 1.5s ease-in-out; }
-@keyframes chroma { 0%, 100% { fill: var(--kc); } 30% { fill: #1a7fe8; } 60% { fill: #ffc531; } 80% { fill: #ff8a1f; } }
-@keyframes chromaS { 0%, 100% { stroke: var(--kc); } 30% { stroke: #1a7fe8; } 60% { stroke: #ffc531; } 80% { stroke: #ff8a1f; } }
-@keyframes chromaB { 0%, 100% { fill: color-mix(in srgb, var(--kc) 40%, #fff); } 30% { fill: #cfe4ff; } 60% { fill: #fff0bf; } 80% { fill: #ffe0c2; } }
+.kin.happy .skin, .kin.happy .turrets circle { animation: chroma 1.8s ease-in-out; }
+.kin.happy .tail, .kin.happy .leg { animation: chromaS 1.8s ease-in-out; }
+.kin.happy .belly { animation: chromaB 1.8s ease-in-out; }
+@keyframes chroma { 0%, 100% { fill: var(--kc); } 18% { fill: #1a7fe8; } 36% { fill: #0e8a8a; } 54% { fill: #7c5cd6; } 70% { fill: #c2417a; } 84% { fill: #ffc531; } }
+@keyframes chromaS { 0%, 100% { stroke: var(--kc); } 18% { stroke: #1a7fe8; } 36% { stroke: #0e8a8a; } 54% { stroke: #7c5cd6; } 70% { stroke: #c2417a; } 84% { stroke: #ffc531; } }
+@keyframes chromaB { 0%, 100% { fill: color-mix(in srgb, var(--kc) 40%, #fff); } 18% { fill: color-mix(in srgb, #1a7fe8 40%, #fff); } 36% { fill: color-mix(in srgb, #0e8a8a 40%, #fff); } 54% { fill: color-mix(in srgb, #7c5cd6 40%, #fff); } 70% { fill: color-mix(in srgb, #c2417a 40%, #fff); } 84% { fill: color-mix(in srgb, #ffc531 40%, #fff); } }
 .kin.happy .tongue { animation: flick .6s ease-out .15s; }
 @keyframes flick { 0% { stroke-dashoffset: 30; } 40% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 30; } }
 .kin.hear .eyes circle { animation: look 1.6s ease-in-out infinite; }
@@ -732,7 +732,7 @@ main.enter > * { animation-fill-mode: backwards; }
 .kin.happy .tongue-tip { animation: tip .6s ease-out .15s; }
 @keyframes tip { 0%, 100% { opacity: 0; } 35%, 60% { opacity: 1; } }
 .kin { overflow: visible; }
-.kin.happy .band { animation: chromaS 1.5s ease-in-out; }
+.kin.happy .band { animation: chromaS 1.8s ease-in-out; }
 
 /* ---------- Kin turns to look at you ---------- */
 .kin .hs, .kin .hf { transform-box: fill-box; transform-origin: center; }
@@ -750,7 +750,7 @@ main.enter > * { animation-fill-mode: backwards; }
 .kin.happy .hs, .kin.sad .hs, .kin.fire .hs { opacity: 0; }
 .kin.happy .hf, .kin.sad .hf, .kin.fire .hf { opacity: 1; animation: faceYou .3s ease-out; }
 @keyframes faceYou { from { transform: scaleX(.05); } to { transform: scaleX(1); } }
-.kin.happy .hf .crest, .kin.happy .hf .skin, .kin.happy .hf .turrets circle { animation: chroma 1.5s ease-in-out; }
+.kin.happy .hf .crest, .kin.happy .hf .skin, .kin.happy .hf .turrets circle { animation: chroma 1.8s ease-in-out; }
 @media (prefers-reduced-motion: reduce) { .kin .hs, .kin .hf { animation: none !important; } }
 
 /* Lagon et mangue: the one action that matters on a screen is mango orange. */
@@ -912,7 +912,7 @@ main.enter > * { animation-fill-mode: backwards; }
 .kin .casque { stroke: color-mix(in srgb, var(--kc) 50%, #000); opacity: .55; }
 .kin .creases { stroke: color-mix(in srgb, var(--kc) 50%, #000); opacity: .6; }
 .kin .nostril { fill: color-mix(in srgb, var(--kc) 40%, #000); }
-.kin.happy .limb { animation: chromaS 1.5s ease-in-out; }
+.kin.happy .limb { animation: chromaS 1.8s ease-in-out; }
 .bridgeanim .kin .farlegs, .pk .kin .scales, .pk .kin .creases, .logo .scales { display: none; }
 .session .link.small svg, .link svg { width: 16px; height: 16px; vertical-align: -3px; display: inline-block; }
 
@@ -1109,3 +1109,6 @@ h3 { letter-spacing: 0; }
   --hairline-stroke: 1.1;
 }
 .xfig .xstage { width: 100%; aspect-ratio: 5 / 4; margin-top: -10%; }
+
+svg.kin { cursor: pointer; }
+#pk svg.kin { cursor: default; }

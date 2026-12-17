@@ -1,11 +1,11 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612171223';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171223';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171223';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612171223';
-import { figure, dropFigures } from './figs.js?v=202612171223';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171223';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171223';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171223';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612171230';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171230';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171230';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612171230';
+import { figure, dropFigures } from './figs.js?v=202612171230';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171230';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171230';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171230';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -926,7 +926,8 @@ async function renderHome(fresh) {
     : done ? 'Session done. Another one makes it stick.'
     : due.length ? `${plural(due.length, 'phrase')} want a quick repeat. One session and they stay.`
     : `${pl.mins} minutes today and you move forward.`;
-  const mood = streakOf(S.stats) >= 3 ? 'fire' : 'idle';
+  // goal reached today: Kin greets you in colour
+  const mood = done || todayXp() >= goal() ? 'happy' : streakOf(S.stats) >= 3 ? 'fire' : 'idle';
   const partner = x.partner, duo = x.duo;
   const week = [me(), ...S.kin.map(k => k.id)].map(id => ({ p: personById(id), week: 0, ...(x.soc[id] || {}) })).sort((a, b) => b.week - a.week);
   const maxWeek = Math.max(1, ...week.map(w => w.week || 0));
