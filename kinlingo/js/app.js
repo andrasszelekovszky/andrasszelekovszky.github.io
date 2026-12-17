@@ -1,11 +1,11 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612171252';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171252';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171252';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612171252';
-import { figure, dropFigures } from './figs.js?v=202612171252';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171252';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171252';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171252';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612171255';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171255';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171255';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612171255';
+import { figure, dropFigures } from './figs.js?v=202612171255';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171255';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171255';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171255';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -150,6 +150,7 @@ document.addEventListener('submit', e => {
 
 function view(html, tab) {
   dropFigures();
+  stopCafe();
   actions = {};
   forms = {};
   document.body.classList.remove('playing');
@@ -415,9 +416,9 @@ const isKeyCard = card => String(card?.id || '').startsWith('k:');
 function speak(card, o) {
   try { speechSynthesis.cancel(); } catch { /* none */ }
   try { player.pause(); } catch { /* none */ }
-  stopCafe();
   const rate = o?.rate || 1;
-  if (o?.noise) cafeNoise(Math.max(3500, (card.front.length * 85) / rate + 1500));
+  // the noisy room keeps running across the noise stage; any other sound ends it
+  if (o?.noise) cafeNoise(); else stopCafe();
   if (isKeyCard(card)) { try { phoneSay(card, rate); } catch { /* none */ } return; }
   const url = readyUrl(card);
   if (url) {

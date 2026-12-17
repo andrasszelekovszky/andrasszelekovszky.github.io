@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171252';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171252';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171255';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171255';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -405,7 +405,7 @@ export function play(root, opts) {
     if (!x.retry) opts.onAnswer(x.card, ok);
     if (blitz) { setTimeout(() => { R.i++; ask(); }, ok ? 260 : 700); return; }
     if (x.kind === 'dict') { const d = $('#dict'); d.disabled = true; d.classList.add(ok ? 'ok' : 'no'); $('#chk').hidden = true; }
-    if (x.kind !== 'mean' && x.kind !== 'hear') opts.speak(x.card, x.ear && !ok ? { rate: 0.85 } : null);
+    if (x.kind !== 'mean' && x.kind !== 'hear') opts.speak(x.card, x.ear ? { ...(x.ear.noise ? { noise: true } : {}), ...(ok ? {} : { rate: 0.85 }) } : null);
     // Like Duolingo: the verdict lands the instant you answer, right under your thumb.
     const phrase = x.card.to ? `${x.card.from ? `<span class="kfrom">${hl(x.card.from)} → </span>` : ''}${hl(x.card.to)}` : esc(x.card.front);
     $('#fb').innerHTML = ok

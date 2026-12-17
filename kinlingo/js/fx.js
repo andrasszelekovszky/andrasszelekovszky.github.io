@@ -267,29 +267,62 @@ export function countUp(el, to, from = 0, ms = 700) {
 }
 
 // A busy café under the voice: murmur, a coffee machine hiss, cups and spoons.
-let cafeNodes = null;
-export function cafeNoise(ms = 5000) {
+// Real-life noise for ear training: one continuous room (murmur that swells and settles, cups and
+// spoons now and then) that keeps running from phrase to phrase until stopCafe() or a new screen.
+let cafe = null;
+function roomBuffer(sec) {
+  const n = Math.ceil(AC.sampleRate * sec), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+  // blend the end into the start so the loop has no seam
+  const x = Math.floor(AC.sampleRate * 0.3);
+  for (let i = 0; i < x; i++) { const k = i / x; d[n - x + i] = d[n - x + i] * (1 - k) + d[i] * k; }
+  return buf;
+}
+export function cafeNoise() {
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === 'suspended') AC.resume();
-    stopCafe();
-    const now = AC.currentTime, len = Math.ceil(AC.sampleRate * (ms / 1000 + 0.5));
-    const buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; } // brown noise: room murmur
-    const src = AC.createBufferSource(); src.buffer = buf;
-    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.6;
-    const g = AC.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.32, now + 0.4); g.gain.setValueAtTime(0.32, now + ms / 1000); g.gain.exponentialRampToValueAtTime(0.0001, now + ms / 1000 + 0.5);
-    src.connect(bp).connect(g).connect(AC.destination); src.start(now); src.stop(now + ms / 1000 + 0.6);
-    // cups and spoons
-    const clinks = [];
-    for (let t = 0.3 + Math.random(); t < ms / 1000; t += 0.6 + Math.random() * 1.4) {
-      const o = AC.createOscillator(), cg = AC.createGain();
-      o.type = 'sine'; o.frequency.value = 2400 + Math.random() * 1800;
-      cg.gain.setValueAtTime(0.0001, now + t); cg.gain.exponentialRampToValueAtTime(0.05 + Math.random() * 0.05, now + t + 0.005); cg.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.18);
-      o.connect(cg).connect(AC.destination); o.start(now + t); o.stop(now + t + 0.2); clinks.push(o);
-    }
-    cafeNodes = [src, ...clinks];
+    if (cafe) return; // already running: the room carries on between phrases
+    const now = AC.currentTime, out = AC.createGain();
+    out.gain.setValueAtTime(0.0001, now); out.gain.exponentialRampToValueAtTime(1, now + 0.8);
+    out.connect(AC.destination);
+    const layer = (freq, q, level, swell) => {
+      const src = AC.createBufferSource(); src.buffer = roomBuffer(6 + Math.random() * 2); src.loop = true;
+      const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
+      const g = AC.createGain(); g.gain.value = level;
+      // a slow swell, like voices rising and falling across the room
+      const lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = swell; lg.gain.value = level * 0.35;
+      lfo.connect(lg).connect(g.gain);
+      src.connect(bp).connect(g).connect(out); src.start(now, Math.random() * 4); lfo.start(now);
+      return [src, lfo];
+    };
+    const nodes = [...layer(420, 0.7, 0.22, 0.13), ...layer(1100, 1.1, 0.07, 0.21)];
+    // cups and spoons, scheduled a little ahead for as long as the room runs
+    let next = now + 0.6 + Math.random();
+    const clinks = () => {
+      if (!cafe) return;
+      while (next < AC.currentTime + 1.5) {
+        const o = AC.createOscillator(), cg = AC.createGain();
+        o.type = 'sine'; o.frequency.value = 2400 + Math.random() * 1800;
+        cg.gain.setValueAtTime(0.0001, next); cg.gain.exponentialRampToValueAtTime(0.03 + Math.random() * 0.04, next + 0.005); cg.gain.exponentialRampToValueAtTime(0.0001, next + 0.2);
+        o.connect(cg).connect(out); o.start(next); o.stop(next + 0.22);
+        next += 0.7 + Math.random() * 1.8;
+      }
+    };
+    cafe = { out, nodes, timer: setInterval(clinks, 500) };
+    clinks();
   } catch { /* no audio */ }
 }
-export function stopCafe() { (cafeNodes || []).forEach(n => { try { n.stop(); } catch { /* done */ } }); cafeNodes = null; }
+export function stopCafe() {
+  if (!cafe) return;
+  const c = cafe; cafe = null;
+  clearInterval(c.timer);
+  try {
+    const now = AC.currentTime;
+    c.out.gain.cancelScheduledValues(now); c.out.gain.setValueAtTime(Math.max(0.0001, c.out.gain.value), now); c.out.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+    c.nodes.forEach(n => { try { n.stop(now + 0.45); } catch { /* done */ } });
+  } catch { /* no audio */ }
+}
+// the room goes quiet when the app goes to the background
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopCafe(); });
