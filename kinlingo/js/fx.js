@@ -326,3 +326,15 @@ export function stopCafe() {
 }
 // the room goes quiet when the app goes to the background
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopCafe(); });
+
+// iPhone: let the app's sounds play like media, even with the silent switch on, and wake the
+// sound engine again on any tap after a call, an alarm or the app coming back.
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older Safari */ }
+const wakeSound = () => {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state !== 'running') AC.resume();
+  } catch { /* no audio */ }
+};
+document.addEventListener('touchend', wakeSound, { passive: true });
+document.addEventListener('click', wakeSound);
