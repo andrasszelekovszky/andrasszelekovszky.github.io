@@ -1,11 +1,12 @@
-import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, SITE, BUCKET } from './db.js?v=202612171340';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171340';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171340';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612171340';
-import { figure, dropFigures } from './figs.js?v=202612171340';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171340';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171340';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171340';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612171401';
+import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612171401';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171401';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171401';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612171401';
+import { figure, dropFigures } from './figs.js?v=202612171401';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171401';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171401';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171401';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -75,7 +76,10 @@ function planCard() {
     ${bar(U.today.calls, L.writes_day, 'Phrase writes today')}${bar(U.today.tts, L.tts_day, 'New natural voices today')}
     ${P.plan === 'free' ? '<span class="link">Get Plus or Duo</span>' : P.plan === 'owner' ? '' : '<span class="link">See the plans</span>'}</a>`;
 }
+const STORE_NAME = PLATFORM === 'ios' ? 'App Store' : 'Google Play';
+const LEGAL = { privacy: SITE + 'privacy.html', terms: SITE + 'terms.html' };
 async function renderPlans() {
+  if (NATIVE) return renderStorePlans();
   let cycle = 'year';
   const [wl] = await Promise.all([q(sb.from('kl_waitlist').select('*').eq('user_id', me()).maybeSingle()).catch(() => null), S.plan ? null : loadPlan()]);
   const cur = S.plan?.plan;
@@ -162,6 +166,70 @@ function view(html, tab) {
   $$('a', tabs).forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
 }
 const loading = () => { main.innerHTML = `<div class="wrap skel" aria-label="Loading"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s4"></i></div>`; };
+
+// In the iPhone and Android apps, plans are bought from the store (Apple and Google handle payment and tax).
+async function renderStorePlans() {
+  let cycle = 'year', offers = null, busy = false;
+  if (!S.plan) await loadPlan();
+  try { offers = await storeOffers(); } catch (e) { console.warn('offers', e); }
+  const paint = () => {
+    const cur = S.plan?.plan;
+    view(`<div class="plans-top"><div class="wrap">${kin('happy')}<h1>Learn the language of your life</h1><p>Your phrases, your voices, your people. Cancel any time.</p></div></div>
+    <div class="wrap pad">
+      <div class="seg" role="tablist">${[['year', 'Yearly'], ['month', 'Monthly']].map(([v, l]) => `<button role="tab" aria-selected="${cycle === v}" data-act="cycle" data-v="${v}">${l}</button>`).join('')}</div>
+      <div class="pcards">${PLANS.map(p => {
+        const pkg = offers?.[p.id]?.[cycle], pr = pkg?.product;
+        const mine = cur === p.id || (cur === 'trial' && p.id === 'plus');
+        const price = p.id === 'free' ? `<b>0</b><small>/ for good</small>` : pr ? `<b>${esc(pr.priceString)}</b><small>/ ${cycle === 'year' ? 'year' : 'month'}</small>` : '<small>Price shown by the store</small>';
+        const per = cycle === 'year' && pr?.pricePerMonthString ? `<p class="per">${esc(pr.pricePerMonthString)} / month</p>` : '';
+        const btn = p.id === 'free' ? (cur === 'free' ? '<span class="pnow">Your plan</span>' : '')
+          : mine && cur !== 'trial' ? '<span class="pnow">Your plan</span>'
+          : pkg ? `<button class="btn ${p.tag ? 'cta' : 'alt'}" data-act="buy" data-plan="${p.id}" ${busy ? 'disabled' : ''}>${cur === 'trial' && p.id === 'plus' ? `Keep Plus after your free week` : `Choose ${p.name}`}</button>`
+          : '<button class="btn alt" disabled>Not available yet</button>';
+        return `<div class="pcard p-${p.id} ${p.tag ? 'hot' : ''}">${p.tag ? `<span class="ptag">${esc(p.tag)}</span>` : ''}
+          <h2>${p.name}</h2><p class="mut">${esc(p.line)}</p><p class="price">${price}</p>${per}
+          <ul>${p.perks.map(x => `<li>${IC.check}${esc(x)}</li>`).join('')}</ul>${btn}</div>`;
+      }).join('')}</div>
+      <div class="chips"><button class="pick" data-act="restore">Restore purchases</button>${['plus', 'duo'].includes(cur) ? '<button class="pick" data-act="manage">Manage or cancel</button>' : ''}</div>
+      <div class="pfaq">
+        <p><b>Every new account starts with a free week of Plus.</b> Nothing to pay.</p>
+        <p class="mut small">Payment is charged to your ${PLATFORM === 'ios' ? 'Apple Account' : 'Google account'} when you confirm. The subscription renews automatically at the same price unless you cancel at least 24 hours before the end of the period. Manage or cancel it any time in your ${STORE_NAME} settings.</p>
+        <p class="small"><a href="${LEGAL.terms}">Terms of use</a> · <a href="${LEGAL.privacy}">Privacy policy</a></p>
+      </div>
+    </div>`, 'me');
+    bind();
+  };
+  const waitForPlan = async want => {
+    for (let i = 0; i < 8; i++) { await loadPlan(); if (S.plan?.plan === want || S.plan?.plan === 'duo') return true; await new Promise(r => setTimeout(r, 1500)); }
+    return false;
+  };
+  const bind = () => {
+  actions.cycle = d => { cycle = d.v; paint(); };
+  actions.buy = async d => {
+    const pkg = offers?.[d.plan]?.[cycle];
+    if (!pkg || busy) return;
+    busy = true; paint();
+    try {
+      if (await storeBuy(pkg)) {
+        const ok = await waitForPlan(d.plan);
+        sfx('lvl');
+        toast(ok ? `Welcome to ${d.plan === 'duo' ? 'Duo' : 'Plus'}.` : 'Thank you. Your plan will show in a minute.');
+      }
+    } catch (e) { toast(e?.message || 'The purchase did not go through.', 'bad'); }
+    busy = false; paint();
+  };
+  actions.restore = async () => {
+    try {
+      const ent = await storeRestore();
+      if (!ent.length) return toast(`No ${STORE_NAME} subscription found for this account.`);
+      await waitForPlan(ent.includes('duo') ? 'duo' : 'plus');
+      toast('Your plan is back.'); paint();
+    } catch (e) { toast(e?.message || 'Restore did not work. Try again.', 'bad'); }
+  };
+  actions.manage = () => storeManage();
+  };
+  paint();
+}
 
 /* ---------- sheet (bottom dialog) ---------- */
 function sheet(html, onClose) {
@@ -2391,7 +2459,8 @@ function renderMe() {
       ${S.courses.map(x => `<a class="pr0 ${x.id === S.courseId ? 'next' : ''}" href="#/course/${x.id}"><span class="n">${esc(langByCode(x.target_lang).hello.charAt(0))}</span><span><b>${esc(x.target_name)}${x.id === S.courseId ? ' <em class="nowtag">Learning now</em>' : ''}</b><small>${x.dialect ? esc(x.dialect) + ' · ' : ''}${esc(LEVEL_LABELS[x.level] || '')} · Edit or delete</small></span>${IC.arrow}</a>`).join('')}
       <a class="btn alt" href="#/start">${IC.plus} Learn another language</a></div>
     <button class="btn alt" data-act="out">Sign out</button>
-    <p class="foot">Add Kinlingo to your home screen: in Safari, tap Share, then "Add to Home Screen".</p>
+    <p class="foot"><a href="${LEGAL.privacy}">Privacy policy</a> · <a href="${LEGAL.terms}">Terms of use</a> · <button class="link" data-act="delacct">Delete my account</button></p>
+    ${NATIVE ? '' : '<p class="foot">Add Kinlingo to your home screen: in Safari, tap Share, then "Add to Home Screen".</p>'}
   </div>`, 'me');
   forms.me = async f => { S.profile = await q(sb.from('kl_profiles').update({ display_name: f.display_name.trim(), color: f.color }).eq('id', me()).select().single()); sfx('coin'); toast('Saved.'); renderMe(); };
   forms.life = async f => { Object.assign(c, await q(sb.from('kl_courses').update({ context: f.context.trim(), level: f.level }).eq('id', c.id).select().single())); toast('Saved. New phrases will follow it.'); };
@@ -2402,7 +2471,23 @@ function renderMe() {
   actions.autonext = () => { localStorage.setItem('kl.autonext', localStorage.getItem('kl.autonext') === 'off' ? 'on' : 'off'); sfx('tap'); renderMe(); };
   actions.pick = d => { S.courseId = d.id; localStorage.setItem('kl.course', d.id); S.cd = null; go('#/today'); };
   if (!renderMe.fresh) { renderMe.fresh = true; loadPlan().then(() => { if (location.hash === '#/me') renderMe(); }).finally(() => setTimeout(() => (renderMe.fresh = false), 1000)); }
-  actions.out = async () => { await sb.auth.signOut(); };
+  actions.out = async () => { await storeLogout(); await sb.auth.signOut(); };
+  actions.delacct = () => {
+    const sh = sheet(`<h2>Delete your account?</h2>
+      <p>Your languages, phrases, progress and the voices you recorded are deleted for good. People you learn with keep their own courses.</p>
+      ${['plus', 'duo'].includes(S.plan?.plan) && NATIVE ? `<p class="mut small">Deleting the account does not stop a ${STORE_NAME} subscription. Cancel it first in your ${STORE_NAME} settings.</p>` : ''}
+      <form data-form="delacct" class="stack"><label>Type DELETE to confirm<input name="word" autocomplete="off" autocapitalize="characters" required></label>
+      <button class="btn bad" type="submit">Delete my account</button><button class="btn alt" type="button" data-close>Keep it</button></form>`);
+    forms.delacct = async f => {
+      if (f.word.trim().toUpperCase() !== 'DELETE') return toast('Type DELETE to confirm.', 'bad');
+      await deleteAccount();
+      sh.close();
+      await storeLogout();
+      Object.keys(localStorage).filter(k => k.startsWith('kl.')).forEach(k => localStorage.removeItem(k));
+      await sb.auth.signOut().catch(() => {});
+      toast('Your account is deleted.');
+    };
+  };
 }
 
 /* ---------- reminders ---------- */
@@ -2492,5 +2577,6 @@ async function boot(session) {
 }
 sb.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') { history.replaceState(null, '', location.pathname + '#/newpass'); booted = null; setTimeout(() => boot(session), 0); return; }
+  if (session?.user && storeReady()) storeLogin(session.user.id)?.catch?.(e => console.warn('store', e));
   if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') setTimeout(() => boot(session), 0);
 });

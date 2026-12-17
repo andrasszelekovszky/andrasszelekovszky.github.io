@@ -89,6 +89,7 @@ button { border: 0; background: none; cursor: pointer; min-height: 44px; }
 .btn.alt { background: var(--card); color: var(--ink); box-shadow: 0 3px 0 var(--line); }
 .btn.alt:active { box-shadow: 0 1px 0 var(--line); }
 .btn.white { background: var(--pink); color: var(--on); box-shadow: 0 3px 0 #6a3fd0; }
+.btn.bad { background: var(--bad); color: #fff; box-shadow: 0 3px 0 var(--bad-d); }
 .btn.big { font-size: var(--t-lg); padding: 16px 18px; }
 .btn.small { font-size: var(--t-md); padding: 10px 14px; border-radius: var(--r-el); min-height: 44px; }
 .btn:disabled { opacity: .45; cursor: default; transform: none; }
@@ -1160,3 +1161,8 @@ mark { background: none; color: var(--mark); font-weight: 700; text-decoration: 
 
 /* Speak up steps: repeat after Kin, first-letter hint, from memory */
 .sayhint { font-size: var(--t-xl); font-weight: 600; letter-spacing: .04em; color: var(--mut); margin: 4px 0 0; font-variant-ligatures: none; }
+
+/* ---------- legal links and the iPhone / Android apps ---------- */
+.foot a, .foot .link, .pfaq a { color: var(--mut); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.foot .link { display: inline; min-height: 0; padding: 0; font-size: inherit; }
+.foot .link { color: var(--bad); }

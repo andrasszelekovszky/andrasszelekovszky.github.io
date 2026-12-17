@@ -62,3 +62,13 @@ export async function pushFn(mode) {
   }
   return data;
 }
+
+// Delete the account and everything in it (see the kl-account edge function).
+export async function deleteAccount() {
+  const { error } = await sb.functions.invoke('kl-account', { body: { confirm: 'DELETE' } });
+  if (error) {
+    let msg = error.message;
+    try { msg = (await error.context.json()).error || msg; } catch { /* not JSON */ }
+    throw new Error(msg);
+  }
+}

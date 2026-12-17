@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kinlingo</string>
+    <string name="title_activity_main">Kinlingo</string>
+    <string name="package_name">com.kinlingo.app</string>
+    <string name="custom_url_scheme">com.kinlingo.app</string>
+</resources>
