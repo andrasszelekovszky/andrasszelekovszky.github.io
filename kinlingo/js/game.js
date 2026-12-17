@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171307';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171307';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171327';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171327';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,6 +42,10 @@ function missBody(x, phrase) {
     return `<div class="fbans"><small>The ${ROLE_NAME[x.target] || 'answer'} is</small>
       <div class="pair">${right.map(w => `<span class="fbw">${shape(w.t, 14)}${esc(w.w)}</span>`).join(' ')}</div>
       <p>${esc(x.card.front)} · ${esc(x.card.back)}</p></div>`;
+  }
+  if (x.kind === 'say') {
+    return `<div class="fbans">${x.said ? `<small>You said</small><p class="said">“${esc(x.said)}”</p>` : ''}<small>Say it like this</small><div class="pair">${phrase}</div>
+      <p>${x.tip ? esc(x.tip) : esc(x.card.back)}</p></div>`;
   }
   if (x.kind === 'mean' || x.kind === 'hear') {
     return `<div class="fbans"><small>${esc(x.card.front)} means</small><div class="pair">${esc(x.card.back)}</div>${x.card.note ? `<p>${esc(x.card.note)}</p>` : ''}</div>`;
@@ -321,10 +325,11 @@ export function play(root, opts) {
   }
   const $$ = s => [...root.querySelectorAll(s)];
 
-  // Speak it out loud: the phone listens and checks; you can always reveal and judge yourself.
+  // Speak it out loud: the phone listens, and the app decides. A close match counts at once; anything
+  // else is checked by a patient judge that knows the dialect is written as the standard language.
   function sayQuestion(x, chip) {
     const c = x.card;
-    let tries = 0;
+    let tries = 0, busy = false;
     $('#q').innerHTML = `${chip}<p class="qs">${rush ? 'A customer is waiting. Say it out loud:' : 'Say it out loud:'}</p>
       <div class="qp"><h2 class="long">${esc(c.back)}</h2></div>
       ${rush ? '<div class="tbar"><i id="tb"></i></div>' : ''}
@@ -332,27 +337,40 @@ export function play(root, opts) {
         ${SR ? `<button class="mic-btn" id="mic">${IC.mic}<span>Tap and speak</span></button>` : '<p class="mut small">Say it out loud, then check the answer.</p>'}
         <p id="heard" class="heard" aria-live="polite"></p>
       </div>
-      <div id="judge"><button class="btn alt" id="reveal">Show the answer</button></div><div id="fb"></div>`;
+      <div id="judge"><button class="link" id="reveal">${SR ? 'I can’t say it yet' : 'Show the answer'}</button></div><div id="fb"></div>`;
     if (rush) {
       const t0 = Date.now(), T = 15000;
       qTimer = setInterval(() => {
         const left = Math.max(0, T - (Date.now() - t0));
         const tb = $('#tb'); if (tb) tb.style.width = `${(left / T) * 100}%`;
-        if (!left) { clearInterval(qTimer); if (!R.done) resolve(false, -1); }
+        if (!left && !busy) { clearInterval(qTimer); if (!R.done) resolve(false, -1); }
       }, 100);
     }
-    const reveal = () => {
-      clearInterval(qTimer);
-      try { recog?.abort(); } catch { /* none */ }
-      opts.speak(c);
-      $('#judge').innerHTML = `<p class="pair big">${esc(c.front)}</p><div class="row2"><button class="btn" id="yes">I said it right</button><button class="btn alt" id="no">Not yet</button></div>`;
-      $('#yes').onclick = () => resolve(true, -1);
-      $('#no').onclick = () => resolve(false, -1);
+    const heard = $('#heard');
+    // No microphone in this browser: the only case where the learner checks themselves.
+    if (!SR) {
+      $('#reveal').onclick = () => {
+        clearInterval(qTimer);
+        opts.speak(c);
+        $('#judge').innerHTML = `<p class="pair big">${esc(c.front)}</p><div class="row2"><button class="btn" id="yes">I said it right</button><button class="btn alt" id="no">Not yet</button></div>`;
+        $('#yes').onclick = () => resolve(true, -1);
+        $('#no').onclick = () => resolve(false, -1);
+      };
+      return;
+    }
+    $('#reveal').onclick = () => { try { recog?.abort(); } catch { /* none */ } x.said = ''; resolve(false, -1); };
+    const verdict = async alts => {
+      const best = Math.max(...alts.map(a => similar(a, c.front)));
+      if (best >= 0.8) return { verdict: 'right', tip: '' };
+      busy = true;
+      heard.innerHTML = `“${esc(alts[0])}” <span class="chk">Checking…</span>`;
+      try {
+        const v = await Promise.race([opts.judge ? opts.judge(c, alts) : Promise.reject(new Error('none')), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 6000))]);
+        return v && v.verdict ? v : { verdict: best >= 0.6 ? 'right' : 'wrong', tip: '' };
+      } catch { return { verdict: best >= 0.6 ? 'right' : 'wrong', tip: '' }; } finally { busy = false; }
     };
-    $('#reveal').onclick = reveal;
-    if (!SR) return;
     $('#mic').onclick = () => {
-      if (R.done) return;
+      if (R.done || busy) return;
       try { recog?.abort(); } catch { /* none */ }
       recog = new SR();
       recog.lang = opts.srLang || 'en-GB';
@@ -362,20 +380,24 @@ export function play(root, opts) {
       mic.classList.add('on');
       mic.querySelector('span').textContent = 'Listening…';
       setKin('hear');
-      recog.onresult = ev => {
+      recog.onresult = async ev => {
         const res = ev.results[ev.results.length - 1];
-        const alts = [...res].map(a => a.transcript);
-        $('#heard').textContent = `“${alts[0]}”`;
-        if (res.isFinal) {
-          const best = Math.max(...alts.map(a => similar(a, c.front)));
-          if (best >= 0.6) resolve(true, -1);
-          else if (++tries >= 2) reveal();
-          else $('#heard').textContent = `“${alts[0]}”. Almost: try once more.`;
-        }
+        const alts = [...res].map(a => a.transcript).filter(Boolean);
+        heard.textContent = `“${alts[0] || ''}”`;
+        if (!res.isFinal || !alts.length) return;
+        const v = await verdict(alts);
+        if (R.done) return;
+        x.said = alts[0]; x.tip = v.tip;
+        heard.textContent = `“${alts[0]}”`;
+        if (v.verdict === 'right') return resolve(true, -1);
+        tries += 1;
+        if (tries >= 2 || (rush && v.verdict === 'wrong')) return resolve(false, -1);
+        heard.innerHTML = `“${esc(alts[0])}”<span class="tip">${v.verdict === 'close' ? 'Almost.' : 'Not quite.'} ${esc(v.tip || 'Listen and try once more.')}</span>`;
+        opts.speak(c);
       };
-      recog.onerror = () => { $('#heard').textContent = 'I could not hear you. Try again, or show the answer.'; };
-      recog.onend = () => { const m = $('#mic'); if (m) { m.classList.remove('on'); m.querySelector('span').textContent = 'Tap and speak'; } };
-      try { recog.start(); } catch { reveal(); }
+      recog.onerror = e => { heard.textContent = e?.error === 'not-allowed' ? 'Allow the microphone for this site, then tap again.' : 'I could not hear you. Tap and try again.'; };
+      recog.onend = () => { const m = $('#mic'); if (m) { m.classList.remove('on'); m.querySelector('span').textContent = tries ? 'Try again' : 'Tap and speak'; } };
+      try { recog.start(); } catch { heard.textContent = 'The microphone could not start. Tap again.'; }
     };
   }
 

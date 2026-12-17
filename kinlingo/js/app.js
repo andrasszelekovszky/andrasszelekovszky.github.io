@@ -1,11 +1,11 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612171307';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171307';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171307';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612171307';
-import { figure, dropFigures } from './figs.js?v=202612171307';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171307';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171307';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171307';
+import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, SITE, BUCKET } from './db.js?v=202612171327';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171327';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171327';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612171327';
+import { figure, dropFigures } from './figs.js?v=202612171327';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171327';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171327';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171327';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -420,17 +420,23 @@ function speak(card, o) {
   // the noisy room keeps running across the noise stage; any other sound ends it
   if (o?.noise) cafeNoise(); else stopCafe();
   if (isKeyCard(card)) { try { phoneSay(card, rate); } catch { /* none */ } return; }
-  const url = readyUrl(card);
-  if (url) {
+  const turn = ++speakTurn;
+  const playUrl = url => {
     player.src = url;
     player.defaultPlaybackRate = rate; player.playbackRate = rate;
     try { player.preservesPitch = true; } catch { /* old browsers */ }
     player.play().catch(() => phoneSay(card, rate));
-    return;
-  }
-  try { phoneSay(card, rate); } catch { /* none */ }
-  voiceUrl(card).catch(() => {});
+  };
+  const url = readyUrl(card);
+  if (url) return playUrl(url);
+  if (voicesOff && !voiceFor(card)) { try { phoneSay(card, rate); } catch { /* none */ } return; }
+  // the natural voice is usually ready in a second or two: wait for it rather than play a robot first
+  Promise.race([voiceUrl(card), new Promise(ok => setTimeout(() => ok(null), 2500))]).then(u => {
+    if (turn !== speakTurn) return; // another phrase was asked for meanwhile
+    if (u) playUrl(u); else { try { phoneSay(card, rate); } catch { /* none */ } }
+  }).catch(() => { if (turn === speakTurn) try { phoneSay(card, rate); } catch { /* none */ } });
 }
+let speakTurn = 0;
 
 /* ---------- router ---------- */
 const routes = [
@@ -519,6 +525,7 @@ function startGuestLesson(lang, ctx) {
   const fresh = all.slice(0, 5);
   const x = CONTEXTS.find(c => c.id === ctx);
   play(main, {
+    judge: (card, heard) => judgeSpeech(course()?.id, card.front, card.back, heard),
     mode: 'lesson', title: x?.title || 'First lesson', questions: buildLesson(fresh, [], all),
     speak: card => guestSay(card, lang), voiceName: () => null,
     srLang: langByCode(lang).tts,
@@ -1323,6 +1330,7 @@ function runRound(mode, title, questions, scenarioId, keyId) {
   const idx = cd.scenarios.findIndex(x => x.id === scenarioId);
   prefetchVoices([...new Map(questions.map(x => [x.card.id, x.card])).values()]);
   play(main, {
+    judge: (card, heard) => judgeSpeech(course()?.id, card.front, card.back, heard),
     mode, title, questions,
     color: idx >= 0 ? PATH_COLORS[idx % PATH_COLORS.length] : 'var(--brand)',
     speak, voiceName,
@@ -1391,7 +1399,7 @@ function done(mode, res, cont) {
   const acc = res.n ? Math.round((res.ok / res.n) * 100) : 0;
   view(`<div class="wrap done">
     ${res.ok ? bridgeScene(res.ok) : `<div class="bigi">${kin('sad')}</div>`}
-    <p class="kick">${mode === 'blitz' ? 'Time is up' : res.perfect ? 'PERFECT ROUND' : 'ROUND COMPLETE'}</p>
+    <p class="kick">${mode === 'blitz' ? 'Time is up' : res.perfect ? 'Perfect round' : 'Round complete'}</p>
     <h1>+<span id="xpn">0</span> XP</h1>
     ${res.perfect ? '<p class="mut">+10 XP bonus for a flawless round</p>' : ''}
     <div class="stats">

@@ -1152,3 +1152,8 @@ mark { background: none; color: var(--mark); font-weight: 700; text-decoration: 
 .imeta svg { width: 13px; height: 13px; color: var(--c-rose); }
 /* iPhone Safari floats its toolbar over the bottom of the page: keep the last button clear of it */
 @supports (-webkit-touch-callout: none) { #play { padding-bottom: calc(84px + env(safe-area-inset-bottom)); } }
+/* Speaking: the verdict comes from the app, never a self-check */
+.heard .chk { display: block; margin-top: 6px; font-size: var(--t-sm); color: var(--mut2); }
+.heard .tip { display: block; margin-top: 8px; color: var(--ink); font-size: var(--t-md); }
+#judge .link { display: block; margin: 8px auto 0; }
+#fb .fb .fbans .said { margin: 0 0 6px; color: var(--ink); font-size: var(--t-md); }

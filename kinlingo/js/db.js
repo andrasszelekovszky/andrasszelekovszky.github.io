@@ -45,6 +45,13 @@ export async function naturalVoice(cardId) {
   return data;
 }
 
+// Did they say it? A small model judges what speech recognition heard (see kl-judge).
+export async function judgeSpeech(courseId, target, meaning, heard) {
+  const { data, error } = await sb.functions.invoke('kl-judge', { body: { course_id: courseId, target, meaning, heard } });
+  if (error) throw error;
+  return data;
+}
+
 // Notifications: the public key to subscribe with, and a test message.
 export async function pushFn(mode) {
   const { data, error } = await sb.functions.invoke('kl-push', { body: { mode } });
