@@ -1,10 +1,10 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170846';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170846';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170846';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612170846';
-import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612170846';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170846';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170846';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170911';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170911';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170911';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612170911';
+import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612170911';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170911';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170911';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -42,7 +42,81 @@ function toast(msg, kind = '') {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (t.className = 'toast'), 3400);
 }
-const fail = e => { console.error(e); toast(e?.message || String(e), 'bad'); };
+const fail = e => { if (['limit', 'month', 'plan'].includes(e?.code)) return upgradeSheet(e); console.error(e); toast(e?.message || String(e), 'bad'); };
+
+/* ---------- plans: attractive, fair, profitable ---------- */
+const CUR = 'CHF';
+const PLANS = [
+  { id: 'free', name: 'Free', m: 0, y: 0, line: 'Start for free, keep for free', perks: ['3 phrase writes a day', 'Voices recorded by your people', 'Grammar tree and visual guide', 'Ear training with the phone voice'] },
+  { id: 'plus', name: 'Plus', m: 7.9, y: 59, line: 'Everything, for one person', perks: ['10 phrase writes a day, every language', 'Natural native voices', 'Ear training in a busy café', 'Briefing before each shift'] },
+  { id: 'duo', name: 'Duo', m: 11.9, y: 89, line: 'Plus for two people', tag: 'Made for couples', perks: ['Plus for both of you', 'Record phrases for each other', 'A shared streak and a weekly duel', 'Learn each other\'s language'] },
+];
+const PLAN_NAME = { free: 'Free', trial: 'Plus · free week', plus: 'Plus', duo: 'Duo', founder: 'Founder', owner: 'Owner' };
+const money = n => (n % 1 ? n.toFixed(2) : String(n));
+async function loadPlan() { try { S.plan = await ai('plan'); } catch { /* offline */ } return S.plan; }
+function upgradeSheet(e) {
+  const p = S.plan?.plan;
+  const { close } = sheet(`<div class="stack upsheet">
+    <div class="greet small">${kin('think')}<div class="bub">${esc(e.message)}</div></div>
+    ${p === 'plus' || p === 'duo' || p === 'founder' ? '<p class="mut">Your plan keeps Kinlingo fair for everyone. Your phrases, voices and lessons are all still here: repeat, listen and practise as much as you like.</p>'
+      : `<p>With <b>Plus</b> Kinlingo writes 10 new phrase sets a day in any language, with natural native voices.</p>`}
+    ${p === 'plus' || p === 'duo' || p === 'founder' ? '' : '<a class="btn big cta" href="#/plans" data-close>See the plans</a>'}
+    <button class="btn alt" data-close>Practise what I have</button></div>`);
+  return close;
+}
+const daysLeft = until => Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 864e5));
+function planCard() {
+  const P = S.plan;
+  if (!P) return '';
+  const L = P.limits, U = P.used;
+  const bar = (n, max, label) => max ? `<div class="ubar"><span>${label}</span><b>${Math.max(0, max - n)} of ${max} left</b><i><em style="width:${Math.min(100, (n / max) * 100)}%"></em></i></div>` : '';
+  return `<a class="plan stack plancard" href="#/plans"><h3>${esc(PLAN_NAME[P.plan] || P.plan)}${P.plan === 'trial' && P.until ? ` <small>${plural(daysLeft(P.until), 'day')} left</small>` : ''}</h3>
+    ${bar(U.today.calls, L.writes_day, 'Phrase writes today')}${bar(U.today.tts, L.tts_day, 'New natural voices today')}
+    ${P.plan === 'free' ? '<span class="link">Get Plus or Duo</span>' : P.plan === 'owner' ? '' : '<span class="link">See the plans</span>'}</a>`;
+}
+async function renderPlans() {
+  let cycle = 'year';
+  const [wl] = await Promise.all([q(sb.from('kl_waitlist').select('*').eq('user_id', me()).maybeSingle()).catch(() => null), S.plan ? null : loadPlan()]);
+  const cur = S.plan?.plan;
+  const paint = () => {
+    view(`<div class="plans-top"><div class="wrap">${kin('happy')}<h1>Learn the language of your life</h1><p>Your phrases, your voices, your people. Cancel any time.</p></div></div>
+    <div class="wrap pad">
+      <div class="founder"><b>Founder offer · until 31 January</b><span>Duo for ${CUR} 59 a year, price locked for life. For the first 500 couples.</span>
+        <button class="btn" data-act="reserve" data-plan="founder" data-cycle="year">${wl?.plan === 'founder' ? '✓ Reserved' : 'Reserve the founder price'}</button></div>
+      <div class="seg" role="tablist">${[['year', 'Yearly · save 38%'], ['month', 'Monthly']].map(([v, l]) => `<button role="tab" aria-selected="${cycle === v}" data-act="cycle" data-v="${v}">${l}</button>`).join('')}</div>
+      <div class="pcards">${PLANS.map(p => {
+        const price = cycle === 'year' ? p.y : p.m;
+        const per = cycle === 'year' && p.y ? `${CUR} ${money(p.y / 12)} / month` : '';
+        const mine = cur === p.id || (cur === 'trial' && p.id === 'plus');
+        return `<div class="pcard p-${p.id} ${p.tag ? 'hot' : ''}">${p.tag ? `<span class="ptag">${esc(p.tag)}</span>` : ''}
+          <h2>${p.name}</h2><p class="mut">${esc(p.line)}</p>
+          <p class="price">${price ? `<b>${CUR} ${money(price)}</b><small>/ ${cycle === 'year' ? 'year' : 'month'}</small>` : '<b>Free</b>'}</p>${per ? `<p class="per">${per}${p.id === 'duo' ? ` · ${CUR} ${money(p.y / 24)} per person` : ''}</p>` : ''}
+          <ul>${p.perks.map(x => `<li>${IC.check}${esc(x)}</li>`).join('')}</ul>
+          ${p.id === 'free' ? (cur === 'free' ? '<span class="pnow">Your plan</span>' : '') : mine ? `<span class="pnow">${cur === 'trial' ? `Your free week · ${plural(daysLeft(S.plan.until), 'day')} left` : 'Your plan'}</span>`
+            : `<button class="btn ${p.tag ? 'cta' : ''}" data-act="reserve" data-plan="${p.id}" data-cycle="${cycle}">${wl?.plan === p.id ? '✓ Reserved' : `Choose ${p.name}`}</button>`}
+        </div>`;
+      }).join('')}</div>
+      <div class="pfaq">
+        <p><b>Every new account starts with a free week of Plus.</b> No card needed.</p>
+        <p><b>Fair use keeps it cheap.</b> Plus writes up to 10 phrase sets a day (150 a month) and 60 new natural voices a day. Repeating, listening and practising are always unlimited.</p>
+        <p><b>Invite a friend who subscribes:</b> you both get a month free.</p>
+        <p class="mut">Payments open in January. Reserving keeps your price; nothing is charged now.</p>
+      </div>
+    </div>`, 'me');
+    actions.cycle = d => { cycle = d.v; paint(); };
+    actions.reserve = async d => {
+      const row = { user_id: me(), plan: d.plan, cycle: d.cycle };
+      await q(sb.from('kl_waitlist').upsert(row, { onConflict: 'user_id' }));
+      Object.assign(wl || {}, row);
+      sfx('coin');
+      toast(d.plan === 'founder' ? 'Founder price reserved. Nothing to pay now.' : `${d.plan === 'duo' ? 'Duo' : 'Plus'} reserved. We'll write when payments open.`);
+      if (!wl) { renderPlans(); return; }
+      paint();
+    };
+  };
+  paint();
+}
+
 
 async function fetchAll(build) {
   const out = [];
@@ -296,7 +370,7 @@ async function voiceUrl(card) {
       return d.url;
     }).catch(e => {
       voiceFails += 1;
-      if (e.code === 'no_key' || voiceFails >= 3) voicesOff = true;
+      if (['no_key', 'plan', 'limit', 'month'].includes(e.code) || voiceFails >= 3) voicesOff = true;
       ttsPending.delete(card.id);
       return null;
     }));
@@ -374,6 +448,7 @@ const routes = [
   [/^#\/grammar$/, renderGrammar],
   [/^#\/start(?:\/replace\/([\w-]+))?$/, renderStart],
   [/^#\/course\/([\w-]+)$/, renderCourse],
+  [/^#\/plans$/, renderPlans],
   [/^#\/join\/(\w+)$/, renderJoin],
   [/^#\/newpass$/, renderNewPassword],
 ];
@@ -799,6 +874,13 @@ function startSession() {
   runRound('session', "Today's session", qs, pl.sit?.s.id);
 }
 
+function planNudge() {
+  const P = S.plan;
+  if (!P) return '';
+  if (P.plan === 'trial' && P.until && daysLeft(P.until) <= 2) return `<a class="pnudge" href="#/plans">${IC.sparkle}<span><b>Your free week ends in ${plural(daysLeft(P.until), 'day')}</b><small>Keep natural voices and 10 writes a day: see the plans</small></span>${IC.arrow}</a>`;
+  if (P.plan === 'free' && P.trialOver && !localStorage.getItem('kl.trialseen')) return `<a class="pnudge" href="#/plans" onclick="localStorage.setItem('kl.trialseen','1')">${IC.sparkle}<span><b>Your free week is over</b><small>Everything you learned stays. Plus brings back natural voices.</small></span>${IC.arrow}</a>`;
+  return '';
+}
 function ritualCard(r) {
   if (r.phase === 'before') return `<section class="session ritual">
     <span class="lbl">Before your shift · ${esc(r.time)}${r.inMin > 0 ? ` · in ${r.inMin >= 60 ? `${Math.floor(r.inMin / 60)} h ${r.inMin % 60} min` : `${r.inMin} min`}` : ''}</span>
@@ -844,6 +926,7 @@ async function renderHome(fresh) {
   <div class="wrap" id="home">
     <div class="greet">${kin(mood)}<div class="bub">${esc(hello)} ${esc(firstName(S.profile))}! ${esc(tip)}</div></div>
 
+    ${planNudge()}
     ${(x.nudges || []).map(n => { const p = personById(n.from_user); return `<div class="dlg">${avatar(p)}<div class="b2"><small>${esc(firstName(p))} ${n.kind === 'cheer' ? 'cheers you on' : 'nudges you'}</small><b class="msg">${esc(n.message || (n.kind === 'cheer' ? 'Proud of you.' : 'Time for your phrases?'))}</b><button class="ib" data-act="seen" data-id="${n.id}" aria-label="Dismiss">${IC.x}</button></div></div>`; }).join('')}
 
     ${empty ? `<form data-form="lifewrite" class="plan stack">
@@ -2228,6 +2311,7 @@ function renderMe() {
   const c = course();
   view(`<header class="top slim"><div class="wrap"><div class="phead">${avatar(S.profile, 'lg')}<div><h1>${esc(S.profile.display_name)}</h1><p>${esc(S.user.email)}</p></div></div></div></header>
   <div class="wrap pad">
+    ${planCard()}
     <form data-form="me" class="plan stack"><h3>You</h3>
       <label>Name<input name="display_name" value="${esc(S.profile.display_name)}" required></label>
       <fieldset><legend class="lbl">Your colour, on your voice and your progress</legend>
@@ -2258,6 +2342,7 @@ function renderMe() {
   actions.snd = () => { prefs.fx = !prefs.fx; sfx('tap'); renderMe(); };
   actions.autonext = () => { localStorage.setItem('kl.autonext', localStorage.getItem('kl.autonext') === 'off' ? 'on' : 'off'); sfx('tap'); renderMe(); };
   actions.pick = d => { S.courseId = d.id; localStorage.setItem('kl.course', d.id); S.cd = null; go('#/today'); };
+  if (!renderMe.fresh) { renderMe.fresh = true; loadPlan().then(() => { if (location.hash === '#/me') renderMe(); }).finally(() => setTimeout(() => (renderMe.fresh = false), 1000)); }
   actions.out = async () => { await sb.auth.signOut(); };
 }
 
@@ -2329,6 +2414,7 @@ async function boot(session) {
   try {
     await loadProfile();
     await Promise.all([loadCourses(), loadKin(), loadStats()]);
+    loadPlan().then(() => { if (onHome()) renderHome(true); });
   } catch (e) { fail(e); }
   if (/access_token|error_description|type=/.test(location.hash)) history.replaceState(null, '', location.pathname + '#/today');
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -998,3 +998,36 @@ svg.ic { flex: none; }
 .ptool:disabled { opacity: .5; }
 .ptool.lockedt { border-style: dashed; box-shadow: none; opacity: .75; }
 .ptool.lockedt svg { color: var(--mut); }
+
+/* ---------- plans ---------- */
+.plancard { text-decoration: none; color: var(--ink); border: 2px solid color-mix(in srgb, var(--brand) 25%, var(--line)); }
+.plancard h3 small { font-size: 13px; color: var(--cta); margin-left: 6px; }
+.ubar { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 14px; }
+.ubar b { font-size: 13px; }
+.ubar i { grid-column: 1 / -1; height: 8px; border-radius: 99px; background: var(--soft); overflow: hidden; }
+.ubar em { display: block; height: 100%; background: var(--brand); border-radius: 99px; }
+.pnudge { display: grid; grid-template-columns: 26px minmax(0, 1fr) 20px; gap: 10px; align-items: center; background: color-mix(in srgb, var(--cta) 10%, var(--bg)); border: 1.5px solid color-mix(in srgb, var(--cta) 30%, transparent); border-radius: 18px; padding: 12px 14px; color: var(--ink); text-decoration: none; margin: 10px 0; }
+.pnudge svg { color: var(--cta); width: 22px; height: 22px; }
+.pnudge span { display: grid; gap: 2px; } .pnudge small { color: var(--mut); }
+.plans-top { background: linear-gradient(160deg, #1a7fe8, #0b62c4); color: #fff; padding: calc(16px + env(safe-area-inset-top)) 0 22px; text-align: center; }
+.plans-top .kin { width: 120px; margin: 0 auto; }
+.plans-top h1 { font-size: 28px; margin: 6px 0 4px; }
+.plans-top p { opacity: .9; margin: 0; }
+.founder { display: grid; gap: 6px; background: #1d1d1f; color: #fff; border-radius: 20px; padding: 16px; margin: 4px 0 16px; }
+.founder span { opacity: .85; }
+.founder .btn { background: #ffc531; color: #1d1d1f; box-shadow: 0 3px 0 #c99a12; margin-top: 6px; }
+.pcards { display: grid; gap: 14px; margin: 14px 0; }
+.pcard { position: relative; background: var(--bg); border: 2px solid var(--line); border-radius: 22px; padding: 18px; display: grid; gap: 6px; }
+.pcard.p-plus { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); }
+.pcard.hot { border-color: var(--cta); box-shadow: 0 8px 24px color-mix(in srgb, var(--cta) 18%, transparent); }
+.ptag { position: absolute; top: -12px; right: 16px; background: var(--cta); color: #fff; font-weight: 800; font-size: 12px; border-radius: 99px; padding: 4px 10px; }
+.pcard h2 { font-size: 24px; margin: 0; }
+.pcard .mut { margin: 0; }
+.price { margin: 6px 0 0; } .price b { font-size: 30px; } .price small { color: var(--mut); margin-left: 4px; }
+.per { margin: 0; color: #1a9e4f; font-weight: 700; font-size: 14px; }
+.pcard ul { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.pcard li { display: flex; gap: 8px; align-items: flex-start; }
+.pcard li svg { color: #22b35e; width: 18px; height: 18px; margin-top: 2px; stroke-width: 3; }
+.pnow { text-align: center; font-weight: 800; color: #1a9e4f; padding: 10px; background: #dcfbe6; border-radius: 14px; }
+.pfaq { display: grid; gap: 8px; font-size: 14px; margin-top: 8px; }
+.upsheet .bub { font-weight: 700; }
