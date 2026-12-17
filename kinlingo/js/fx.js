@@ -185,6 +185,8 @@ export const IC = {
   heart: P('<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" fill="currentColor" stroke="none"/>'),
   mic: P('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
   pen: P('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
+  lock: P('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  clock: P('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   plus: P('<path d="M12 5v14M5 12h14"/>'),
   star: P('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor" stroke="none"/>'),
   gear: P('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
@@ -206,3 +208,31 @@ export function countUp(el, to, from = 0, ms = 700) {
   };
   requestAnimationFrame(step);
 }
+
+// A busy café under the voice: murmur, a coffee machine hiss, cups and spoons.
+let cafeNodes = null;
+export function cafeNoise(ms = 5000) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    stopCafe();
+    const now = AC.currentTime, len = Math.ceil(AC.sampleRate * (ms / 1000 + 0.5));
+    const buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; } // brown noise: room murmur
+    const src = AC.createBufferSource(); src.buffer = buf;
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.6;
+    const g = AC.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.32, now + 0.4); g.gain.setValueAtTime(0.32, now + ms / 1000); g.gain.exponentialRampToValueAtTime(0.0001, now + ms / 1000 + 0.5);
+    src.connect(bp).connect(g).connect(AC.destination); src.start(now); src.stop(now + ms / 1000 + 0.6);
+    // cups and spoons
+    const clinks = [];
+    for (let t = 0.3 + Math.random(); t < ms / 1000; t += 0.6 + Math.random() * 1.4) {
+      const o = AC.createOscillator(), cg = AC.createGain();
+      o.type = 'sine'; o.frequency.value = 2400 + Math.random() * 1800;
+      cg.gain.setValueAtTime(0.0001, now + t); cg.gain.exponentialRampToValueAtTime(0.05 + Math.random() * 0.05, now + t + 0.005); cg.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.18);
+      o.connect(cg).connect(AC.destination); o.start(now + t); o.stop(now + t + 0.2); clinks.push(o);
+    }
+    cafeNodes = [src, ...clinks];
+  } catch { /* no audio */ }
+}
+export function stopCafe() { (cafeNodes || []).forEach(n => { try { n.stop(); } catch { /* done */ } }); cafeNodes = null; }

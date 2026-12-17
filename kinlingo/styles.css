@@ -860,3 +860,21 @@ main.enter > * { animation-fill-mode: backwards; }
 .car.v small { color: #ffd8d4; }
 .car::after { content: ''; position: absolute; bottom: -6px; left: 20%; right: 20%; height: 6px; background: radial-gradient(circle, #555 2.5px, transparent 3px) 0 0 / 50% 100% repeat-x; }
 .hitch { width: 8px; height: 3px; background: var(--line); display: inline-block; }
+
+/* ---------- one thing at a time ---------- */
+.session.ritual { background: linear-gradient(160deg, #1a7fe8, #0b62c4); }
+.session.ritual p { color: #fff; margin: 6px 0 12px; font-size: 16px; line-height: 1.45; }
+.session.ritual textarea { width: 100%; border-radius: 14px; border: 0; padding: 12px; font: inherit; margin-bottom: 4px; }
+.session.ritual .link { color: #fff; opacity: .9; justify-self: center; }
+.session.second { background: var(--card); color: var(--ink); }
+.session.second .lbl, .session.second li { color: var(--ink); }
+.session .link.small { display: block; margin-top: 10px; color: inherit; opacity: .85; font-size: 14px; text-align: center; }
+.locked { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; align-items: center; background: var(--card); border: 2px dashed var(--line); border-radius: 16px; padding: 12px 14px; color: var(--mut); }
+.locked svg { width: 22px; height: 22px; }
+.locked span { display: grid; gap: 2px; }
+.locked b { color: var(--ink); }
+.btn.boss.ear { border: 2px solid var(--brand); }
+.qk.ear { background: color-mix(in srgb, var(--brand) 14%, var(--bg)); color: var(--brand-d); }
+.dict { width: 100%; font-size: 20px; padding: 14px; border-radius: 14px; border: 2px solid var(--line); margin: 12px 0; }
+.dict.ok { border-color: #22b35e; background: #dcfbe6; }
+.dict.no { border-color: #e5483a; background: #ffe1dc; }

@@ -1,10 +1,10 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170748';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170748';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170748';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612170748';
-import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes } from './fx.js?v=202612170748';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170748';
-import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170748';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170800';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170800';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170800';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612170800';
+import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612170800';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170800';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170800';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -322,30 +322,36 @@ function bestPhoneVoice(tag) {
     + (v.lang.toLowerCase().replace('_', '-') === tag.toLowerCase() ? 3 : 0) + (v.localService === false ? 1 : 0);
   return list.sort((a, b) => score(b) - score(a))[0] || null;
 }
-function phoneSay(card) {
+function phoneSay(card, rate = 1) {
   const tag = langByCode(course()?.target_lang).tts;
   if (!tag || !('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(card.front);
   const v = bestPhoneVoice(tag);
   if (v) u.voice = v;
   u.lang = v ? v.lang : tag;
-  u.rate = 0.92;
+  u.rate = 0.92 * rate;
   speechSynthesis.speak(u);
 }
 // Play right away, inside the tap: the ready voice if there is one, else the phone's voice
 // while the natural voice is fetched for next time.
 const isKeyCard = card => String(card?.id || '').startsWith('k:');
-function speak(card) {
+// o: { rate, noise } for ear training (slower, faster, or with a busy café around).
+function speak(card, o) {
   try { speechSynthesis.cancel(); } catch { /* none */ }
   try { player.pause(); } catch { /* none */ }
-  if (isKeyCard(card)) { try { phoneSay(card); } catch { /* none */ } return; }
+  stopCafe();
+  const rate = o?.rate || 1;
+  if (o?.noise) cafeNoise(Math.max(3500, (card.front.length * 85) / rate + 1500));
+  if (isKeyCard(card)) { try { phoneSay(card, rate); } catch { /* none */ } return; }
   const url = readyUrl(card);
   if (url) {
     player.src = url;
-    player.play().catch(() => phoneSay(card));
+    player.defaultPlaybackRate = rate; player.playbackRate = rate;
+    try { player.preservesPitch = true; } catch { /* old browsers */ }
+    player.play().catch(() => phoneSay(card, rate));
     return;
   }
-  try { phoneSay(card); } catch { /* none */ }
+  try { phoneSay(card, rate); } catch { /* none */ }
   voiceUrl(card).catch(() => {});
 }
 
@@ -710,17 +716,69 @@ async function homeExtras(c) {
 }
 const onHome = () => !location.hash || location.hash === '#/today';
 const sessionsToday = () => Number(localStorage.getItem(`kl.sess.${ymd()}`) || 0);
+/* ---------- one thing at a time ---------- */
+// Tools open as you grow, so the app starts simple: only the next step, then more.
+const UNLOCK = { rush: { n: 10, name: 'Morning rush (speaking)' }, keys: { n: 15, name: 'Keys' }, blitz: { n: 20, name: 'Blitz' }, story: { n: 25, name: 'Your weekly series' } };
+const isOpen = k => learnedCount() >= UNLOCK[k].n;
+const lockLine = k => `${IC.lock || '🔒'} Opens at ${UNLOCK[k].n} phrases learned · ${UNLOCK[k].n - learnedCount()} to go`;
+function announceUnlocks() {
+  for (const k of Object.keys(UNLOCK)) {
+    if (isOpen(k) && !localStorage.getItem(`kl.unl.${k}`)) { localStorage.setItem(`kl.unl.${k}`, '1'); if (learnedCount() > UNLOCK[k].n + 3) continue; sfx('coin'); toast(`New: ${UNLOCK[k].name} is open in Explore.`); break; }
+  }
+}
+// Shifts: a briefing before work, a debrief after it.
+function shiftPhase() {
+  const shifts = S.profile?.shifts || [];
+  const d = new Date(), wd = ((d.getDay() + 6) % 7) + 1;
+  const today = shifts.filter(x => x.day === wd).sort((a, b) => a.time.localeCompare(b.time));
+  if (!today.length) return null;
+  const mins = d.getHours() * 60 + d.getMinutes();
+  const [h, m] = today[0].time.split(':').map(Number), st = h * 60 + m;
+  if (mins < st + 15 && !localStorage.getItem(`kl.brief.${ymd()}`)) return { phase: 'before', time: today[0].time, inMin: st - mins };
+  if (mins >= st + 180 && !localStorage.getItem(`kl.debrief.${ymd()}`)) return { phase: 'after', time: today[0].time };
+  return null;
+}
+const WORK_RE = /café|cafe|coffee|kafi|work|counter|bar\b|order|pay|customer|shift|kasse|bestell|service|kitchen|restaurant|job|barista|till|menu/i;
+function briefingCards(cd) {
+  const work = new Set(cd.scenarios.filter(x => WORK_RE.test(x.title)).map(x => x.id));
+  const pool = cd.cards.filter(x => x.status === 'active' && x.back && x.front.trim() && (!work.size || work.has(x.scenario_id)));
+  const seen = pool.filter(x => cd.states.get(x.id)).sort((a, b) => String(cd.states.get(a.id).due_at || '').localeCompare(String(cd.states.get(b.id).due_at || '')));
+  return { seen: seen.slice(0, 8), fresh: pool.filter(x => !cd.states.get(x.id)).slice(0, Math.max(0, 4 - seen.length)) };
+}
+function startBriefing() {
+  const cd = S.cd;
+  const { seen, fresh } = briefingCards(cd);
+  if (seen.length + fresh.length < 2) return startSession();
+  localStorage.setItem(`kl.brief.${ymd()}`, '1');
+  const qs = [...(fresh.length ? buildLesson(fresh, [], cd.cards).filter(x => x.kind === 'intro') : []), ...buildEar([...seen, ...fresh], cd.cards).slice(0, 8)];
+  runRound('brief', 'Before your shift', qs);
+}
+const earPool = cd => {
+  const all = cd.cards.filter(x => x.status === 'active' && x.back && x.front.trim());
+  const seen = all.filter(x => cd.states.get(x.id));
+  return seen.length >= 4 ? seen : all;
+};
+function startEar() {
+  const cd = S.cd, pool = earPool(cd);
+  if (pool.length < 4) return toast('Learn a few phrases first.');
+  runRound('ear', 'Ear training', buildEar(pool, cd.cards));
+}
+
 function sessionPlan(cd) {
   const due = dueCards(cd).slice(0, 6);
   const sits = situations(cd).map((s, i) => ({ s, i, ...situationStats(s, cd) }));
   const sit = sits.find(x => x.next) || null;
-  const fresh = sit ? sit.cards.filter(x => x.status === 'active' && x.front.trim() && !cd.states.get(x.id)).slice(0, due.length >= 5 ? 3 : 5) : [];
+  // What you heard at work and did not understand comes first.
+  const heard = cd.cards.filter(x => x.source === 'log' && x.status === 'active' && x.back && !cd.states.get(x.id)).slice(0, 3);
+  const cap = due.length >= 5 ? 3 : 5;
+  const fresh = [...heard, ...(sit ? sit.cards.filter(x => x.status === 'active' && x.front.trim() && !cd.states.get(x.id) && !heard.includes(x)) : [])].slice(0, cap);
   const g = gCurrent(cd);
   const gram = g?.filled_at && (g.drills || []).length ? g : null;
   const keys = (cd.keys || []).filter(k => k.step == null && (k.pairs || []).length >= 3 && k.kind !== 'grammar');
   const key = keys.find(k => !cd.keyStates.has(k.id)) || keys.sort((a, b) => (cd.keyStates.get(a.id)?.best || 0) - (cd.keyStates.get(b.id)?.best || 0))[0] || null;
-  const n = due.length + fresh.length * 2 + (gram ? 2 : 0) + (key ? 2 : 0);
-  return { due, fresh, sit, gram, key, n, mins: Math.max(2, Math.round(n * 0.35)) };
+  const ear = learnedCount() >= 5;
+  const n = due.length + fresh.length * 2 + (gram ? 2 : 0) + (key ? 2 : 0) + (ear ? 2 : 0);
+  return { due, fresh, heard, sit, gram, key: isOpen('keys') ? key : null, ear, n, mins: Math.max(2, Math.round(n * 0.35)) };
 }
 function startSession() {
   const cd = S.cd;
@@ -733,6 +791,7 @@ function startSession() {
   const extra = [];
   if (pl.gram) extra.push(...shuffle(gapQuestions(pl.gram)).slice(0, 2));
   if (pl.key) extra.push(...buildKey(pl.key).slice(0, 2));
+  if (pl.ear) extra.push(...earPair(earPool(cd), cd.cards));
   // Grammar and keys come in after the first few phrases, so the session opens on words.
   const at = Math.min(qs.length, 4);
   qs = [...qs.slice(0, at), ...extra, ...qs.slice(at)];
@@ -740,6 +799,18 @@ function startSession() {
   runRound('session', "Today's session", qs, pl.sit?.s.id);
 }
 
+function ritualCard(r) {
+  if (r.phase === 'before') return `<section class="session ritual">
+    <span class="lbl">Before your shift · ${esc(r.time)}${r.inMin > 0 ? ` · in ${r.inMin >= 60 ? `${Math.floor(r.inMin / 60)} h ${r.inMin % 60} min` : `${r.inMin} min`}` : ''}</span>
+    <p>3 minutes to warm up your ear: the phrases of your work, slow, then at customer speed, then in a busy café.</p>
+    <button class="btn big cta" data-act="brief">${IC.spk} Start the briefing</button></section>`;
+  return `<form data-form="debrief" class="session ritual stack">
+    <span class="lbl">After your shift</span>
+    <p>What did you hear and not understand? Write it the way it sounded, one per line. I'll correct it, translate it and put it first in your next session.</p>
+    <textarea name="lines" rows="3" placeholder="e.g. Hend Sie no en Wunsch?" required></textarea>
+    <button class="btn big cta" type="submit">Turn it into phrases</button>
+    <button class="link" type="button" data-act="nodebrief">I understood everything today</button></form>`;
+}
 async function renderHome(fresh) {
   const c = course();
   let cd = S.cd && S.cd.courseId === S.courseId ? S.cd : null;
@@ -754,9 +825,12 @@ async function renderHome(fresh) {
   const empty = !cd.cards.length;
   const pl = empty ? null : sessionPlan(cd);
   const done = sessionsToday();
+  const ritual = empty ? null : shiftPhase();
   const L = level();
   const hello = langByCode(c.target_lang).hello;
   const tip = empty ? "Tell me about your life and I'll write your first phrases."
+    : ritual?.phase === 'before' ? (ritual.inMin > 0 ? `Your shift starts at ${ritual.time}. Warm up your ear first.` : 'Your shift starts now. A quick warm-up?')
+    : ritual?.phase === 'after' ? 'How was your shift? Tell me what you did not understand.'
     : done ? 'Session done. Another one makes it stick.'
     : due.length ? `${plural(due.length, 'phrase')} want a quick repeat. One session and they stay.`
     : `${pl.mins} minutes today and you move forward.`;
@@ -778,28 +852,32 @@ async function renderHome(fresh) {
         <textarea name="context" rows="5" required placeholder="I work three mornings a week in a café in Zurich. Customers speak Swiss German. My partner Céline is French.">${esc(c.context)}</textarea></label>
       <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <button class="btn" type="submit">Write my course</button></form>` : `
-    <section class="session ${done ? 'did' : ''}">
+    ${ritual ? ritualCard(ritual) : ''}
+    <section class="session ${done ? 'did' : ''} ${ritual ? 'second' : ''}">
       <span class="lbl">${done ? `Today · ${plural(done, 'session')} done` : "Today's session"} · about ${pl.mins} min</span>
       <ul>
         ${pl.due.length ? row(IC.repeat, `Repeat ${plural(pl.due.length, 'phrase')}`) : ''}
-        ${pl.fresh.length ? row(IC.sparkle, `${pl.fresh.length} new · ${esc(pl.sit.s.title)}`) : ''}
+        ${pl.heard.length ? row(IC.pen, `${plural(pl.heard.length, 'phrase')} you heard at work`) : ''}
+        ${pl.fresh.length > pl.heard.length ? row(IC.sparkle, `${pl.fresh.length - pl.heard.length} new · ${esc(pl.sit?.s.title || '')}`) : ''}
         ${pl.gram ? row(IC.link, `Grammar · ${esc(pl.gram.title)}`) : ''}
         ${pl.key ? row(IC.key, `${pl.key.kind === 'bridge' ? 'Passage key' : 'Key'} · ${esc(pl.key.title)}`) : ''}
+        ${pl.ear ? row(IC.spk, 'Ear · 2 listening challenges') : ''}
         ${!pl.due.length && !pl.fresh.length ? row(IC.check, 'Every phrase discovered: a mixed review') : ''}
       </ul>
-      <button class="btn big cta" data-act="session">${done ? 'One more session' : 'Start'}</button>
+      <button class="btn big ${ritual ? 'alt' : 'cta'}" data-act="session">${done ? 'One more session' : ritual ? "Today's session" : 'Start'}</button>
+      ${(S.profile.shifts || []).length ? '' : `<a class="link small" href="#/me">${IC.clock || ''} Add your work shifts: a 3-minute briefing before each one</a>`}
     </section>`}
 
     ${openCh.map(ch => { const p = personById(ch.from_user); const h = Math.max(1, Math.round((Date.parse(ch.deadline) - Date.now()) / 36e5)); return `<div class="mission challenge"><span class="lbl">${esc(firstName(p))} challenges you · ${h} h left</span><p>Get <b>${ch.target}</b> right in one Blitz.</p><button class="did" data-act="blitz">Accept: start Blitz</button></div>`; }).join('')}
 
     ${x.requests ? `<a class="invite rec" href="#/record"><h3>${IC.mic} ${plural(x.requests, 'phrase')} waiting for your voice</h3><p>Someone asked you to record. It takes two seconds each.</p></a>` : ''}
 
-    ${empty ? '' : storyCard(stories)}
+    ${empty || !done ? '' : isOpen('story') ? storyCard(stories) : ''}
 
-    ${m && !empty ? `<div class="mission"><span class="lbl">Today's mission</span><p>Say «${esc(m.card.front)}» to someone today, out loud.</p>
+    ${m && !empty && done ? `<div class="mission"><span class="lbl">Today's mission</span><p>Say «${esc(m.card.front)}» to someone today, out loud.</p>
       <button class="did" data-act="mission" ${m.done ? 'disabled' : ''}>${m.done ? 'Done · +20 XP' : 'I did it · +20 XP'}</button></div>` : ''}
 
-    ${recapDay && !empty ? `<div class="mission recap"><span class="lbl">Your week in Kinlingo</span><p>${plural(weekXp(), 'XP', 'XP')} this week, ${plural(learnedCount(), 'phrase')} learned so far.</p><div class="row2"><button class="did" data-act="recap">Share my week</button><button class="did ghost" data-act="norecap">Later</button></div></div>` : ''}
+    ${recapDay && !empty && done ? `<div class="mission recap"><span class="lbl">Your week in Kinlingo</span><p>${plural(weekXp(), 'XP', 'XP')} this week, ${plural(learnedCount(), 'phrase')} learned so far.</p><div class="row2"><button class="did" data-act="recap">Share my week</button><button class="did ghost" data-act="norecap">Later</button></div></div>` : ''}
 
     ${empty ? '' : `<a class="explore-link" href="#/explore">${IC.compass}<span><b>Explore</b><small>Situations, grammar path, keys, Blitz and Morning rush</small></span>${IC.arrow}</a>`}
 
@@ -818,6 +896,19 @@ async function renderHome(fresh) {
   actions.switch = switchCourse;
   if (!empty && !fresh && !localStorage.getItem(`kl.welcome.${c.id}`)) welcome(c, situations(cd).map((s2, i) => ({ s: s2, i, ...situationStats(s2, cd) })));
   actions.session = () => startSession();
+  actions.brief = () => startBriefing();
+  actions.nodebrief = () => { localStorage.setItem(`kl.debrief.${ymd()}`, '1'); renderHome(true); };
+  forms.debrief = async f => {
+    const lines = f.lines.split('\n').map(t => t.trim()).filter(Boolean);
+    if (!lines.length) return;
+    await q(sb.from('kl_cards').insert(lines.map(front => ({ course_id: c.id, front, status: 'inbox', source: 'log', created_by: me() }))));
+    localStorage.setItem(`kl.debrief.${ymd()}`, '1');
+    const b = $('form[data-form=debrief] button'); if (b) { b.disabled = true; b.textContent = 'Correcting and translating…'; }
+    try { const r = await ai('fill', { course_id: c.id }); toast(`${plural(r.filled, 'phrase')} ready: they open your next session.`); sfx('open'); }
+    catch (e) { toast(e.code === 'no_key' ? 'Saved in your log.' : e.message); }
+    await loadCourseData(); renderHome(true);
+  };
+  if (!fresh) announceUnlocks();
   actions.snd = () => { prefs.fx = !prefs.fx; renderHome(true); };
   actions.seen = async d => { x.nudges = x.nudges.filter(n => n.id !== d.id); renderHome(true); await q(sb.from('kl_nudges').update({ seen: true }).eq('id', d.id)); };
   actions.blitz = () => startBlitz();
@@ -862,17 +953,19 @@ async function renderExplore() {
       <button class="path add" data-act="newsit"><span class="pt">${IC.plus}</span><span><h3>New situation</h3><small>Name it, I write it</small></span></button>
     </div>
     ${grammarSection(cd)}
-    ${keysSection(cd)}
-    <h2 class="sec">Practice games</h2>
+    ${isOpen('keys') ? keysSection(cd) : `<h2 class="sec">Keys</h2><div class="locked">${IC.key}<span><b>Keys that open many words at once</b><small>${lockLine('keys')}</small></span></div>`}
+    <h2 class="sec">Practice</h2>
     <div class="go2">
-      <button class="btn alt boss" data-act="blitz" ${learnedCount() >= 4 ? '' : 'disabled'}>${IC.bolt} Blitz · as many as you can in 60 seconds${S.stats.blitz_best ? ` · best ${S.stats.blitz_best}` : ''}</button>
-      <button class="btn alt boss" data-act="rush" ${learnedCount() >= 3 ? '' : 'disabled'}>${IC.mic} Morning rush · say it out loud</button>
+      <button class="btn alt boss ear" data-act="ear" ${earPool(cd).length >= 4 ? '' : 'disabled'}>${IC.spk} Ear training · slow, fast, then in a busy café</button>
+      ${isOpen('blitz') ? `<button class="btn alt boss" data-act="blitz">${IC.bolt} Blitz · as many as you can in 60 seconds${S.stats.blitz_best ? ` · best ${S.stats.blitz_best}` : ''}</button>` : `<div class="locked">${IC.bolt}<span><b>Blitz</b><small>${lockLine('blitz')}</small></span></div>`}
+      ${isOpen('rush') ? `<button class="btn alt boss" data-act="rush">${IC.mic} Morning rush · say it out loud</button>` : `<div class="locked">${IC.mic}<span><b>Morning rush · speaking</b><small>${lockLine('rush')}</small></span></div>`}
       <button class="btn alt boss" data-act="review" ${dueCards(cd).length ? '' : 'disabled'}>${IC.repeat} Repeat ${plural(dueCards(cd).length, 'phrase')}</button>
       <a class="btn alt boss" href="#/log">${IC.pen} Log what you heard today</a>
     </div>
   </div>`, 'explore');
   actions.blitz = () => startBlitz();
   actions.rush = () => startRush();
+  actions.ear = () => startEar();
   actions.review = () => startReview();
   actions.newsit = () => newSituation(c);
   actions.newkeys = (d, el) => findKeys(c, el);

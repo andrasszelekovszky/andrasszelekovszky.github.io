@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612170748';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170748';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612170800';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170800';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -64,6 +64,28 @@ export function buildLesson(fresh, due, all) {
   return [...out, ...practice];
 }
 export const buildReview = (cards, all) => shuffle(cards.map(c => q(pick(['rev', 'listen', 'build', 'mean']), c, all)));
+// Ear training: the same phrases heard slowly, at normal speed, fast, then in a busy café.
+export const EAR = {
+  slow: { label: 'Slow', rate: 0.78, icon: '🐢' },
+  normal: { label: 'Normal speed', rate: 1, icon: '👂' },
+  fast: { label: 'Fast, like a customer', rate: 1.22, icon: '⚡' },
+  cafe: { label: 'In a busy café', rate: 1.08, noise: true, icon: '☕' },
+};
+function earQ(stage, kind, card, all) {
+  const e = { ...EAR[stage], stage };
+  if (kind === 'dict') return { kind: 'dict', card, answer: card.front, ear: e };
+  if (kind === 'hear' && card.back) return { kind: 'hear', card, answer: card.back, options: options(card.back, all.map(c => c.back).filter(Boolean)), ear: e };
+  return { kind: 'listen', card, answer: card.front, options: options(card.front, all.map(c => c.front)), ear: e };
+}
+// The speed climbs through the round however many phrases there are: slow, normal, fast, café.
+export function buildEar(cards, all, n = 10) {
+  let c = shuffle(cards).slice(0, n);
+  while (c.length && c.length < Math.min(n, 8)) c = c.concat(shuffle(cards).slice(0, Math.min(n, 8) - c.length));
+  const stages = ['slow', 'normal', 'fast', 'cafe'], kinds = { slow: ['hear', 'listen'], normal: ['listen', 'hear', 'dict'], fast: ['listen', 'dict'], cafe: ['hear', 'dict'] };
+  return c.map((card, i) => { const st = stages[Math.min(3, Math.floor((i * 4) / c.length))]; const k = kinds[st]; return earQ(st, k[i % k.length], card, all); });
+}
+// Two listening questions for the daily session: one easy, one real.
+export const earPair = (cards, all) => { const c = shuffle(cards).slice(0, 2); return c.length < 2 ? [] : [earQ('normal', 'hear', c[0], all), earQ(c[1].front.split(' ').length <= 6 ? 'fast' : 'cafe', 'dict', c[1], all)]; };
 export const buildRush = cards => shuffle(cards).slice(0, 8).map(card => ({ kind: 'say', card, answer: card.front }));
 // A key round. Passage keys (bridge): decode the new word back to one you know, then build it with the key.
 // Other keys: find the form the key makes, then say what it means.
@@ -186,6 +208,8 @@ export function play(root, opts) {
     if (R.combo >= 2) c.classList.add('pulse');
   }
 
+  const say = (c, x) => opts.speak(c, x?.ear);
+  const earChip = x => `<span class="qk ear">${x.ear.icon} Ear training · ${esc(x.ear.label)}</span>`;
   function ask() {
     const x = R.qs[R.i];
     if (!x) return finish();
@@ -225,10 +249,23 @@ export function play(root, opts) {
       $('#q').innerHTML = `${chip}<p class="qs">${esc(x.rule)}</p><div class="qp"><h2 class="long">${hl(x.from)}</h2></div><p class="qs">Which one follows the key?</p>${optsH}`;
     } else if (x.kind === 'rev') {
       $('#q').innerHTML = `${chip}<div class="qp"><h2 class="long">${esc(c.back)}</h2></div><p class="qs">How do you say it?</p>${optsH}`;
-    } else if (x.kind === 'listen') {
-      $('#q').innerHTML = `${chip}<p class="qs">What did you hear?</p>
+    } else if (x.kind === 'hear') {
+      $('#q').innerHTML = `${earChip(x)}<p class="qs">What does it mean?</p>
         <button class="listen" data-say aria-label="Play again">${IC.spk}<span>Tap to hear it again</span></button>${optsH}`;
-      opts.speak(c);
+      say(c, x);
+    } else if (x.kind === 'dict') {
+      $('#q').innerHTML = `${earChip(x)}<p class="qs">Write what you hear</p>
+        <button class="listen" data-say aria-label="Play again">${IC.spk}<span>Tap to hear it again</span></button>
+        <input id="dict" class="dict" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type it the way you hear it" aria-label="What you hear">
+        <button class="btn" id="chk">Check</button><div id="fb"></div>`;
+      say(c, x);
+      const go = () => { const v = $('#dict').value.trim(); if (!v || R.done) return; resolve(similar(v, x.answer) >= 0.8, -1); };
+      $('#chk').onclick = go;
+      $('#dict').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+    } else if (x.kind === 'listen') {
+      $('#q').innerHTML = `${x.ear ? earChip(x) : chip}<p class="qs">What did you hear?</p>
+        <button class="listen" data-say aria-label="Play again">${IC.spk}<span>Tap to hear it again</span></button>${optsH}`;
+      say(c, x);
     } else if (x.kind === 'build') {
       $('#q').innerHTML = `${x.gtitle ? `<span class="qk gram">Grammar box · ${esc(x.gtitle)}</span>` : chip}<div class="qp"><h2 class="long">${esc(c.back)}</h2></div><p class="qs">${x.ttypes ? 'Build it: the shapes show each word type' : 'Build it with the tiles'}</p>
         <div id="ans" class="ans"></div><div id="pool" class="pool"></div>
@@ -243,7 +280,7 @@ export function play(root, opts) {
       $$('.spot .sw').forEach(b => (b.onclick = () => resolve(x.hit.includes(+b.dataset.j), +b.dataset.j)));
     }
     if (x.kind === 'say') sayQuestion(x, chip);
-    $$('[data-say]').forEach(b => (b.onclick = () => opts.speak(c)));
+    $$('[data-say]').forEach(b => (b.onclick = () => say(c, x)));
     $$('.opt').forEach(b => (b.onclick = () => resolve(norm(x.options[+b.dataset.i]) === norm(x.answer), +b.dataset.i)));
   }
   const $$ = s => [...root.querySelectorAll(s)];
@@ -345,7 +382,8 @@ export function play(root, opts) {
     if (ok && blitz) flyXp(picked || $('#pk'), pts);
     if (!x.retry) opts.onAnswer(x.card, ok);
     if (blitz) { setTimeout(() => { R.i++; ask(); }, ok ? 260 : 700); return; }
-    if (x.kind !== 'mean') opts.speak(x.card);
+    if (x.kind === 'dict') { const d = $('#dict'); d.disabled = true; d.classList.add(ok ? 'ok' : 'no'); $('#chk').hidden = true; }
+    if (x.kind !== 'mean' && x.kind !== 'hear') opts.speak(x.card, x.ear && !ok ? { rate: 0.85 } : null);
     // Like Duolingo: the verdict lands the instant you answer, right under your thumb.
     const phrase = x.card.to ? `${x.card.from ? `<span class="kfrom">${hl(x.card.from)} → </span>` : ''}${hl(x.card.to)}` : esc(x.card.front);
     $('#fb').innerHTML = ok
