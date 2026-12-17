@@ -1,10 +1,10 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170823';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170823';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170823';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612170823';
-import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612170823';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170823';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170823';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170846';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170846';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170846';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612170846';
+import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612170846';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170846';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170846';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -945,25 +945,35 @@ async function renderExplore() {
   if (!cd) { loading(); cd = await ensureCourseData(); }
   const sits = situations(cd).map((s2, i) => ({ s: s2, i, ...situationStats(s2, cd) }));
   const loose = situationStats(null, cd);
+  const path = gPath(cd), gnow = gCurrent(cd);
+  const learnedSits = sits.filter(x2 => x2.cards.length && !x2.next).length;
+  const keyCount = (cd.keys || []).filter(k => k.step == null).length;
+  // Each part of Explore is its own zone: colour, icon, one line on what it is for.
+  const zone = (id, colour, icon, title, line, badge, body) => `<section class="xsec" id="x-${id}" style="--xc:${colour}">
+    <div class="xhead"><span class="xi">${icon}</span><div><h2>${title}${badge ? ` <small>${badge}</small>` : ''}</h2><p>${line}</p></div></div>
+    <div class="xbody">${body}</div></section>`;
+  const tool = (act, icon, title, line, open, lockKey) => open
+    ? `<button class="ptool" data-act="${act}">${icon}<b>${title}</b><small>${line}</small></button>`
+    : `<div class="ptool lockedt">${icon}<b>${title}</b><small>${lockKey ? lockLine(lockKey) : line}</small></div>`;
   view(`<header class="top slim"><div class="wrap"><h1>Explore</h1><p>${esc(c.target_name)}${c.dialect ? ` · ${esc(c.dialect)}` : ''}</p></div></header>
-  <div class="wrap pad">
-    <h2 class="sec">Your situations</h2>
-    <div class="paths">
+  <nav class="xnav" aria-label="Sections">${[['sit', '#1a7fe8', 'Situations'], ['gram', '#0e8a8a', 'Grammar'], ['keys', '#b5651d', 'Keys'], ['prac', '#f26511', 'Practice']].map(([id, col, t]) => `<a href="#x-${id}" data-act="xjump" data-to="x-${id}" style="--xc:${col}">${t}</a>`).join('')}</nav>
+  <div class="wrap pad xwrap">
+    ${zone('sit', '#1a7fe8', IC.compass, 'Situations', 'Phrases for each part of your life. Tap one to learn it.', sits.length ? `${learnedSits}/${sits.length} discovered` : '', `<div class="paths">
       ${sits.map(x2 => tile(x2.s, x2, PATH_COLORS[x2.i % PATH_COLORS.length])).join('')}
       ${loose.cards.length ? tile({ id: 'none', title: 'From your people', emoji: '🎁' }, loose, '#c2417a') : ''}
       <button class="path add" data-act="newsit"><span class="pt">${IC.plus}</span><span><h3>New situation</h3><small>Name it, I write it</small></span></button>
-    </div>
-    ${grammarSection(cd)}
-    ${isOpen('keys') ? keysSection(cd) : `<h2 class="sec">Keys</h2><div class="locked">${IC.key}<span><b>Keys that open many words at once</b><small>${lockLine('keys')}</small></span></div>`}
-    <h2 class="sec">Practice</h2>
-    <div class="go2">
-      <button class="btn alt boss ear" data-act="ear" ${earPool(cd).length >= 4 ? '' : 'disabled'}>${IC.spk} Ear training · slow, fast, then in a busy café</button>
-      ${isOpen('blitz') ? `<button class="btn alt boss" data-act="blitz">${IC.bolt} Blitz · as many as you can in 60 seconds${S.stats.blitz_best ? ` · best ${S.stats.blitz_best}` : ''}</button>` : `<div class="locked">${IC.bolt}<span><b>Blitz</b><small>${lockLine('blitz')}</small></span></div>`}
-      ${isOpen('rush') ? `<button class="btn alt boss" data-act="rush">${IC.mic} Morning rush · say it out loud</button>` : `<div class="locked">${IC.mic}<span><b>Morning rush · speaking</b><small>${lockLine('rush')}</small></span></div>`}
-      <button class="btn alt boss" data-act="review" ${dueCards(cd).length ? '' : 'disabled'}>${IC.repeat} Repeat ${plural(dueCards(cd).length, 'phrase')}</button>
-      <a class="btn alt boss" href="#/log">${IC.pen} Log what you heard today</a>
-    </div>
+    </div>`)}
+    ${zone('gram', '#0e8a8a', IC.link, 'Grammar', 'How sentences are built, one small step at a time.', path.length ? `step ${gnow ? gIndex(cd, gnow) + 1 : path.length} of ${path.length}` : '', grammarSection(cd))}
+    ${zone('keys', '#b5651d', IC.key, 'Keys', 'Patterns that unlock many words at once.', isOpen('keys') && keyCount ? `${keyCount} keys` : '', isOpen('keys') ? keysSection(cd) : `<div class="locked">${IC.key}<span><b>Keys that open many words at once</b><small>${lockLine('keys')}</small></span></div>`)}
+    ${zone('prac', '#f26511', IC.bolt, 'Practice', 'Extra training whenever you want it.', '', `<div class="ptools">
+      ${tool('ear', IC.spk, 'Ear training', 'Slow, fast, then in a busy café', earPool(cd).length >= 4)}
+      ${tool('review', IC.repeat, 'Repeat', dueCards(cd).length ? `${plural(dueCards(cd).length, 'phrase')} due` : 'Nothing due now', dueCards(cd).length > 0)}
+      ${tool('blitz', IC.bolt, 'Blitz', `60 seconds, as many as you can${S.stats.blitz_best ? ` · best ${S.stats.blitz_best}` : ''}`, isOpen('blitz'), 'blitz')}
+      ${tool('rush', IC.mic, 'Morning rush', 'Say it out loud', isOpen('rush'), 'rush')}
+      <a class="ptool" href="#/log">${IC.pen}<b>Log</b><small>What you heard today</small></a>
+    </div>`)}
   </div>`, 'explore');
+  actions.xjump = d => document.getElementById(d.to)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   actions.blitz = () => startBlitz();
   actions.rush = () => startRush();
   actions.ear = () => startEar();
@@ -1703,7 +1713,7 @@ function keysSection(cd) {
   const keys = (cd.keys || []).filter(k => k.step == null);
   const learned = cd.cards.filter(x => x.status === 'active').length;
   const dec = decoded(cd);
-  return `<h2 class="sec">Keys · how words connect${dec ? ` <small class="dec">${IC.key} ${dec} words decoded</small>` : ''}</h2>
+  return `${dec ? `<p class="xnote">${IC.key} ${dec} words decoded so far</p>` : ''}
     ${keys.length ? `<div class="keyrow">${keys.slice(-6).reverse().map(k => keyTile(k, cd)).join('')}</div>
       <div class="row2"><a class="btn alt" href="#/keys">All ${plural(keys.length, 'key')}</a><button class="btn alt" data-act="newkeys">${IC.sparkle} Find new keys</button></div>`
       : `<div class="ktile empty bridge"><span class="kk">${IC.key}<small>Passage keys</small></span><b>You already know hundreds of words</b>
@@ -1766,17 +1776,16 @@ const gDoneToday = (cd) => { const k = gCurrent(cd); const st = k && cd.keyState
 function grammarSection(cd) {
   const path = gPath(cd);
   if (!path.length) {
-    return `<h2 class="sec">Grammar</h2><div class="gcard empty"><span class="kk">${IC.link}<small>Your grammar tree</small></span>
+    return `<div class="gcard empty"><span class="kk">${IC.link}<small>Your grammar tree</small></span>
       <b>Grammar that grows with your phrases</b><p>A tree of small steps, from your first sentences to B2. Kin climbs it with you, one branch at a time.</p>
       <button class="btn" data-act="planpath">Plant my grammar tree</button></div>`;
   }
   const now = gCurrent(cd);
   const done = path.filter(k => gDone(cd, k)).length;
-  if (!now) return `<h2 class="sec">Grammar</h2><div class="gcard"><b>The whole tree is climbed</b><p>${done} steps mastered.</p><button class="btn" data-act="planpath">Grow the next branches</button></div>`;
+  if (!now) return `<div class="gcard"><b>The whole tree is climbed</b><p>${done} steps mastered.</p><button class="btn" data-act="planpath">Grow the next branches</button></div>`;
   const i = gIndex(cd, now), ahead = path.slice(i + 1, i + 3).reverse();
   const uses = gPhrases(cd, now);
-  return `<h2 class="sec">Grammar <small class="dec g">step ${i + 1} of ${path.length}</small></h2>
-    <div class="gmini">
+  return `<div class="gmini">
       ${ahead.map(k => `<a class="gm later" href="#/k/${k.id}" style="--tc:${TOPIC_C[topicOf(k)]}"><span class="tn">${gIndex(cd, k) + 1}</span><span><b>${esc(k.title)}</b><small>Next</small></span></a>`).join('')}
       <a class="gm now" href="#/k/${now.id}" style="--tc:${TOPIC_C[topicOf(now)]}"><span class="tn">${i + 1}</span><span><b>${esc(now.title)}</b><small>${esc(now.lesson?.goal ? `You'll be able to: ${now.lesson.goal}` : now.rule)}</small>${uses.length ? `<small class="guses">${IC.sparkle} Already in ${plural(uses.length, 'of your phrases', 'of your phrases')}</small>` : ''}</span><span class="tkin">${kin('happy')}</span></a>
     </div>
