@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612170815';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170815';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612170823';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170823';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -155,7 +155,7 @@ export function play(root, opts) {
   const rush = opts.mode === 'rush';
   let timer = null, qTimer = null, recog = null;
   if (!blitz && !rush) {
-    const pickable = R.qs.map((x, i) => (x.kind !== 'intro' ? i : -1)).filter(i => i >= 0);
+    const pickable = R.qs.map((x, i) => (x.kind !== 'intro' && x.kind !== 'teach' ? i : -1)).filter(i => i >= 0);
     if (pickable.length > 3) R.qs[pickable[Math.floor(Math.random() * pickable.length)]].gold = true;
   }
   document.body.classList.add('playing');
@@ -226,7 +226,13 @@ export function play(root, opts) {
     const voiceBtn = `<button class="ib say" data-say aria-label="Play">${IC.spk}</button>`;
     const optsH = `<div class="opts">${(x.options || []).map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fb"></div>`;
     const c = x.card;
-    if (x.kind === 'intro') {
+    if (x.kind === 'teach') {
+      // A lesson page: one idea per screen, then Continue.
+      $('#q').innerHTML = `<span class="qk gram">${esc(x.label)}</span><div class="teach">${x.html}</div><button class="btn big" id="got">${esc(x.cta || 'Continue')}</button>`;
+      setKin(x.mood || 'wave');
+      $$('#q [data-sayt]').forEach(b => (b.onclick = () => opts.speak({ id: `k:t:${b.dataset.sayt}`, front: b.dataset.text })));
+      $('#got').onclick = () => { sfx('tap'); R.i++; ask(); };
+    } else if (x.kind === 'intro') {
       $('#q').innerHTML = `${chip}<p class="qs new">New phrase</p>
         <div class="intro"><div class="qp"><h2 class="${c.front.length > 22 ? 'long' : ''}">${esc(c.front)}</h2>${voiceBtn}</div>
         <p class="mean">${esc(c.back)}</p>${wordsHtml(c)}${c.gtitle ? `<span class="gchip">${IC.link}Grammar · ${esc(c.gtitle)}</span>` : ''}${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}

@@ -1,10 +1,10 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170815';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170815';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170815';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612170815';
-import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612170815';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170815';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170815';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170823';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170823';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170823';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612170823';
+import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612170823';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170823';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170823';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -853,8 +853,9 @@ async function renderHome(fresh) {
       <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <button class="btn" type="submit">Write my course</button></form>` : `
     ${ritual ? ritualCard(ritual) : ''}
-    <section class="session ${done ? 'did' : ''} ${ritual ? 'second' : ''}">
-      <span class="lbl">${done ? `Today · ${plural(done, 'session')} done` : "Today's session"} · about ${pl.mins} min</span>
+    ${done && !ritual ? `<section class="session did compact"><span class="donehead">${IC.check}<b>Today's session is done</b></span><p>${pl.due.length || pl.fresh.length ? `${plural(pl.due.length + pl.fresh.length, 'phrase')} ready if you want more.` : 'Everything is fresh in your memory.'}</p><button class="btn alt" data-act="session">One more session · ${pl.mins} min</button></section>` : `
+    <section class="session ${ritual ? 'second' : ''}">
+      <span class="lbl">Today's session · about ${pl.mins} min</span>
       <ul>
         ${pl.due.length ? row(IC.repeat, `Repeat ${plural(pl.due.length, 'phrase')}`) : ''}
         ${pl.heard.length ? row(IC.pen, `${plural(pl.heard.length, 'phrase')} you heard at work`) : ''}
@@ -864,9 +865,9 @@ async function renderHome(fresh) {
         ${pl.ear ? row(IC.spk, 'Ear · 2 listening challenges') : ''}
         ${!pl.due.length && !pl.fresh.length ? row(IC.check, 'Every phrase discovered: a mixed review') : ''}
       </ul>
-      <button class="btn big ${ritual ? 'alt' : 'cta'}" data-act="session">${done ? 'One more session' : ritual ? "Today's session" : 'Start'}</button>
-      ${(S.profile.shifts || []).length ? '' : `<a class="link small" href="#/me">${IC.clock || ''} Add your work shifts: a 3-minute briefing before each one</a>`}
-    </section>`}
+      <button class="btn big ${ritual ? 'alt' : 'cta'}" data-act="session">${ritual ? "Today's session" : 'Start'}</button>
+      ${(S.profile.shifts || []).length ? '' : `<a class="link small" href="#/me">${IC.clock} Add your work shifts for a 3-minute briefing before each one</a>`}
+    </section>`}`}
 
     ${openCh.map(ch => { const p = personById(ch.from_user); const h = Math.max(1, Math.round((Date.parse(ch.deadline) - Date.now()) / 36e5)); return `<div class="mission challenge"><span class="lbl">${esc(firstName(p))} challenges you · ${h} h left</span><p>Get <b>${ch.target}</b> right in one Blitz.</p><button class="did" data-act="blitz">Accept: start Blitz</button></div>`; }).join('')}
 
@@ -1939,68 +1940,74 @@ function phraseShapes(x) {
   const parts = x.words?.parts;
   return parts?.length ? parts.map(p => { const t = typeOf(p), c = colourOf(p); return `<span class="smw" style="--wc:${c}">${shape(t, 11, c)}<b>${p.e ? `<span class="we">${esc(p.e)}</span>` : ''}${esc(p.w)}</b></span>`; }).join('') : `<b>${esc(x.front)}</b>`;
 }
+// A grammar step is a short lesson: one idea per screen (goal, notice, rule, mistake, analysis),
+// then the exercises, all in the lesson player. The page itself only starts it and keeps the notes.
+const exampleRow = (x, j) => `<button class="gex" data-sayt="${j}" data-text="${esc(x.front)}"><span class="sm-line">${phraseShapes(x)}</span><small>${esc(x.back)}</small></button>`;
+const analysisRow = (a, j) => `<button class="gex" data-sayt="a${j}" data-text="${esc(a.words.map(w => w.w).join(' '))}"><span class="sm-line">${a.words.map(w => `<span class="smw" style="--wc:${WT[w.t]?.c || WT.other.c}">${shape(w.t, 11)}<b>${esc(w.w)}</b></span>`).join('')}</span><small>${esc(a.meaning)}</small></button>`;
+const ruleBlock = k => `${verbSun(k.forms, k.title) || ((k.forms || []).length ? `<table class="forms">${k.forms.map(f => `<tr><th>${esc(f.label)}</th><td><b>${hl(f.form)}</b></td><td>${esc(f.note)}</td></tr>`).join('')}</table>` : '')}`;
+const mistakeBlock = L => (L.mistake ? `<div class="gmistake"><p class="no">${IC.x}<s>${esc(L.mistake.wrong)}</s></p><p class="yes">${IC.check}<b>${esc(L.mistake.right)}</b></p><small>${esc(L.mistake.why)}</small></div>` : '');
+function lessonPages(k, cd, n) {
+  const L = k.lesson || {}, uses = gPhrases(cd, k).slice(0, 3);
+  const P = (label, html, o = {}) => ({ kind: 'teach', label, html, card: { id: `k:t:${k.id}:${label}`, front: '' }, ...o });
+  const pages = [P('Your goal', `<div class="tgoal">${kin('happy')}<h2>${esc(k.title)}</h2>${L.goal ? `<p class="tbig">After this lesson you can <b>${esc(L.goal.charAt(0).toLowerCase() + L.goal.slice(1))}</b></p>` : ''}<p class="mut small">${n} short pages, then the exercises.</p></div>`, { cta: "Let's go", mood: 'wave' })];
+  if (uses.length || (L.analysis || []).length) pages.push(P('1 · Notice', `<h2>Look and listen</h2><p class="mut">Tap each sentence to hear it. What do they have in common?</p><div class="gsee">${uses.length ? uses.map(exampleRow).join('') : L.analysis.map(analysisRow).join('')}</div>`, { mood: 'think' }));
+  pages.push(P('2 · The rule', `<p class="grule">${esc(k.rule)}</p>${ruleBlock(k)}${k.how ? `<p class="khow">${esc(k.how)}</p>` : ''}`, { mood: 'idle' }));
+  if (L.mistake) pages.push(P('3 · Watch out', `<h2>The classic mistake</h2>${mistakeBlock(L)}${k.tip ? `<div class="mission"><span class="lbl">Remember it</span><p>${esc(k.tip)}</p></div>` : ''}`, { mood: 'think' }));
+  if ((L.analysis || [])[0]) pages.push(P('4 · How it is built', `<p class="mut">The verb is the red sun. Then ask: who does it? what? when, where, how?</p>${sentenceMap(L.analysis[0])}${sentenceTrain(L.analysis[0])}`, { cta: 'Now you try', mood: 'happy' }));
+  return pages;
+}
 async function renderGrammarStep(k, cd) {
   const path = gPath(cd), i = gIndex(cd, k);
   const st = cd.keyStates.get(k.id);
-  const head = `<a class="back" href="#/grammar">${IC.back} Grammar</a>
-    <div class="khead grammar"><span class="kk">${IC.link}<small>Step ${i + 1} of ${path.length}${k.level ? ` · ${esc(k.level)}` : ''} · ${esc(gTopicName(topicOf(k)))}${st ? ` · best ${st.best}%` : ''}</small></span>
-      <h1>${esc(k.title)}</h1>${k.lesson?.goal ? `<p class="ggoal"><span>After this step you can</span>${esc(k.lesson.goal)}</p>` : `<p class="rule">${esc(k.rule)}</p>`}</div>`;
-  if (!k.filled_at) {
-    view(`<div class="wrap pad">${head}<div class="wrap loading">${kin('think')}<p>Writing this step from your phrases…</p></div></div>`, 'explore');
-    try { await ai('gstep', { course_id: cd.courseId, key_id: k.id }); await loadCourseData(); } catch (e) { fail(e); return; }
-    return location.hash === `#/k/${k.id}` && renderKey(k.id);
-  }
   const L = k.lesson || {};
-  const old = !(L.v >= 2);
+  const head = `<a class="back" href="#/grammar">${IC.back} Grammar tree</a>
+    <div class="khead grammar"><span class="kk">${IC.link}<small>Step ${i + 1} of ${path.length}${k.level ? ` · ${esc(k.level)}` : ''} · ${esc(gTopicName(topicOf(k)))}${st ? ` · best ${st.best}%` : ''}</small></span>
+      <h1>${esc(k.title)}</h1>${L.goal ? `<p class="ggoal"><span>After this step you can</span>${esc(L.goal)}</p>` : `<p class="rule">${esc(k.rule)}</p>`}</div>`;
+  const ready = k.filled_at && (k.drills || []).length >= 4 && (L.analysis || []).length && L.v >= 2;
+  if (!ready) {
+    const prep = (msg, retry) => view(`<div class="wrap pad">${head}<div class="gprep">${kin(retry ? 'sad' : 'think')}<p>${msg}</p>${retry ? '<button class="btn" data-act="retry">Try again</button>' : '<div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>'}</div></div>`, 'explore');
+    const run = () => {
+      prep('Kin is preparing this lesson from your phrases. About 20 seconds.');
+      if (gUpgrading.has(k.id)) return;
+      gUpgrading.add(k.id);
+      ai('gstep', { course_id: cd.courseId, key_id: k.id })
+        .then(async () => { await loadCourseData(); if (location.hash === `#/k/${k.id}`) renderKey(k.id); })
+        .catch(e => { if (location.hash === `#/k/${k.id}`) { prep(e.code === 'limit' ? e.message : 'The lesson could not be prepared this time.', true); actions.retry = run; } })
+        .finally(() => gUpgrading.delete(k.id));
+    };
+    return run();
+  }
   const uses = gPhrases(cd, k);
+  const qs = buildGrammar(k);
+  const pages = lessonPages(k, cd, 0);
+  const mins = Math.max(3, Math.round(pages.length * 0.5 + qs.length * 0.3));
   const prev = path[i - 1], next = path[i + 1];
-  const nSpot = (L.analysis || []).length ? Math.min(3, (L.analysis || []).length * 2) : 0, nBox = Math.min(3, (L.builds || []).length), nGap = Math.min(6, (k.drills || []).length);
   view(`<div class="wrap pad">${head}
-    ${old ? `<div class="gupgrade">${kin('think')}<p>Adding sentence analysis, a grammar box and the common mistake to this step…</p></div>` : ''}
-    <nav class="gstages" aria-label="Steps of this lesson">${['See it', 'Understand', 'Analyse', 'Practise'].map((t, j) => `<a href="#gs${j + 1}" data-act="jump" data-to="gs${j + 1}"><span>${j + 1}</span>${t}</a>`).join('')}</nav>
-
-    <section id="gs1" class="gsec"><h2><span class="gnum">1</span>See it in your phrases</h2>
-      ${uses.length ? `<div class="gsee">${uses.slice(0, 5).map(x => `<button class="gex" data-act="say" data-id="${x.id}"><span class="sm-line">${phraseShapes(x)}</span><small>${esc(x.back)}</small></button>`).join('')}</div>`
-        : (L.analysis || []).length ? `<div class="gsee">${L.analysis.map(a => `<div class="gex"><span class="sm-line">${a.words.map(w => `<span class="smw" style="--wc:${WT[w.t]?.c || WT.other.c}">${shape(w.t, 11)}<b>${esc(w.w)}</b></span>`).join('')}</span><small>${esc(a.meaning)}</small></div>`).join('')}</div>` : '<p class="mut">Your next phrases will show this step.</p>'}
-      <p class="mut small">Notice the pattern before reading the rule. The shapes show each word type. <button class="link inline" data-act="legend">What do the shapes mean?</button></p></section>
-
-    <section id="gs2" class="gsec"><h2><span class="gnum">2</span>Understand</h2>
-      <p class="grule">${esc(k.rule)}</p>
-      ${k.how ? `<p class="khow">${esc(k.how)}</p>` : ''}
-      ${verbSun(k.forms, k.title)}
-      ${(k.forms || []).length ? `<table class="forms">${k.forms.map(f => `<tr><th>${esc(f.label)}</th><td><b>${hl(f.form)}</b></td><td>${esc(f.note)}</td></tr>`).join('')}</table>` : ''}
-      ${L.mistake ? `<div class="gmistake"><p class="no">${IC.x}<s>${esc(L.mistake.wrong)}</s></p><p class="yes">${IC.check}<b>${esc(L.mistake.right)}</b></p><small>${esc(L.mistake.why)}</small></div>` : ''}
+    <div class="gstart">
+      <button class="btn big cta" data-act="lesson">${IC.sparkle} ${st ? `Do the lesson again · best ${st.best}%` : `Start the lesson · ${mins} min`}</button>
+      ${st ? `<button class="btn alt" data-act="practise">Only the exercises</button>` : ''}
+      <p class="mut small center">${pages.length - 1} short pages, then ${qs.length} exercises. Reach 60% and Kin climbs to the next branch.</p>
+    </div>
+    <details class="gnotes"><summary>Lesson notes</summary>
+      <p class="grule">${esc(k.rule)}</p>${ruleBlock(k)}${k.how ? `<p class="khow">${esc(k.how)}</p>` : ''}${mistakeBlock(L)}
       ${(k.pairs || []).length ? `<div class="pairs">${k.pairs.map((p, j) => `<button class="pairrow" data-act="sayk" data-i="${j}"><span class="pf">${hl(p.from)}</span><span class="pa">${IC.arrow}</span><span class="pt2"><b>${hl(p.to)}</b><small>${esc(p.meaning)}</small></span>${IC.spk}</button>`).join('')}</div>` : ''}
-      ${k.tip ? `<div class="mission"><span class="lbl">Remember it</span><p>${esc(k.tip)}</p></div>` : ''}</section>
-
-    <section id="gs3" class="gsec"><h2><span class="gnum">3</span>Analyse a sentence</h2>
-      <p class="mut small">Find the action first: the verb, the red sun. Then ask around it: who does it? what? when, where, how?</p>
-      ${(L.analysis || []).length ? L.analysis.map(a => sentenceMap(a) + sentenceTrain(a)).join('') : '<p class="mut">Coming with the update of this step.</p>'}</section>
-
-    <section id="gs4" class="gsec"><h2><span class="gnum">4</span>Practise</h2>
-      <ul class="gplan">${nSpot ? `<li>${shape('verb', 12)} ${plural(nSpot, 'sentence analysis', 'sentence analyses')}</li>` : ''}${nBox ? `<li>${shape('noun', 12)} ${plural(nBox, 'grammar box', 'grammar boxes')}: build sentences with word shapes</li>` : ''}${nGap ? `<li>${shape('adjective', 12)} ${plural(nGap, 'gap')} to fill</li>` : ''}</ul>
-      <button class="btn big cta" data-act="practise">${st ? `Practise again · best ${st.best}%` : 'Start practising'}</button>
-      <p class="mut small">Reach 60% to finish the step. Your phrases keep practising it afterwards.</p></section>
-
-    <button class="link" data-act="refresh">${IC.repeat} Rewrite this step with my newest phrases</button>
-    <div class="row2">${prev ? `<a class="btn alt" href="#/k/${prev.id}">${IC.back} ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="btn alt" href="#/k/${next.id}">${esc(next.title)} ${IC.arrow}</a>` : ''}</div>
+      ${k.tip ? `<div class="mission"><span class="lbl">Remember it</span><p>${esc(k.tip)}</p></div>` : ''}
+      <button class="link" data-act="legend">What do the shapes and colours mean?</button>
+    </details>
+    ${uses.length ? `<h2 class="sec">In your phrases · ${uses.length}</h2><div class="gsee">${uses.slice(0, 6).map(exampleRow).join('')}</div>` : ''}
+    <div class="row2 gnav">${prev ? `<a class="btn alt" href="#/k/${prev.id}">${IC.back} Step ${i}</a>` : '<span></span>'}${next ? `<a class="btn alt" href="#/k/${next.id}">Step ${i + 2} ${IC.arrow}</a>` : ''}</div>
+    <button class="link small" data-act="refresh">${IC.repeat} Rewrite this lesson with my newest phrases</button>
   </div>`, 'explore');
-  actions.jump = d => document.getElementById(d.to)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  actions.legend = () => sheet(`<div class="stack"><h2>Word shapes</h2>${shapesLegend(cd)}${genderGarden(cd, course()?.target_lang)}<button class="btn" data-close>Got it</button></div>`);
+  $$('[data-sayt]').forEach(b => (b.onclick = () => speak({ id: `k:t:${b.dataset.sayt}`, front: b.dataset.text })));
+  actions.legend = () => sheet(`<div class="stack"><h2>Shapes and colours</h2>${shapesLegend(cd)}${genderGarden(cd, course()?.target_lang)}<button class="btn" data-close>Got it</button></div>`);
   actions.sayk = d => { const p = k.pairs[+d.i]; speak({ id: `k:${k.id}:${d.i}`, front: p.to.replace(/[[\]]/g, '') }); };
-  actions.say = d => speak(cd.cards.find(x => x.id === d.id));
-  actions.practise = () => { const qs = buildGrammar(k); if (!qs.length) return toast('No drills yet. Rewrite this step first.'); runRound('key', k.title, qs, null, k.id); };
+  actions.lesson = () => { const pg = lessonPages(k, cd, 0); pg[0] = lessonPages(k, cd, pg.length - 1)[0]; runRound('key', k.title, [...pg, ...buildGrammar(k)], null, k.id); };
+  actions.practise = () => runRound('key', k.title, buildGrammar(k), null, k.id);
   actions.refresh = async (d, el) => {
     el.disabled = true; el.textContent = 'Rewriting…';
-    try { await ai('gstep', { course_id: cd.courseId, key_id: k.id }); await loadCourseData(); toast('Step rewritten with your newest phrases.'); renderKey(k.id); }
-    catch (e) { el.disabled = false; throw e; }
+    try { await ai('gstep', { course_id: cd.courseId, key_id: k.id }); await loadCourseData(); toast('Lesson rewritten with your newest phrases.'); renderKey(k.id); }
+    catch (e) { el.disabled = false; el.textContent = 'Rewrite this lesson with my newest phrases'; throw e; }
   };
-  // Steps written before the new lesson format get their analysis, grammar box and mistake now.
-  if (old && !gUpgrading.has(k.id)) {
-    gUpgrading.add(k.id);
-    ai('gstep', { course_id: cd.courseId, key_id: k.id }).then(async () => { await loadCourseData(); if (location.hash === `#/k/${k.id}`) renderKey(k.id); })
-      .catch(() => { const u = $('.gupgrade'); if (u) u.hidden = true; }).finally(() => gUpgrading.delete(k.id));
-  }
   explainLater(uses, () => location.hash === `#/k/${k.id}` && renderKey(k.id));
 }
 

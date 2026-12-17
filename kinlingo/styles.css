@@ -948,3 +948,28 @@ main.enter > * { animation-fill-mode: backwards; }
 .gm.now b { font-size: 18px; }
 .gm.now small { color: var(--mut); }
 .gm .tkin { position: absolute; right: 4px; bottom: 4px; width: 64px; }
+
+/* icons never grow past their text */
+svg.ic { flex: none; }
+/* compact "done" session */
+.session.compact { padding: 16px 18px; }
+.session.compact .donehead { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.session.compact .donehead svg { width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: #22b35e; color: #fff; stroke-width: 3.2; }
+.session.compact p { margin: 6px 0 12px; opacity: .9; }
+/* grammar lesson pages in the player */
+.teach { display: grid; gap: 12px; margin: 10px 0 18px; }
+.teach h2 { font-size: 24px; }
+.tgoal { display: grid; justify-items: center; text-align: center; gap: 8px; padding-top: 8px; }
+.tgoal .kin { width: 150px; }
+.tbig { font-size: 19px; line-height: 1.4; }
+.tbig b { color: #0e8a8a; }
+.gstart { display: grid; gap: 10px; margin: 16px 0 8px; }
+.gnotes { background: var(--card); border-radius: 18px; padding: 4px 16px; margin: 12px 0; }
+.gnotes summary { cursor: pointer; font-weight: 800; padding: 12px 0; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.gnotes summary::after { content: '+'; font-size: 22px; color: #0e8a8a; }
+.gnotes[open] summary::after { content: '−'; }
+.gnotes[open] { padding-bottom: 14px; }
+.gnotes .forms, .gnotes .pairs, .gnotes .vsun { background: var(--bg); }
+.gprep { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 30px 10px; }
+.gprep .kin { width: 140px; }
+.gnav { margin-top: 18px; }
