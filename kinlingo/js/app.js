@@ -1,9 +1,9 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170727';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170727';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170727';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612170727';
-import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes } from './fx.js?v=202612170727';
-import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170727';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170732';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170732';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170732';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612170732';
+import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes } from './fx.js?v=202612170732';
+import { play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170732';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -365,7 +365,8 @@ const routes = [
   [/^#\/k\/([\w-]+)$/, renderKey],
   [/^#\/keys$/, renderKeys],
   [/^#\/grammar$/, renderGrammar],
-  [/^#\/start$/, renderStart],
+  [/^#\/start(?:\/replace\/([\w-]+))?$/, renderStart],
+  [/^#\/course\/([\w-]+)$/, renderCourse],
   [/^#\/join\/(\w+)$/, renderJoin],
   [/^#\/newpass$/, renderNewPassword],
 ];
@@ -549,13 +550,14 @@ function renderNewPassword() {
 const logo = () => `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 22Q24-6 38 22z" fill="#ffc531"/><path d="M24 14c11 1 18 9 18 20 0 9-8 13-18 13S6 43 6 34c0-11 7-19 18-20z" fill="#2fcf6b"/><circle cx="9" cy="29" r="8" fill="#2fcf6b"/><circle cx="39" cy="29" r="8" fill="#2fcf6b"/><circle cx="9" cy="29" r="5" fill="#fff"/><circle cx="39" cy="29" r="5" fill="#fff"/><circle cx="10" cy="29" r="2.6" fill="#161616"/><circle cx="38" cy="29" r="2.6" fill="#161616"/><path d="M18 38q6 5 12 0" fill="none" stroke="#161616" stroke-width="2.6" stroke-linecap="round"/></svg>`;
 
 /* ---------- onboarding interview ---------- */
-function renderStart() {
+function renderStart(replaceId) {
   const first = !S.courses.length;
+  const old = replaceId ? S.courses.find(x => x.id === replaceId) : null;
   const opts = LANGS.map(l => `<option value="${l.code}">${esc(l.name)}</option>`).join('');
   const base = BASE_LANGS.map(c => `<option value="${c}" ${c === (S.profile?.native_lang || 'en') ? 'selected' : ''}>${esc(langByCode(c).name)}</option>`).join('');
   view(`
     <div class="wrap pad">
-      <div class="greet">${kin('happy')}<div class="bub">${first ? `Hi ${esc(firstName(S.profile))}! ` : ''}Tell me about your life and I'll write your phrases: the words you'll need at work, at home and around town.</div></div>
+      <div class="greet">${kin('happy')}<div class="bub">${old ? `Which language instead of ${esc(old.target_name)}? I keep your life story and write a new course. Your ${esc(old.target_name)} phrases and progress will be deleted.` : `${first ? `Hi ${esc(firstName(S.profile))}! ` : ''}Tell me about your life and I'll write your phrases: the words you'll need at work, at home and around town.`}</div></div>
       <form data-form="start" class="stack">
         <fieldset class="card stack">
           <label>I'm learning<select name="lang" required><option value="" disabled selected>Choose a language</option>${opts}</select></label>
@@ -564,16 +566,16 @@ function renderStart() {
           <label>Meanings shown in<select name="base">${base}</select></label>
         </fieldset>
         <fieldset class="card stack"><legend>Your level</legend>
-          <div class="chips">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<label class="pick"><input type="radio" name="level" value="${v}" ${v === 'beginner' ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
+          <div class="chips">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<label class="pick"><input type="radio" name="level" value="${v}" ${v === (old?.level || 'beginner') ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
         </fieldset>
         <fieldset class="card stack"><legend>Your life</legend>
           <label>What do you do, and who will you speak with?
-            <textarea name="about" rows="5" required placeholder="I work three mornings a week in a café in Zurich. Most customers speak Swiss German. My partner Céline is French and works in a gallery. I want to understand customers quickly and chat with colleagues."></textarea></label>
+            <textarea name="about" rows="5" required placeholder="I work three mornings a week in a café in Zurich. Most customers speak Swiss German. My partner Céline is French and works in a gallery. I want to understand customers quickly and chat with colleagues.">${old ? esc(old.context) : ''}</textarea></label>
           <p class="mut small">Where will you use it?</p>
           <div class="chips">${CONTEXTS.map(c => `<label class="pick"><input type="checkbox" name="ctx_${c.id}"><span>${c.emoji} ${esc(c.title)}</span></label>`).join('')}</div>
         </fieldset>
-        <button class="btn big" type="submit">Write my course</button>
-        ${first ? '' : '<a class="btn alt" href="#/me">Cancel</a>'}
+        <button class="btn big" type="submit">${old ? `Replace ${esc(old.target_name)}` : 'Write my course'}</button>
+        ${first ? '' : `<a class="btn alt" href="${old ? `#/course/${old.id}` : '#/me'}">Cancel</a>`}
       </form>
     </div>`, first ? null : 'me');
   const sel = $('select[name=lang]');
@@ -592,6 +594,7 @@ function renderStart() {
       title: target_name, daily_goal: 10, level: f.level || 'beginner', context: f.about.trim(),
     }).select().single());
     if (f.base !== S.profile.native_lang) { await q(sb.from('kl_profiles').update({ native_lang: f.base }).eq('id', me())); S.profile.native_lang = f.base; }
+    if (old) await dropCourse(old);
     S.courseId = c.id;
     localStorage.setItem('kl.course', c.id);
     await loadCourses();
@@ -976,6 +979,62 @@ function welcome(c, sits) {
     ${sits.map(x => `<div class="wrow" style="--pc:${PATH_COLORS[x.i % PATH_COLORS.length]}"><span class="pt">${esc(x.s.emoji || '📍')}</span><span><b>${esc(x.s.title)}</b><small>${plural(x.cards.length, 'phrase')}</small></span></div>`).join('')}
     <p class="mut">Each lesson takes three minutes. Reach your daily goal to grow your streak, and invite your people to record phrases in their voice.</p>
     <button class="btn big" data-close>Let's go!</button></div>`);
+}
+
+/* ---------- one language: edit, switch, change, delete ---------- */
+async function dropCourse(c) {
+  await q(sb.from('kl_courses').delete().eq('id', c.id));
+  try { localStorage.removeItem(`kl.cd.${c.id}`); } catch { /* none */ }
+  delete homeCache[c.id];
+  if (S.cd?.courseId === c.id) S.cd = null;
+  if (S.courseId === c.id) { S.courseId = null; localStorage.removeItem('kl.course'); }
+}
+async function renderCourse(id) {
+  const c = S.courses.find(x => x.id === id);
+  if (!c) return go('#/me');
+  const L = langByCode(c.target_lang);
+  const base = BASE_LANGS.map(b => `<option value="${b}" ${b === c.base_lang ? 'selected' : ''}>${esc(langByCode(b).name)}</option>`).join('');
+  const now = c.id === S.courseId;
+  view(`<header class="top slim"><div class="wrap"><a class="link back" href="#/me">${IC.back || '‹'} You</a><h1>${esc(c.target_name)}</h1><p>${now ? 'You are learning this one now.' : 'Not the language you are learning right now.'}</p></div></header>
+  <div class="wrap pad">
+    ${now ? '' : `<button class="btn big cta" data-act="use">Learn ${esc(c.target_name)} now</button>`}
+    <form data-form="course" class="plan stack"><h3>Settings</h3>
+      <label><span>Dialect or region <span class="mut">(optional)</span></span><input name="dialect" list="cdialects" value="${esc(c.dialect || '')}" placeholder="e.g. Zürich, Québec, Andalusia"><datalist id="cdialects">${(L.dialects || []).map(d => `<option value="${esc(d)}">`).join('')}</datalist></label>
+      <label>Meanings shown in<select name="base">${base}</select></label>
+      <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Your life<textarea name="context" rows="5">${esc(c.context || '')}</textarea></label>
+      <p class="mut small">New phrases follow these settings. Phrases you already have stay as they are.</p>
+      <button class="btn" type="submit">Save</button></form>
+    <div class="plan stack"><h3>Change the language</h3>
+      <p class="mut small">Learn another language instead of ${esc(c.target_name)}. I keep your life story and level and write a new course.</p>
+      <a class="btn alt" href="#/start/replace/${c.id}">${IC.swap || IC.arrow} Change to another language</a></div>
+    <div class="plan stack danger-zone"><h3>Delete</h3>
+      <p class="mut small">Removes ${esc(c.target_name)} with its phrases, progress and recordings.</p>
+      <button class="btn danger" data-act="del">Delete ${esc(c.target_name)}</button></div>
+  </div>`, 'me');
+  forms.course = async f => {
+    Object.assign(c, await q(sb.from('kl_courses').update({ dialect: (f.dialect || '').trim(), base_lang: f.base, level: f.level, context: f.context.trim() }).eq('id', c.id).select().single()));
+    sfx('coin'); toast('Saved. New phrases will follow it.');
+    renderCourse(id);
+  };
+  actions.use = () => { S.courseId = c.id; localStorage.setItem('kl.course', c.id); S.cd = null; toast(`Now learning ${c.target_name}`); go('#/today'); };
+  actions.del = () => {
+    const n = S.cd?.courseId === c.id ? S.cd.cards.length : null;
+    const { el, close } = sheet(`<div class="stack">
+      <div class="greet small">${kin('sad')}<div class="bub">Delete ${esc(c.target_name)}? ${n ? `Your ${plural(n, 'phrase')}, ` : 'Its phrases, '}progress and recordings go with it. This can't be undone.</div></div>
+      <button class="btn danger" id="delok">Delete ${esc(c.target_name)}</button>
+      <button class="btn alt" data-close>Keep it</button></div>`);
+    el.querySelector('#delok').onclick = async () => {
+      const b = el.querySelector('#delok'); b.disabled = true; b.textContent = 'Deleting…';
+      try {
+        await dropCourse(c);
+        await loadCourses();
+        close();
+        toast(`${c.target_name} deleted.`);
+        go(S.courses.length ? '#/me' : '#/start');
+      } catch (e) { b.disabled = false; b.textContent = `Delete ${c.target_name}`; fail(e); }
+    };
+  };
 }
 
 function switchCourse() {
@@ -1936,7 +1995,7 @@ function renderMe() {
       <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <button class="btn" type="submit">Save</button></form>` : ''}
     <div class="plan stack"><h3>Your languages</h3>
-      ${S.courses.map(x => `<button class="pr0 ${x.id === S.courseId ? 'next' : ''}" data-act="pick" data-id="${x.id}"><span class="n">${esc(langByCode(x.target_lang).hello.charAt(0))}</span><span><b>${esc(x.target_name)}</b><small>${x.dialect ? esc(x.dialect) + ' · ' : ''}${esc(LEVEL_LABELS[x.level] || '')}</small></span>${IC.arrow}</button>`).join('')}
+      ${S.courses.map(x => `<a class="pr0 ${x.id === S.courseId ? 'next' : ''}" href="#/course/${x.id}"><span class="n">${esc(langByCode(x.target_lang).hello.charAt(0))}</span><span><b>${esc(x.target_name)}${x.id === S.courseId ? ' <em class="nowtag">Learning now</em>' : ''}</b><small>${x.dialect ? esc(x.dialect) + ' · ' : ''}${esc(LEVEL_LABELS[x.level] || '')} · Edit or delete</small></span>${IC.arrow}</a>`).join('')}
       <a class="btn alt" href="#/start">${IC.plus} Learn another language</a></div>
     <button class="btn alt" data-act="out">Sign out</button>
     <p class="foot">Add Kinlingo to your home screen: in Safari, tap Share, then "Add to Home Screen".</p>
