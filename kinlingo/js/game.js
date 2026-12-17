@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171335';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171335';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171340';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171340';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -410,23 +410,36 @@ export function play(root, opts) {
       mic.classList.add('on');
       mic.querySelector('span').textContent = 'Listening…';
       setKin('hear');
-      recog.onresult = async ev => {
-        const res = ev.results[ev.results.length - 1];
-        const alts = [...res].map(a => a.transcript).filter(Boolean);
-        heard.textContent = `“${alts[0] || ''}”`;
-        if (!res.isFinal || !alts.length) return;
+      // iPhone often never marks a result as final: judge the last words heard once you pause
+      // (1.2 s of silence) or when listening ends, whichever comes first.
+      let last = [], judged = false, hush = null;
+      const finish = async () => {
+        if (judged || !last.length || R.done) return;
+        judged = true; clearTimeout(hush);
+        try { recog.stop(); } catch { /* already stopped */ }
+        const alts = last;
         const v = await verdict(alts);
         if (R.done) return;
         x.said = alts[0]; x.tip = v.tip;
         heard.textContent = `“${alts[0]}”`;
         if (v.verdict === 'right') return resolve(true, -1);
         tries += 1;
-        if (tries >= 2 || (rush && v.verdict === 'wrong')) return resolve(false, -1);
+        if (tries >= 2 || (rush && step === 'free' && v.verdict === 'wrong')) return resolve(false, -1);
         heard.innerHTML = `“${esc(alts[0])}”<span class="tip">${v.verdict === 'close' ? 'Almost.' : 'Not quite.'} ${esc(v.tip || 'Listen and try once more.')}</span>`;
         opts.speak(c);
       };
-      recog.onerror = e => { heard.textContent = e?.error === 'not-allowed' ? 'Allow the microphone for this site, then tap again.' : 'I could not hear you. Tap and try again.'; };
-      recog.onend = () => { const m = $('#mic'); if (m) { m.classList.remove('on'); m.querySelector('span').textContent = tries ? 'Try again' : 'Tap and speak'; } };
+      recog.continuous = false;
+      recog.onresult = ev => {
+        const res = ev.results[ev.results.length - 1];
+        const alts = [...res].map(a => a.transcript).filter(Boolean);
+        if (!alts.length) return;
+        last = alts;
+        heard.textContent = `“${alts[0]}”`;
+        clearTimeout(hush);
+        if (res.isFinal) finish(); else hush = setTimeout(finish, 1200);
+      };
+      recog.onerror = e => { if (last.length) return finish(); heard.textContent = e?.error === 'not-allowed' ? 'Allow the microphone for this site, then tap again.' : 'I could not hear you. Tap and try again.'; };
+      recog.onend = () => { const m = $('#mic'); if (m) { m.classList.remove('on'); m.querySelector('span').textContent = tries ? 'Try again' : 'Tap and speak'; } if (!judged && last.length) finish(); };
       try { recog.start(); } catch { heard.textContent = 'The microphone could not start. Tap again.'; }
     };
   }
