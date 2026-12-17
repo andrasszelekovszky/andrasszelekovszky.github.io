@@ -1,5 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170732';
+import { WT, shape, typeOf, ROLE_Q } from './shapes.js?v=202612170738';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170738';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,7 +16,7 @@ export const strip = s => String(s ?? '').replace(/[\[\]]/g, '');
 export function wordsHtml(card, small = false) {
   const w = card?.words;
   if (!w?.parts?.length) return '';
-  return `<div class="wds${small ? ' sm' : ''}">${w.parts.map(p => `<span class="wd"><b>${esc(p.w)}</b><i>${esc(p.m)}</i>${p.g && !small ? `<small>${esc(p.g)}</small>` : ''}</span>`).join('')}</div>${w.how && !small ? `<p class="how">${IC.link}${esc(w.how)}</p>` : ''}`;
+  return `<div class="wds${small ? ' sm' : ''}">${w.parts.map(p => { const t = typeOf(p); return `<span class="wd" style="--wc:${WT[t].c}" title="${WT[t].name}">${shape(t, small ? 10 : 12)}<b>${esc(p.w)}</b><i>${esc(p.m)}</i>${p.g && !small ? `<small>${esc(p.g)}</small>` : ''}</span>`; }).join('')}</div>${w.how && !small ? `<p class="how">${IC.link}${esc(w.how)}</p>` : ''}`;
 }
 
 const GOOD = ['Nice!', 'Great!', 'Excellent!', 'Well done!', 'Yes!', 'Perfect!'];
@@ -89,10 +90,34 @@ export const gapQuestions = (key, n = 99) => (key.drills || []).slice(0, n).map(
   card: { id: `k:${key.id}:g${i}`, front: d.sentence.replace('___', d.answer), back: d.meaning, note: d.why, to: d.sentence.replace('___', `[${d.answer}]`) },
   sentence: d.sentence, answer: d.answer, options: shuffle(d.options),
 }));
+// Montessori sentence analysis: find the verb (the heart), then ask "who?" and "what?" around it.
+export function spotQuestions(key) {
+  const out = [];
+  (key.lesson?.analysis || []).forEach((a, i) => {
+    const sentence = a.words.map(w => w.w).join(' ');
+    const card = { id: `k:${key.id}:a${i}`, front: sentence, back: a.meaning, note: '' };
+    const asks = [['role', 'verb', 'Tap the verb: the action, the heart of the sentence'], ['role', 'subject', 'Who does it? Tap the subject'], ['role', 'object', 'What or whom? Tap the object']];
+    asks.forEach(([by, v, prompt]) => {
+      const hit = a.words.map((w, j) => (w[by] === v ? j : -1)).filter(j => j >= 0);
+      if (hit.length && hit.length < a.words.length) out.push({ kind: 'spot', gtitle: key.title, card, words: a.words, hit, target: v, prompt });
+    });
+  });
+  return out;
+}
+// Montessori grammar box: build the sentence with word tiles coloured by word type.
+export function boxQuestions(key) {
+  return (key.lesson?.builds || []).map((b, i) => {
+    const order = shuffle(b.words.map((w, j) => j));
+    return { kind: 'build', gtitle: key.title, card: { id: `k:${key.id}:b${i}`, front: b.words.map(w => w.w).join(' '), back: b.meaning, note: '' },
+      answer: b.words.map(w => w.w).join(' '), tiles: order.map(j => b.words[j].w), ttypes: order.map(j => b.words[j].t) };
+  });
+}
 export function buildGrammar(key) {
-  const gaps = shuffle(gapQuestions(key));
-  const forms = shuffle(buildKey({ ...key, kind: 'grammar' }).filter(x => x.kind === 'kform')).slice(0, 3);
-  return [...gaps.slice(0, 8), ...forms].slice(0, 11);
+  const spots = spotQuestions(key).slice(0, 3);
+  const box = shuffle(boxQuestions(key)).slice(0, 3);
+  const gaps = shuffle(gapQuestions(key)).slice(0, 6);
+  const forms = shuffle(buildKey({ ...key, kind: 'grammar' }).filter(x => x.kind === 'kform')).slice(0, 2);
+  return [...spots, ...shuffle([...gaps, ...box]), ...forms].slice(0, 14);
 }
 export function buildBlitz(cards, all) {
   let qs = [];
@@ -205,11 +230,17 @@ export function play(root, opts) {
         <button class="listen" data-say aria-label="Play again">${IC.spk}<span>Tap to hear it again</span></button>${optsH}`;
       opts.speak(c);
     } else if (x.kind === 'build') {
-      $('#q').innerHTML = `${chip}<div class="qp"><h2 class="long">${esc(c.back)}</h2></div><p class="qs">Build it with the tiles</p>
+      $('#q').innerHTML = `${x.gtitle ? `<span class="qk gram">Grammar box · ${esc(x.gtitle)}</span>` : chip}<div class="qp"><h2 class="long">${esc(c.back)}</h2></div><p class="qs">${x.ttypes ? 'Build it: the shapes show each word type' : 'Build it with the tiles'}</p>
         <div id="ans" class="ans"></div><div id="pool" class="pool"></div>
         <button class="btn" id="chk" disabled>Check</button><div id="fb"></div>`;
       tiles();
       $('#chk').onclick = () => resolve(norm(R.sel.map(i => x.tiles[i]).join(' ')) === norm(x.answer), -1);
+    }
+    if (x.kind === 'spot') {
+      $('#q').innerHTML = `<span class="qk gram">Sentence analysis · ${esc(x.gtitle || opts.title)}</span><p class="qs">${esc(x.prompt)}</p>
+        <div class="spot">${x.words.map((w, j) => `<button class="sw" data-j="${j}" style="--wc:${WT[w.t]?.c || WT.other.c}">${shape(w.t, 12)}<b>${esc(w.w)}</b></button>`).join('')}</div>
+        <p class="mean small">${esc(c.back)}</p><div id="fb"></div>`;
+      $$('.spot .sw').forEach(b => (b.onclick = () => resolve(x.hit.includes(+b.dataset.j), +b.dataset.j)));
     }
     if (x.kind === 'say') sayQuestion(x, chip);
     $$('[data-say]').forEach(b => (b.onclick = () => opts.speak(c)));
@@ -277,8 +308,10 @@ export function play(root, opts) {
 
   function tiles() {
     const x = R.qs[R.i];
-    $('#ans').innerHTML = R.sel.map((i, k) => `<button class="tile" data-k="${k}">${esc(x.tiles[i])}</button>`).join('');
-    $('#pool').innerHTML = x.tiles.map((w, i) => `<button class="tile${R.sel.includes(i) ? ' used' : ''}" data-t="${i}">${esc(w)}</button>`).join('');
+    const tt = i => (x.ttypes ? ` style="--wc:${WT[x.ttypes[i]]?.c || WT.other.c}"` : '');
+    const ts = i => (x.ttypes ? shape(x.ttypes[i], 11) : '');
+    $('#ans').innerHTML = R.sel.map((i, k) => `<button class="tile${x.ttypes ? ' wt' : ''}" data-k="${k}"${tt(i)}>${ts(i)}${esc(x.tiles[i])}</button>`).join('');
+    $('#pool').innerHTML = x.tiles.map((w, i) => `<button class="tile${x.ttypes ? ' wt' : ''}${R.sel.includes(i) ? ' used' : ''}" data-t="${i}"${tt(i)}>${ts(i)}${esc(w)}</button>`).join('');
     $('#chk').disabled = !R.sel.length || R.done;
     $$('#pool .tile').forEach(b => (b.onclick = () => { if (R.done) return; sfx('tap'); R.sel.push(+b.dataset.t); tiles(); }));
     $$('#ans .tile').forEach(b => (b.onclick = () => { if (R.done) return; R.sel.splice(+b.dataset.k, 1); tiles(); }));
@@ -289,6 +322,7 @@ export function play(root, opts) {
     R.done = true;
     const x = R.qs[R.i];
     if (x.options) $$('.opt').forEach((b, j) => { b.disabled = true; if (norm(x.options[j]) === norm(x.answer)) b.classList.add('ok'); else if (j === i) b.classList.add('no'); });
+    if (x.kind === 'spot') { $$('.spot .sw').forEach((b, j) => { b.disabled = true; if (x.hit.includes(j)) b.classList.add('ok'); else if (j === i) b.classList.add('no'); }); $('.spot').classList.add('shown'); }
     if (x.kind === 'build') { $('#ans').classList.add(ok ? 'ok' : 'no'); $('#chk').hidden = true; $$('.tile').forEach(b => (b.disabled = true)); }
     if (x.kind === 'say') { clearInterval(qTimer); try { recog?.abort(); } catch { /* none */ } const j = $('#judge'); if (j) j.innerHTML = ''; const m = $('#mic'); if (m) m.disabled = true; }
     R.n++;
@@ -306,7 +340,7 @@ export function play(root, opts) {
     }
     comboUI();
     setKin(ok ? (R.combo >= 3 ? 'fire happy' : 'happy') : 'sad');
-    const picked = i >= 0 ? $$('.opt')[i] : x.kind === 'build' ? $('#ans') : null;
+    const picked = x.kind === 'spot' ? $$('.spot .sw')[i] : i >= 0 ? $$('.opt')[i] : x.kind === 'build' ? $('#ans') : null;
     if (picked) { picked.classList.add(ok ? 'pop' : 'shake'); }
     if (ok && blitz) flyXp(picked || $('#pk'), pts);
     if (!x.retry) opts.onAnswer(x.card, ok);
