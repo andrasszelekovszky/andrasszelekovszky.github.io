@@ -3,11 +3,11 @@
 // [front (target language), back (meaning), note]
 
 export const CONTEXTS = [
-  { id: 'cafe', title: 'At work: café', emoji: '☕' },
   { id: 'couple', title: 'With my partner', emoji: '💬' },
   { id: 'daily', title: 'Daily life', emoji: '🚋' },
   { id: 'family', title: 'With family', emoji: '🏡' },
   { id: 'travel', title: 'Travelling', emoji: '🧳' },
+  { id: 'cafe', title: 'At work: café', emoji: '☕' },
 ];
 
 const P = {

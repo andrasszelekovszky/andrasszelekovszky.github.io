@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612170924';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170924';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612170933';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170933';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -64,12 +64,12 @@ export function buildLesson(fresh, due, all) {
   return [...out, ...practice];
 }
 export const buildReview = (cards, all) => shuffle(cards.map(c => q(pick(['rev', 'listen', 'build', 'mean']), c, all)));
-// Ear training: the same phrases heard slowly, at normal speed, fast, then in a busy café.
+// Ear training: the same phrases heard slowly, at normal speed, fast, then with real-life noise.
 export const EAR = {
   slow: { label: 'Slow', rate: 0.78, icon: '🐢' },
   normal: { label: 'Normal speed', rate: 1, icon: '👂' },
-  fast: { label: 'Fast, like a customer', rate: 1.22, icon: '⚡' },
-  cafe: { label: 'In a busy café', rate: 1.08, noise: true, icon: '☕' },
+  fast: { label: 'Fast, like real life', rate: 1.22, icon: '⚡' },
+  cafe: { label: 'With real-life noise', rate: 1.08, noise: true, icon: '🔊' },
 };
 function earQ(stage, kind, card, all) {
   const e = { ...EAR[stage], stage };
@@ -77,7 +77,7 @@ function earQ(stage, kind, card, all) {
   if (kind === 'hear' && card.back) return { kind: 'hear', card, answer: card.back, options: options(card.back, all.map(c => c.back).filter(Boolean)), ear: e };
   return { kind: 'listen', card, answer: card.front, options: options(card.front, all.map(c => c.front)), ear: e };
 }
-// The speed climbs through the round however many phrases there are: slow, normal, fast, café.
+// The speed climbs through the round however many phrases there are: slow, normal, fast, then with noise.
 export function buildEar(cards, all, n = 10) {
   let c = shuffle(cards).slice(0, n);
   while (c.length && c.length < Math.min(n, 8)) c = c.concat(shuffle(cards).slice(0, Math.min(n, 8) - c.length));
