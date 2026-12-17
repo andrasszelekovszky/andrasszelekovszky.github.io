@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171238';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171238';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171252';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171252';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,6 +29,9 @@ function missBody(x, phrase) {
     return `<div class="fbans"><small>The ${ROLE_NAME[x.target] || 'answer'} is</small>
       <div class="pair">${right.map(w => `<span class="fbw">${shape(w.t, 14)}${esc(w.w)}</span>`).join(' ')}</div>
       <p>${esc(x.card.front)} · ${esc(x.card.back)}</p></div>`;
+  }
+  if (x.kind === 'mean' || x.kind === 'hear') {
+    return `<div class="fbans"><small>${esc(x.card.front)} means</small><div class="pair">${esc(x.card.back)}</div>${x.card.note ? `<p>${esc(x.card.note)}</p>` : ''}</div>`;
   }
   return `<div class="fbans"><small>Correct answer</small><div class="pair">${phrase}</div>
     <p>${esc(x.card.back)}${x.card.note ? ` · ${esc(x.card.note)}` : ''}</p></div>${wordsHtml(x.card, true)}`;
