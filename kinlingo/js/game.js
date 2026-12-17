@@ -1,5 +1,5 @@
 // The game: builds rounds from phrase cards and plays them.
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612161737';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612170722';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,7 +18,8 @@ export function wordsHtml(card, small = false) {
   return `<div class="wds${small ? ' sm' : ''}">${w.parts.map(p => `<span class="wd"><b>${esc(p.w)}</b><i>${esc(p.m)}</i>${p.g && !small ? `<small>${esc(p.g)}</small>` : ''}</span>`).join('')}</div>${w.how && !small ? `<p class="how">${IC.link}${esc(w.how)}</p>` : ''}`;
 }
 
-const GOOD = ['Right', 'Exactly', 'Well done', 'Yes', 'Correct'];
+const GOOD = ['Nice!', 'Great!', 'Excellent!', 'Well done!', 'Yes!', 'Perfect!'];
+const STREAK = n => (n >= 10 ? `${n} in a row!` : n >= 5 ? `${n} in a row!` : n >= 3 ? 'On fire!' : null);
 const flat = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ß ]+/g, ' ').replace(/\s+/g, ' ').trim();
 function similar(a, b) {
   a = flat(a); b = flat(b);
@@ -133,7 +134,7 @@ export function play(root, opts) {
     }, 100);
   }
 
-  function stop() { clearTimeout(R.auto); document.body.classList.remove('sheet'); clearInterval(timer); clearInterval(qTimer); try { recog?.abort(); } catch { /* none */ } document.body.classList.remove('playing'); }
+  function stop() { clearTimeout(R.auto); document.body.classList.remove('fbopen'); clearInterval(timer); clearInterval(qTimer); try { recog?.abort(); } catch { /* none */ } document.body.classList.remove('playing'); }
 
   // Kin in the corner: reacts to every answer, listens when you speak.
   function setKin(mood) {
@@ -165,7 +166,7 @@ export function play(root, opts) {
     if (!x) return finish();
     R.done = false; R.qt = Date.now(); R.sel = [];
     clearTimeout(R.auto);
-    document.body.classList.remove('sheet');
+    document.body.classList.remove('fbopen');
     if (R.i > 0 && !blitz) sfx('soft');
     setKin(R.combo >= 3 ? 'fire' : x.kind === 'intro' ? 'wave' : 'idle');
     const qel = $('#q'); qel.classList.remove('qin'); void qel.offsetWidth; qel.classList.add('qin');
@@ -307,26 +308,43 @@ export function play(root, opts) {
     setKin(ok ? (R.combo >= 3 ? 'fire happy' : 'happy') : 'sad');
     const picked = i >= 0 ? $$('.opt')[i] : x.kind === 'build' ? $('#ans') : null;
     if (picked) { picked.classList.add(ok ? 'pop' : 'shake'); }
-    if (ok) flyXp(picked || $('#pk'), pts);
+    if (ok && blitz) flyXp(picked || $('#pk'), pts);
     if (!x.retry) opts.onAnswer(x.card, ok);
     if (blitz) { setTimeout(() => { R.i++; ask(); }, ok ? 260 : 700); return; }
     if (x.kind !== 'mean') opts.speak(x.card);
-    $('#fb').innerHTML = `<div class="fb ${ok ? 'good' : 'bad'}">
-      <div class="fbk">${kin(ok ? 'happy' : 'sad')}</div>
-      <div><h3>${ok ? pick(GOOD) : 'Not quite'}${ok && pts ? ` <small>+${pts} XP</small>` : ''}</h3>
-        <div class="pair">${x.card.to ? `${x.card.from ? `<span class="kfrom">${hl(x.card.from)} → </span>` : ''}${hl(x.card.to)}` : esc(x.card.front)}</div><p>${esc(x.card.back)}${x.card.note ? ` · ${esc(x.card.note)}` : ''}</p>${wordsHtml(x.card, true)}</div>
-      <button class="btn bt" id="next">Continue</button></div>`;
-    document.body.classList.add('sheet');
-    const nextQ = () => { if (R.advanced === R.i) return; R.advanced = R.i; clearTimeout(R.auto); R.i++; ask(); };
+    // Like Duolingo: the verdict lands the instant you answer, right under your thumb.
+    const phrase = x.card.to ? `${x.card.from ? `<span class="kfrom">${hl(x.card.from)} → </span>` : ''}${hl(x.card.to)}` : esc(x.card.front);
+    $('#fb').innerHTML = ok
+      ? `<div class="fb good">
+      <div class="fbh"><span class="fbi">${IC.check || '✓'}</span><h3>${STREAK(R.combo) || pick(GOOD)}</h3>${pts ? `<b class="fbxp">+${pts} XP</b>` : ''}</div>
+      <div class="pair sm">${phrase}</div>
+      <button class="btn bt" id="next">Continue</button></div>`
+      : `<div class="fb bad">
+      <div class="fbh"><span class="fbi">${IC.x || '✕'}</span><h3>Correct answer:</h3></div>
+      <div class="pair">${phrase}</div><p>${esc(x.card.back)}${x.card.note ? ` · ${esc(x.card.note)}` : ''}</p>${wordsHtml(x.card, true)}
+      <button class="btn bt" id="next">Got it</button></div>`;
+    document.body.classList.add('fbopen');
+    const nextQ = () => { if (R.advanced === R.i) return; R.advanced = R.i; clearTimeout(R.auto); document.removeEventListener('pointerdown', R.skip, true); R.i++; ask(); };
     $('#next').onclick = nextQ;
-    $('#fb .fb').addEventListener('click', e => { if (ok && e.target.id !== 'next') nextQ(); });
-    // A right answer moves on by itself; a wrong one waits so the correction can be read.
-    if (ok && !reduceMotion()) {
-      const bar = $('#fb .fb');
-      const ms = x.kind === 'build' || x.kind === 'say' || x.kind === 'gap' ? 1900 : 1300;
-      bar.style.setProperty('--t', `${ms}ms`);
-      bar.classList.add('auto');
-      R.auto = setTimeout(nextQ, ms);
+    // A right answer moves on by itself in under a second; a tap anywhere skips the wait.
+    if (ok) {
+      R.skip = e => {
+        if (e.target.closest('#quit')) return;
+        e.preventDefault(); e.stopPropagation();
+        // swallow the click that follows this tap, so it cannot answer the next question
+        const eat = ev => { ev.preventDefault(); ev.stopPropagation(); };
+        document.addEventListener('click', eat, { capture: true, once: true });
+        setTimeout(() => document.removeEventListener('click', eat, true), 450);
+        nextQ();
+      };
+      setTimeout(() => { if (R.advanced !== R.i) document.addEventListener('pointerdown', R.skip, true); }, 120);
+      if (!reduceMotion()) {
+        const bar = $('#fb .fb');
+        const ms = x.kind === 'build' || x.kind === 'say' || x.kind === 'gap' ? 1200 : 800;
+        bar.style.setProperty('--t', `${ms}ms`);
+        bar.classList.add('auto');
+        R.auto = setTimeout(nextQ, ms);
+      }
     }
   }
 
