@@ -38,7 +38,7 @@
   --on: #ffffff;
   --ok-line: light-dark(#1f9d52, #3cc777);
   --ok-bg: light-dark(#dcf6e6, #123d24);
-  --bad-line: light-dark(var(--bad-line), #ff6b5e);
+  --bad-line: light-dark(#e5483a, #ff6b5e);
   --bad-bg: light-dark(#ffe4df, #47201c);
   --bad-d: #8a1c14;
   --warn: light-dark(#b86e00, #ffb547);
@@ -1112,3 +1112,14 @@ h3 { letter-spacing: 0; }
 
 svg.kin { cursor: pointer; }
 #pk svg.kin { cursor: default; }
+
+/* Missed answer: a calm verdict, the right answer under a small label, then its meaning */
+#fb .fb.bad { color: var(--ink); }
+#fb .fb.bad .fbh h3 { color: var(--bad); }
+.fbans { display: grid; gap: 4px; }
+.fbans small { font-size: var(--t-sm); font-weight: 600; color: var(--bad); }
+#fb .fb .fbans .pair { font-size: var(--t-xl); font-weight: 700; color: var(--ink); }
+#fb .fb .fbans p { margin: 0; color: var(--mut); font-size: var(--t-sm); }
+.fbw { display: inline-flex; align-items: center; gap: 6px; }
+#fb .fb.bad .btn { background: #e0483a; box-shadow: 0 4px 0 #a8281d; color: #fff; }
+#fb .fb.good .btn { background: #1fa555; box-shadow: 0 4px 0 #15803f; color: #fff; }

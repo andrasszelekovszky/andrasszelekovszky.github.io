@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171230';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171230';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171238';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171238';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -20,6 +20,19 @@ export function wordsHtml(card, small = false) {
 }
 
 const GOOD = ['Nice', 'Great', 'Excellent', 'Well done', 'Right', 'Perfect'];
+const MISS = ['Not quite', 'Almost', 'Not this time'];
+const ROLE_NAME = { verb: 'verb', subject: 'subject', object: 'object' };
+/** What a missed answer shows: the right answer under a small label, then what it means. */
+function missBody(x, phrase) {
+  if (x.kind === 'spot') {
+    const right = x.hit.map(j => x.words[j]);
+    return `<div class="fbans"><small>The ${ROLE_NAME[x.target] || 'answer'} is</small>
+      <div class="pair">${right.map(w => `<span class="fbw">${shape(w.t, 14)}${esc(w.w)}</span>`).join(' ')}</div>
+      <p>${esc(x.card.front)} · ${esc(x.card.back)}</p></div>`;
+  }
+  return `<div class="fbans"><small>Correct answer</small><div class="pair">${phrase}</div>
+    <p>${esc(x.card.back)}${x.card.note ? ` · ${esc(x.card.note)}` : ''}</p></div>${wordsHtml(x.card, true)}`;
+}
 const STREAK = n => (n >= 5 ? `${n} in a row` : n >= 3 ? 'On a roll' : null);
 const flat = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ß ]+/g, ' ').replace(/\s+/g, ' ').trim();
 function similar(a, b) {
@@ -398,8 +411,8 @@ export function play(root, opts) {
       <div class="pair sm">${phrase}</div>
       <button class="btn bt" id="next">Continue</button></div>`
       : `<div class="fb bad">
-      <div class="fbh"><span class="fbi">${IC.x || '✕'}</span><h3>Correct answer:</h3></div>
-      <div class="pair">${phrase}</div><p>${esc(x.card.back)}${x.card.note ? ` · ${esc(x.card.note)}` : ''}</p>${wordsHtml(x.card, true)}
+      <div class="fbh"><span class="fbi">${IC.x || '✕'}</span><h3>${pick(MISS)}</h3></div>
+      ${missBody(x, phrase)}
       <button class="btn bt" id="next">Got it</button></div>`;
     document.body.classList.add('fbopen');
     const nextQ = () => { if (R.advanced === R.i) return; R.advanced = R.i; clearTimeout(R.auto); document.removeEventListener('pointerdown', R.skip, true); R.i++; ask(); };
