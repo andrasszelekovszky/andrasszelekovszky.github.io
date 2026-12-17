@@ -82,20 +82,26 @@ export function kin(cls = 'idle') {
     <ellipse cx="60" cy="114" rx="46" ry="4.5" fill="var(--line)"/>
     <path class="branch" d="M2 100Q60 92 118 98" fill="none" stroke="#8a6a4a" stroke-width="7" stroke-linecap="round"/>
     <path class="tail" d="M96 76c12 2 18 12 16 22-2 10-12 14-19 9-6-5-3-13 3-13 5 0 6 6 2 7" fill="none" stroke-width="8" stroke-linecap="round"/>
-    <path class="leg" d="M86 80l8 9-3 7M52 82l-7 8 3 6" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="foot" d="M86 92q5 8 10 2M98 92q-4 9-9 3M42 92q4 8 9 2M54 92q-4 9-9 3" fill="none" stroke-width="3.5" stroke-linecap="round"/>
+    <path class="tailstripe" d="M96 76c12 2 18 12 16 22-2 10-12 14-19 9-6-5-3-13 3-13 5 0 6 6 2 7" fill="none" stroke-width="8" stroke-dasharray="2.2 5"/>
+    <g class="farlegs"><path class="limb-o" d="M60 78l3 10-2 5" stroke-width="8.1"/><path class="limb" d="M60 78l3 10-2 5" stroke-width="5.5"/><g class="foot2 far"><path class="limb-o" d="M61 93q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M61 93q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M61 93q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M61 93q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="68.6" cy="98.8" r="1.4"/><circle class="claw" cx="54.4" cy="99.8" r="1.4"/></g><path class="limb-o" d="M80 80l-3 9 2 4" stroke-width="8.1"/><path class="limb" d="M80 80l-3 9 2 4" stroke-width="5.5"/><g class="foot2 far"><path class="limb-o" d="M79 93q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M79 93q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M79 93q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M79 93q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="86.6" cy="98.8" r="1.4"/><circle class="claw" cx="72.4" cy="99.8" r="1.4"/></g></g>
     <path class="skin" d="M34 66c2-20 20-32 40-30 20 2 29 18 25 32-4 13-17 18-34 18H46c-10 0-14-9-12-20z"/>
+    <path class="scales" d="M54.6 45.0h.1M63.2 44.4h.1M68.8 43.8h.1M77.4 46.2h.1M49.4 50.8h.1M58.0 53.2h.1M66.6 52.6h.1M75.2 52.0h.1M80.8 51.4h.1M47.2 59.6h.1M52.8 59.0h.1M61.4 58.4h.1M70.0 57.8h.1M78.6 60.2h.1M87.2 59.6h.1M92.8 59.0h.1M50.6 64.8h.1M59.2 67.2h.1M64.8 66.6h.1M73.4 66.0h.1M82.0 65.4h.1M90.6 64.8h.1M54.0 73.0h.1M62.6 72.4h.1M71.2 71.8h.1M76.8 74.2h.1M85.4 73.6h.1" stroke-width="2" stroke-linecap="round"/>
     <path class="belly" d="M40 80q28 8 56-6-5 12-30 12-18 0-26-6z"/>
     <path class="band" d="M42 66q26-10 54-2" fill="none" stroke-width="5" stroke-linecap="round"/>
     <path class="ridge" d="M44 44l4-6 4 5 4-6 4 5 5-6 4 5 5-5 4 5 5-4 3 5" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
     <path class="spots" d="M66 52a4 4 0 1 0 .1 0zM80 50a3 3 0 1 0 .1 0zM74 72a3.5 3.5 0 1 0 .1 0zM88 66a3 3 0 1 0 .1 0z"/>
+    <g class="nearlegs"><path class="limb-o" d="M53 74l-8 11 3 7" stroke-width="9.6"/><path class="limb" d="M53 74l-8 11 3 7" stroke-width="7"/><g class="foot2 "><path class="limb-o" d="M48 92q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M48 92q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M48 92q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M48 92q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="55.6" cy="97.8" r="1.4"/><circle class="claw" cx="41.4" cy="98.8" r="1.4"/></g><path class="limb-o" d="M86 76l8 9-4 7" stroke-width="9.6"/><path class="limb" d="M86 76l8 9-4 7" stroke-width="7"/><g class="foot2 "><path class="limb-o" d="M90 92q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M90 92q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M90 92q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M90 92q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="97.6" cy="97.8" r="1.4"/><circle class="claw" cx="83.4" cy="98.8" r="1.4"/></g></g>
     <g class="hs">
       <path class="crest" d="M14 52C20 40 33 31 48 27c-3 11-3 21-1 31z"/>
+      <path class="casque" d="M20 47q12-9 25-14M28 52q8-6 17-9" fill="none" stroke-width="1.6" stroke-linecap="round"/>
       <path class="skin" d="M46 60c-4-8-14-12-26-11C9 50 1 57 2 64c1 6 9 9 20 9 11 0 20-5 24-13z"/>
       <path class="tongue" d="M3 66Q-6 72-2 80" fill="none" stroke="#e8577f" stroke-width="3" stroke-linecap="round"/>
       <circle class="tongue-tip" cx="-2" cy="81" r="3.5" fill="#e8577f"/>
       <g class="turrets"><circle cx="27" cy="58" r="11"/></g>
       <circle class="ring" cx="27" cy="58" r="8.5" fill="none" stroke-width="2"/>
+      <path class="creases" d="M27 47v2.5M18 52l2 1.5M36 52l-2 1.5M17 63l2.3-.8M37 63l-2.3-.8" fill="none" stroke-width="1.4" stroke-linecap="round"/>
+      <circle class="nostril" cx="7" cy="60" r="1.1"/>
+      <path class="scales" d="M14 70h.1M20 71h.1M26 70h.1M36 66h.1M40 60h.1" stroke-width="2.2" stroke-linecap="round"/>
       <circle cx="27" cy="58" r="6" fill="#fff"/>
       <g fill="#161616" class="eyes"><g class="trk"><circle class="e-n" cx="25.5" cy="58" r="3.2"/></g></g>
       <g fill="none" stroke="#161616" stroke-width="3" stroke-linecap="round">
@@ -105,12 +111,14 @@ export function kin(cls = 'idle') {
     </g>
     <g class="hf">
       <path class="crest" d="M12 50Q27 12 42 50z"/>
+      <path class="casque" d="M27 34v11M20 40q7 3 14 0" fill="none" stroke-width="1.6" stroke-linecap="round"/>
       <path class="skin" d="M27 38c13 1 22 12 21 26-1 12-10 19-21 19S7 76 6 64C5 50 14 39 27 38z"/>
       <path class="band" d="M14 76q13 7 26 0" fill="none" stroke-width="3" stroke-linecap="round"/>
       <g class="turrets"><circle cx="11" cy="58" r="10"/><circle cx="43" cy="58" r="10"/></g>
       <g fill="none" stroke-width="2" class="ringf"><circle cx="11" cy="58" r="7.5"/><circle cx="43" cy="58" r="7.5"/></g>
       <g fill="#fff"><circle cx="11" cy="58" r="5.5"/><circle cx="43" cy="58" r="5.5"/></g>
       <g fill="#161616" class="eyes"><g class="trk"><circle class="e-n" cx="11" cy="58" r="3"/></g><g class="trk2"><circle class="e-n" cx="43" cy="58" r="3"/></g></g>
+      <circle class="nostril" cx="24" cy="66" r="1"/><circle class="nostril" cx="30" cy="66" r="1"/>
       <circle cx="17" cy="70" r="3" fill="#e8577f" opacity=".35"/><circle cx="37" cy="70" r="3" fill="#e8577f" opacity=".35"/>
       <g fill="none" stroke="#161616" stroke-width="3" stroke-linecap="round">
         <path class="e-h" d="M6 60q5-6 10 0M38 60q5-6 10 0"/><path class="e-s" d="M4 47l11 4M50 47l-11 4"/>

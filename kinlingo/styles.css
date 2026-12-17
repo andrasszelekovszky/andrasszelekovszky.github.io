@@ -878,3 +878,73 @@ main.enter > * { animation-fill-mode: backwards; }
 .dict { width: 100%; font-size: 20px; padding: 14px; border-radius: 14px; border: 2px solid var(--line); margin: 12px 0; }
 .dict.ok { border-color: #22b35e; background: #dcfbe6; }
 .dict.no { border-color: #e5483a; background: #ffe1dc; }
+
+/* Kin, in detail: outlined limbs, gripping feet with claws, scales, casque, eye creases */
+.kin .limb-o { fill: none; stroke: color-mix(in srgb, var(--kc) 55%, #000); stroke-linecap: round; stroke-linejoin: round; }
+.kin .limb { fill: none; stroke: var(--kc); stroke-linecap: round; stroke-linejoin: round; }
+.kin .farlegs .limb { stroke: color-mix(in srgb, var(--kc) 72%, #000); }
+.kin .farlegs .limb-o { stroke: color-mix(in srgb, var(--kc) 45%, #000); }
+.kin .claw { fill: #4a3a2a; }
+.kin .scales { stroke: color-mix(in srgb, var(--kc) 40%, #fff); opacity: .5; }
+.kin .tailstripe { stroke: color-mix(in srgb, var(--kc) 60%, #000); opacity: .35; }
+.kin .casque { stroke: color-mix(in srgb, var(--kc) 50%, #000); opacity: .55; }
+.kin .creases { stroke: color-mix(in srgb, var(--kc) 50%, #000); opacity: .6; }
+.kin .nostril { fill: color-mix(in srgb, var(--kc) 40%, #000); }
+.kin.happy .limb { animation: chromaS 1.5s ease-in-out; }
+.bridgeanim .kin .farlegs, .pk .kin .scales, .pk .kin .creases, .logo .scales { display: none; }
+.session .link.small svg, .link svg { width: 16px; height: 16px; vertical-align: -3px; display: inline-block; }
+
+/* ---------- the grammar tree ---------- */
+.tchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.tchip { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 6px 10px; background: var(--card); color: var(--ink); font-weight: 700; font-size: 13px; border: 2px solid transparent; }
+.tchip i { width: 10px; height: 10px; border-radius: 50%; background: var(--tc); }
+.tchip small { color: var(--mut); font-weight: 600; }
+.tchip.on { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 12%, var(--bg)); }
+.gtree { position: relative; padding: 4px 0 8px; margin-bottom: 14px; }
+.gtree::before { content: ''; position: absolute; left: 50%; top: 34px; bottom: 44px; width: 16px; transform: translateX(-50%); border-radius: 8px; background: linear-gradient(90deg, #6d5136, #9a7652 45%, #7d5f40); }
+.tcrown { text-align: center; font-size: 46px; line-height: 1; position: relative; z-index: 1; }
+.tlev { position: relative; z-index: 1; text-align: center; margin: 14px 0 6px; }
+.tlev span { display: inline-block; background: #6d5136; color: #fff; font-weight: 800; font-size: 12px; border-radius: 99px; padding: 5px 12px; }
+.tb { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: center; min-height: 78px; color: var(--ink); text-decoration: none; z-index: 1; }
+.tb .tw { grid-column: 2; grid-row: 1; height: 7px; width: 70%; border-radius: 4px; background: #8a6a4a; }
+.tb.left .tw { justify-self: start; transform: translateX(-30%) rotate(14deg); }
+.tb.right .tw { justify-self: end; transform: translateX(30%) rotate(-14deg); }
+.tb .leaf { grid-row: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tb.left .leaf { grid-column: 1; flex-direction: row-reverse; text-align: end; }
+.tb.right .leaf { grid-column: 3; }
+.tb .tn { width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 800; position: relative; background: var(--bg); color: var(--mut); border: 3px solid color-mix(in srgb, var(--tc) 35%, var(--line)); }
+.tb .tn::after { content: ''; position: absolute; width: 14px; height: 8px; border-radius: 0 100% 0 100%; background: #3fbf6a; top: -6px; right: -4px; transform: rotate(-20deg); }
+.tb.left .tn::after { right: auto; left: -4px; transform: scaleX(-1) rotate(-20deg); }
+.tb .tn svg { width: 20px; height: 20px; stroke-width: 3.4; }
+.tb.done .tn { background: var(--tc); color: #fff; border-color: var(--tc); box-shadow: 0 3px 0 color-mix(in srgb, var(--tc) 60%, #000); }
+.tb.now .tn { background: #fff; color: var(--tc); border-color: var(--tc); box-shadow: 0 0 0 6px color-mix(in srgb, var(--tc) 22%, transparent); animation: nowpulse 2s ease-in-out infinite; }
+@keyframes nowpulse { 50% { box-shadow: 0 0 0 11px color-mix(in srgb, var(--tc) 10%, transparent); } }
+.tb .tc { display: grid; gap: 1px; min-width: 0; background: var(--bg); border-radius: 12px; padding: 6px 8px; border-left: 4px solid var(--tc); }
+.tb.left .tc { border-left: 0; border-right: 4px solid var(--tc); }
+.tb .tc b { font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+.tb .tc small { font-size: 11px; color: var(--mut); font-weight: 700; }
+.tb.now .tc { box-shadow: 0 4px 16px color-mix(in srgb, var(--tc) 25%, transparent); }
+.tb.now .tc small { color: var(--tc); }
+.tb.later .tc b { color: color-mix(in srgb, var(--ink) 70%, var(--bg)); }
+.tb.dim { opacity: .22; }
+.tb .tkin { position: absolute; width: 58px; top: -26px; z-index: 2; pointer-events: none; }
+.tb.left .tkin { right: calc(50% + 2px); transform: scaleX(-1); }
+.tb.right .tkin { left: calc(50% + 2px); }
+.tb.now .leaf { padding-top: 26px; }
+.troots { display: grid; justify-items: center; position: relative; z-index: 1; margin-top: -4px; }
+.troots svg { width: 200px; height: 40px; }
+.troots span { font-weight: 800; color: #6d5136; }
+@media (prefers-reduced-motion: reduce) { .tb.now .tn { animation: none; } }
+/* the mini tree on Explore */
+.gmini { display: grid; gap: 6px; margin: 4px 0 10px; position: relative; padding-left: 8px; }
+.gmini::before { content: ''; position: absolute; left: 28px; top: 10px; bottom: 20px; width: 8px; border-radius: 4px; background: #9a7652; }
+.gm { position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 10px; align-items: center; color: var(--ink); text-decoration: none; padding: 6px 0; }
+.gm .tn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--bg); color: var(--mut); border: 3px solid color-mix(in srgb, var(--tc) 35%, var(--line)); position: relative; z-index: 1; }
+.gm span { display: grid; gap: 2px; }
+.gm.later b { color: var(--mut); font-size: 15px; }
+.gm.later small { color: var(--mut); font-size: 12px; }
+.gm.now { background: color-mix(in srgb, var(--tc) 9%, var(--bg)); border-radius: 16px; padding: 10px 70px 10px 0; }
+.gm.now .tn { background: #fff; color: var(--tc); border-color: var(--tc); box-shadow: 0 0 0 5px color-mix(in srgb, var(--tc) 20%, transparent); }
+.gm.now b { font-size: 18px; }
+.gm.now small { color: var(--mut); }
+.gm .tkin { position: absolute; right: 4px; bottom: 4px; width: 64px; }

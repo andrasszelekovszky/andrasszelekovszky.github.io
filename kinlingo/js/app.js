@@ -1,10 +1,10 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170800';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170800';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170800';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612170800';
-import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612170800';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170800';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170800';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612170815';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612170815';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612170815';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612170815';
+import { sfx, confetti, kin, IC, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612170815';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612170815';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612170815';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -1765,22 +1765,21 @@ const gDoneToday = (cd) => { const k = gCurrent(cd); const st = k && cd.keyState
 function grammarSection(cd) {
   const path = gPath(cd);
   if (!path.length) {
-    return `<h2 class="sec">Grammar</h2><div class="gcard empty"><span class="kk">${IC.link}<small>Your grammar path</small></span>
-      <b>Grammar that grows with your phrases</b><p>A path of small steps, from your first sentences to B2. Each step is taught with your own phrases, and every new phrase practises the step you are on.</p>
-      <button class="btn" data-act="planpath">Plan my grammar path</button></div>`;
+    return `<h2 class="sec">Grammar</h2><div class="gcard empty"><span class="kk">${IC.link}<small>Your grammar tree</small></span>
+      <b>Grammar that grows with your phrases</b><p>A tree of small steps, from your first sentences to B2. Kin climbs it with you, one branch at a time.</p>
+      <button class="btn" data-act="planpath">Plant my grammar tree</button></div>`;
   }
   const now = gCurrent(cd);
   const done = path.filter(k => gDone(cd, k)).length;
-  if (!now) return `<h2 class="sec">Grammar</h2><div class="gcard"><b>Every step done</b><p>${done} grammar steps mastered.</p><button class="btn" data-act="planpath">Add the next steps</button></div>`;
+  if (!now) return `<h2 class="sec">Grammar</h2><div class="gcard"><b>The whole tree is climbed</b><p>${done} steps mastered.</p><button class="btn" data-act="planpath">Grow the next branches</button></div>`;
+  const i = gIndex(cd, now), ahead = path.slice(i + 1, i + 3).reverse();
   const uses = gPhrases(cd, now);
-  return `<h2 class="sec">Grammar <small class="dec g">${done}/${path.length} steps</small></h2>
-    <a class="gcard" href="#/k/${now.id}">
-      <span class="kk">${IC.link}<small>Step ${gIndex(cd, now) + 1}${now.level ? ` · ${esc(now.level)}` : ''} · working on now</small></span>
-      <b>${esc(now.title)}</b><p>${esc(now.lesson?.goal ? `After this step you can: ${now.lesson.goal}` : now.rule)}</p>
-      <span class="gbar"><i style="width:${(done / path.length) * 100}%"></i></span>
-      ${uses.length ? `<span class="guses">${IC.sparkle} In ${plural(uses.length, 'of your phrases', 'of your phrases')}: «${esc(uses[0].front)}»</span>` : '<span class="guses">Your next phrases will practise it.</span>'}
-    </a>
-    <a class="link" href="#/grammar">See the whole path</a>`;
+  return `<h2 class="sec">Grammar <small class="dec g">step ${i + 1} of ${path.length}</small></h2>
+    <div class="gmini">
+      ${ahead.map(k => `<a class="gm later" href="#/k/${k.id}" style="--tc:${TOPIC_C[topicOf(k)]}"><span class="tn">${gIndex(cd, k) + 1}</span><span><b>${esc(k.title)}</b><small>Next</small></span></a>`).join('')}
+      <a class="gm now" href="#/k/${now.id}" style="--tc:${TOPIC_C[topicOf(now)]}"><span class="tn">${i + 1}</span><span><b>${esc(now.title)}</b><small>${esc(now.lesson?.goal ? `You'll be able to: ${now.lesson.goal}` : now.rule)}</small>${uses.length ? `<small class="guses">${IC.sparkle} Already in ${plural(uses.length, 'of your phrases', 'of your phrases')}</small>` : ''}</span><span class="tkin">${kin('happy')}</span></a>
+    </div>
+    <div class="row2"><a class="btn cta" href="#/k/${now.id}">Continue step ${i + 1}</a><a class="btn alt" href="#/grammar">${IC.compass} Grammar tree</a></div>`;
 }
 async function planGrammar(c, el) {
   const label = el?.innerHTML;
@@ -1857,15 +1856,44 @@ function visualGuide(cd) {
   <h3 class="glevel">The sentence train</h3><p class="mut small gintro">Every sentence is a train of words. Watch which car the verb sits in: it is the rule that changes most between languages.</p>${sentenceTrain(a)}` : ''}
   ${sunStep ? `<h3 class="glevel">The verb sun</h3><p class="mut small gintro">From your step «${esc(sunStep.title)}».</p>${verbSun(sunStep.forms, sunStep.title)}` : ''}`;
 }
+// The grammar tree: Kin climbs from the roots (your first step) to the top (B2).
+// Each branch is a step, coloured by its chapter, so the whole of grammar reads like a mind map.
+const TOPIC_C = { verbs: '#e23b2e', order: '#f28c1b', nouns: '#2f6fe0', pronouns: '#8b5cf6', cases: '#22a35a', questions: '#ec5fa1', other: '#0e8a8a' };
+const LEVEL_NAME = { A1: 'First steps', A2: 'Everyday life', B1: 'On your own', B2: 'At ease' };
+function gTree(cd, filter) {
+  const path = gPath(cd), now = gCurrent(cd);
+  const levels = ['B2', 'B1', 'A2', 'A1', ''];
+  const chips = GUIDE.map(([t, name]) => { const ks = path.filter(k => topicOf(k) === t); return ks.length ? `<button class="tchip ${filter === t ? 'on' : ''}" data-act="tfilter" data-t="${t}" style="--tc:${TOPIC_C[t]}"><i></i>${esc(name)} <small>${ks.filter(k => gDone(cd, k)).length}/${ks.length}</small></button>` : ''; }).join('');
+  let side = 0;
+  const rows = levels.map(lv => {
+    const ks = path.filter(k => (k.level || '') === lv);
+    if (!ks.length) return '';
+    return `<div class="tlev"><span>${lv ? `${lv} · ${LEVEL_NAME[lv]}` : 'More'}</span></div>` + [...ks].reverse().map(k => {
+      const i = path.indexOf(k), t = topicOf(k), st = gDone(cd, k) ? 'done' : now && k.id === now.id ? 'now' : 'later';
+      side = 1 - side;
+      return `<a class="tb ${side ? 'left' : 'right'} ${st} ${filter && filter !== t ? 'dim' : ''}" href="#/k/${k.id}" style="--tc:${TOPIC_C[t]}">
+        <span class="tw"></span>
+        <span class="leaf"><span class="tn">${st === 'done' ? IC.check : i + 1}</span><span class="tc"><b>${esc(k.title)}</b><small>${esc(gTopicName(t))}${st === 'now' ? ' · you are here' : ''}</small></span></span>
+        ${st === 'now' ? `<span class="tkin">${kin('happy')}</span>` : ''}</a>`;
+    }).join('');
+  }).join('');
+  return `<p class="mut small gintro">Kin climbs from the roots to the top. Each branch is one step; its colour is its chapter. Tap a chapter to see its branches.</p>
+  <div class="tchips">${chips}</div>
+  <div class="gtree"><div class="tcrown">🌳</div>${rows}<div class="troots"><svg viewBox="0 0 200 40" aria-hidden="true"><path d="M100 0v14M100 12q-20 8-46 22M100 12q22 8 48 22M100 14q-6 12-20 24M100 14q8 12 22 24" fill="none" stroke="#8a6a4a" stroke-width="5" stroke-linecap="round"/></svg><span>Start</span></div></div>`;
+}
 async function renderGrammar() {
   loading();
   const cd = await ensureCourseData();
   const path = gPath(cd);
   const now = gCurrent(cd);
-  let tab = localStorage.getItem('kl.gtab') || 'path';
+  let tab = localStorage.getItem('kl.gtab') || 'tree';
+  if (tab === 'path') tab = 'tree';
+  let tfilter = null;
   const paint = (query = '') => {
     let body = '';
-    if (tab === 'path') {
+    if (tab === 'tree') {
+      body = path.length ? `${gTree(cd, tfilter)}<button class="btn alt" data-act="planpath">${IC.plus} Grow 6 more branches</button>` : `<p class="mut">No tree yet.</p><button class="btn" data-act="planpath">Plant my grammar tree</button>`;
+    } else if (tab === 'list') {
       let lastLevel = null;
       body = `<p class="mut small gintro">Small steps in the order you need them. The step you are on decides what your next phrases practise, so grammar and words grow together.</p>
       <div class="gpath">${path.map((k, i) => { const head = k.level && k.level !== lastLevel ? `<h3 class="glevel">${esc(k.level)}</h3>` : ''; lastLevel = k.level || lastLevel; return head + gStepRow(cd, k, i, now); }).join('') || '<p class="mut">No path yet.</p>'}</div>
@@ -1883,11 +1911,13 @@ async function renderGrammar() {
       <a class="back" href="#/explore">${IC.back} Explore</a>
       <div class="uhead" style="--pc:#0e8a8a"><small>${path.filter(k => gDone(cd, k)).length}/${path.length} steps done</small><h1>Grammar</h1><span class="pt">🧩</span></div>
       ${now ? `<a class="gnow" href="#/k/${now.id}"><small>Working on now</small><b>${esc(now.title)}</b><span>${esc(now.lesson?.goal || now.rule)}</span></a>` : ''}
-      <div class="seg" role="tablist">${[['path', 'Path'], ['guide', 'Guide'], ['shapes', 'Visual guide']].map(([v, l]) => `<button role="tab" aria-selected="${tab === v}" data-act="gtab" data-v="${v}">${l}</button>`).join('')}</div>
+      <div class="seg" role="tablist">${[['tree', 'Tree'], ['guide', 'Guide'], ['shapes', 'Visual guide']].map(([v, l]) => `<button role="tab" aria-selected="${tab === v}" data-act="gtab" data-v="${v}">${l}</button>`).join('')}</div>
       ${body}
     </div>`, 'explore');
     actions.planpath = (d, el) => planGrammar(course(), el);
     actions.gtab = d => { tab = d.v; localStorage.setItem('kl.gtab', tab); paint(); };
+    actions.tfilter = d => { tfilter = tfilter === d.t ? null : d.t; const y = window.scrollY; paint(); window.scrollTo(0, y); };
+    if (tab === 'tree' && !query && !tfilter) { const n = $('.tb.now'); if (n) n.scrollIntoView({ block: 'center' }); }
     const s = $('.gsearch');
     if (s) { s.oninput = () => { const pos = s.selectionStart; paint(s.value); const n = $('.gsearch'); n.focus(); n.setSelectionRange(pos, pos); }; }
   };
