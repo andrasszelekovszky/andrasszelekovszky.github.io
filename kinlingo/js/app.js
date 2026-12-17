@@ -1,11 +1,11 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612171209';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171209';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171209';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612171209';
-import { figure, dropFigures } from './figs.js?v=202612171209';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171209';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171209';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171209';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612171223';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171223';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171223';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612171223';
+import { figure, dropFigures } from './figs.js?v=202612171223';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171223';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171223';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171223';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -15,7 +15,7 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const main = $('#main');
 const tabs = $('#tabs');
 const KIN_COLORS = ['#2fcf6b', '#1a7fe8', '#ff8a1f', '#8b5cf6', '#ff4fa0', '#12b886'];
-const PATH_COLORS = ['#1a7fe8', '#f26511', '#8b5cf6', '#12a26b', '#e8457f', '#0a95b8', '#1f3b60', '#c2410c'];
+const PATH_COLORS = ['var(--c-lagoon)', 'var(--c-mango)', 'var(--c-violet)', 'var(--c-teal)', 'var(--c-rose)', 'var(--c-ochre)'];
 const RELATIONS = { partner: 'Partner', friend: 'Friend', family: 'Family', colleague: 'Colleague' };
 const LEVEL_LABELS = { beginner: 'Complete beginner', a2: 'I know the basics', b1: 'I can get by', b2: 'Fairly fluent' };
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -1050,16 +1050,16 @@ async function renderExplore() {
     ? `<button class="ptool" data-act="${act}">${icon}<b>${title}</b><small>${line}</small></button>`
     : `<div class="ptool lockedt">${icon}<b>${title}</b><small>${lockKey ? lockLine(lockKey) : line}</small></div>`;
   view(`<header class="top slim"><div class="wrap"><h1>Explore</h1><p>${esc(c.target_name)}${c.dialect ? ` · ${esc(c.dialect)}` : ''}</p></div></header>
-  <nav class="xnav" aria-label="Sections">${[['sit', '#1a7fe8', 'Situations'], ['gram', '#0e8a8a', 'Grammar'], ['keys', '#b5651d', 'Keys'], ['prac', '#f26511', 'Practice']].map(([id, col, t]) => `<a href="#x-${id}" data-act="xjump" data-to="x-${id}" style="--xc:${col}">${t}</a>`).join('')}</nav>
+  <nav class="xnav" aria-label="Sections">${[['sit', 'var(--c-lagoon)', 'Situations'], ['gram', 'var(--c-teal)', 'Grammar'], ['keys', 'var(--c-ochre)', 'Keys'], ['prac', 'var(--c-mango)', 'Practice']].map(([id, col, t]) => `<a href="#x-${id}" data-act="xjump" data-to="x-${id}" style="--xc:${col}">${t}</a>`).join('')}</nav>
   <div class="wrap pad xwrap">
-    ${zone('sit', '#1a7fe8', IC.compass, 'Situations', 'Phrases for each part of your life. Tap one to learn it.', sits.length ? `${learnedSits}/${sits.length} discovered` : '', `<div class="paths">
+    ${zone('sit', 'var(--c-lagoon)', IC.compass, 'Situations', 'Phrases for each part of your life. Tap one to learn it.', sits.length ? `${learnedSits}/${sits.length} discovered` : '', `<div class="paths">
       ${sits.map(x2 => tile(x2.s, x2, PATH_COLORS[x2.i % PATH_COLORS.length])).join('')}
-      ${loose.cards.length ? tile({ id: 'none', title: 'From your people', emoji: '🎁' }, loose, '#c2417a') : ''}
+      ${loose.cards.length ? tile({ id: 'none', title: 'From your people', emoji: '🎁' }, loose, 'var(--c-rose)') : ''}
       <button class="path add" data-act="newsit"><span class="pt">${IC.plus}</span><span><h3>New situation</h3><small>Name it, I write it</small></span></button>
     </div>`)}
-    ${zone('gram', '#0e8a8a', IC.link, 'Grammar', 'How sentences are built, one small step at a time.', path.length ? `step ${gnow ? gIndex(cd, gnow) + 1 : path.length} of ${path.length}` : '', grammarSection(cd))}
-    ${zone('keys', '#b5651d', IC.key, 'Keys', 'Patterns that unlock many words at once.', isOpen('keys') && keyCount ? `${keyCount} keys` : '', isOpen('keys') ? keysSection(cd) : `<div class="locked">${IC.key}<span><b>Keys that open many words at once</b><small>${lockLine('keys')}</small></span></div>`)}
-    ${zone('prac', '#f26511', IC.bolt, 'Practice', 'Extra training whenever you want it.', '', `<div class="ptools">
+    ${zone('gram', 'var(--c-teal)', IC.link, 'Grammar', 'How sentences are built, one small step at a time.', path.length ? `step ${gnow ? gIndex(cd, gnow) + 1 : path.length} of ${path.length}` : '', grammarSection(cd))}
+    ${zone('keys', 'var(--c-ochre)', IC.key, 'Keys', 'Patterns that unlock many words at once.', isOpen('keys') && keyCount ? `${keyCount} keys` : '', isOpen('keys') ? keysSection(cd) : `<div class="locked">${IC.key}<span><b>Keys that open many words at once</b><small>${lockLine('keys')}</small></span></div>`)}
+    ${zone('prac', 'var(--c-mango)', IC.bolt, 'Practice', 'Extra training whenever you want it.', '', `<div class="ptools">
       ${tool('ear', IC.spk, 'Ear training', 'Slow, fast, then with real-life noise', earPool(cd).length >= 4)}
       ${tool('review', IC.repeat, 'Repeat', dueCards(cd).length ? `${plural(dueCards(cd).length, 'phrase')} due` : 'Nothing due now', dueCards(cd).length > 0)}
       ${tool('blitz', IC.bolt, 'Blitz', `60 seconds, as many as you can${S.stats.blitz_best ? ` · best ${S.stats.blitz_best}` : ''}`, isOpen('blitz'), 'blitz')}
