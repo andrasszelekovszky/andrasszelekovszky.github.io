@@ -2,6 +2,6 @@
 # Gives every file a new ?v= so phones load the newest version at once instead of a cached copy.
 V=$(date +%Y%m%d%H%M)
 cd "$(dirname "$0")"
-sed -i -E "s#(styles\.css|js/app\.js)(\?v=[0-9]+)?\"#\1?v=$V\"#g" index.html
-sed -i -E "s#from '\./([a-z]+)\.js(\?v=[0-9]+)?'#from './\1.js?v=$V'#g" js/*.js
+sed -i -E "s#(styles\.css|js/app\.js|js/hl/kernel\.js)(\?v=[0-9]+)?\"#\1?v=$V\"#g" index.html
+sed -i -E "s#from '\./([a-z/]+)\.js(\?v=[0-9]+)?'#from './\1.js?v=$V'#g" js/*.js
 echo "version $V"

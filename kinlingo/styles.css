@@ -1085,3 +1085,15 @@ small { line-height: 1.35; }
 .pick svg.ic, .qk svg.ic, .chip svg.ic { width: 16px; height: 16px; vertical-align: -3px; }
 .pr0 .n svg.ic { width: 18px; height: 18px; }
 h3 { letter-spacing: 0; }
+
+/* Hairline figures heading each Explore zone: one stroke, tinted by the zone */
+.xfig {
+  aspect-ratio: 16 / 9; overflow: hidden; cursor: crosshair;
+  --hairline-plate: color-mix(in srgb, var(--xc) 5%, var(--bg));
+  --hairline-hi: var(--xc);
+  --hairline-edge: color-mix(in srgb, var(--xc) 38%, var(--mut));
+  --hairline-mid: color-mix(in srgb, var(--xc) 20%, color-mix(in srgb, var(--mut) 45%, var(--bg)));
+  --hairline-lo: color-mix(in srgb, var(--xc) 12%, var(--line));
+  --hairline-stroke: 1.1;
+}
+.xfig .xstage { width: 100%; aspect-ratio: 5 / 4; margin-top: -10%; }

@@ -1,10 +1,11 @@
-import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612171157';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171157';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171157';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612171157';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171157';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171157';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171157';
+import { sb, q, ai, naturalVoice, pushFn, SITE, BUCKET } from './db.js?v=202612171209';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171209';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171209';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612171209';
+import { figure, dropFigures } from './figs.js?v=202612171209';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171209';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171209';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171209';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -148,6 +149,7 @@ document.addEventListener('submit', e => {
 });
 
 function view(html, tab) {
+  dropFigures();
   actions = {};
   forms = {};
   document.body.classList.remove('playing');
@@ -1042,6 +1044,7 @@ async function renderExplore() {
   // Each part of Explore is its own zone: colour, icon, one line on what it is for.
   const zone = (id, colour, icon, title, line, badge, body) => `<section class="xsec" id="x-${id}" style="--xc:${colour}">
     <div class="xhead"><span class="xi">${icon}</span><div><h2>${title}${badge ? ` <small>${badge}</small>` : ''}</h2><p>${line}</p></div></div>
+    <div class="xfig" data-fig="${{ sit: 'notebook', gram: 'train', keys: 'keyring', prac: 'belt' }[id]}"></div>
     <div class="xbody">${body}</div></section>`;
   const tool = (act, icon, title, line, open, lockKey) => open
     ? `<button class="ptool" data-act="${act}">${icon}<b>${title}</b><small>${line}</small></button>`
@@ -1064,6 +1067,7 @@ async function renderExplore() {
       <a class="ptool" href="#/log">${IC.pen}<b>Log</b><small>What you heard today</small></a>
     </div>`)}
   </div>`, 'explore');
+  $$('[data-fig]').forEach(el => figure(el, el.dataset.fig));
   actions.xjump = d => document.getElementById(d.to)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   actions.blitz = () => startBlitz();
   actions.rush = () => startRush();
