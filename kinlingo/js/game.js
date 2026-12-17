@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171017';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171017';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171157';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171157';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,8 +19,8 @@ export function wordsHtml(card, small = false) {
   return `<div class="wds${small ? ' sm' : ''}">${w.parts.map(p => { const t = typeOf(p), c = colourOf(p); return `<span class="wd" style="--wc:${c}" title="${WT[t].name}">${shape(t, small ? 10 : 12, c)}<b>${p.e && !small ? `<span class="we">${esc(p.e)}</span>` : ''}${esc(p.w)}</b><i>${esc(p.m)}</i>${p.g && !small ? `<small>${esc(p.g)}</small>` : ''}</span>`; }).join('')}</div>${w.how && !small ? `<p class="how">${IC.link}${esc(w.how)}</p>` : ''}`;
 }
 
-const GOOD = ['Nice!', 'Great!', 'Excellent!', 'Well done!', 'Yes!', 'Perfect!'];
-const STREAK = n => (n >= 10 ? `${n} in a row!` : n >= 5 ? `${n} in a row!` : n >= 3 ? 'On fire!' : null);
+const GOOD = ['Nice', 'Great', 'Excellent', 'Well done', 'Right', 'Perfect'];
+const STREAK = n => (n >= 5 ? `${n} in a row` : n >= 3 ? 'On a roll' : null);
 const flat = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ß ]+/g, ' ').replace(/\s+/g, ' ').trim();
 function similar(a, b) {
   a = flat(a); b = flat(b);
@@ -66,10 +66,10 @@ export function buildLesson(fresh, due, all) {
 export const buildReview = (cards, all) => shuffle(cards.map(c => q(pick(['rev', 'listen', 'build', 'mean']), c, all)));
 // Ear training: the same phrases heard slowly, at normal speed, fast, then with real-life noise.
 export const EAR = {
-  slow: { label: 'Slow', rate: 0.78, icon: '🐢' },
-  normal: { label: 'Normal speed', rate: 1, icon: '👂' },
-  fast: { label: 'Fast, like real life', rate: 1.22, icon: '⚡' },
-  cafe: { label: 'With real-life noise', rate: 1.08, noise: true, icon: '🔊' },
+  slow: { label: 'Slow', rate: 0.78, icon: IC.slow },
+  normal: { label: 'Normal speed', rate: 1, icon: IC.ear },
+  fast: { label: 'Fast, like real life', rate: 1.22, icon: IC.bolt },
+  cafe: { label: 'With real-life noise', rate: 1.08, noise: true, icon: IC.spk },
 };
 function earQ(stage, kind, card, all) {
   const e = { ...EAR[stage], stage };
