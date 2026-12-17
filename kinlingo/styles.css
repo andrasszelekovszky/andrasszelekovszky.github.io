@@ -1134,3 +1134,21 @@ mark { background: none; color: var(--mark); font-weight: 700; text-decoration: 
 .gtab.conj2 td { padding-inline-end: 18px; }
 .gtab.conj2 tr > *:nth-child(3) { border-inline-start: 1px solid var(--line); }
 .gtab.conj2 tr.extra th, .gtab.conj2 tr.extra td { background: var(--card); }
+
+/* New phrase: one reading order, quiet chrome */
+#q .intro { background: var(--bg); border: 1px solid var(--line); gap: 6px; }
+.intro .mean { font-size: var(--t-lg); color: var(--mut); margin: 0 0 6px; }
+.iw { display: flex; flex-wrap: wrap; gap: 14px 18px; padding: 14px 0 4px; border-top: 1px solid var(--line); }
+.iwd { display: grid; justify-items: start; gap: 2px; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-align: start; cursor: pointer; }
+.iwd .iws { height: 10px; display: flex; align-items: center; }
+.iwd b { font-size: var(--t-lg); font-weight: 700; line-height: 1.2; }
+.iwd i { font-style: normal; font-size: var(--t-sm); color: var(--mut); line-height: 1.3; }
+.iwd small { display: none; font-size: var(--t-xs); color: var(--mut2); }
+.iwd.open small { display: block; }
+.iwd.open b { text-decoration: underline 2px var(--wc); text-underline-offset: 4px; }
+.inote { margin: 10px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--t-md); line-height: 1.5; color: var(--ink); }
+.imeta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0 0; font-size: var(--t-sm); color: var(--mut); }
+.imeta span { display: inline-flex; align-items: center; gap: 4px; }
+.imeta svg { width: 13px; height: 13px; color: var(--c-rose); }
+/* iPhone Safari floats its toolbar over the bottom of the page: keep the last button clear of it */
+@supports (-webkit-touch-callout: none) { #play { padding-bottom: calc(84px + env(safe-area-inset-bottom)); } }

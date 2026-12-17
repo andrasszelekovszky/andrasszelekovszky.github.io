@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171255';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171255';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171300';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171300';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,9 +16,22 @@ export const strip = s => String(s ?? '').replace(/[\[\]]/g, '');
 export function wordsHtml(card, small = false) {
   const w = card?.words;
   if (!w?.parts?.length) return '';
-  return `<div class="wds${small ? ' sm' : ''}">${w.parts.map(p => { const t = typeOf(p), c = colourOf(p); return `<span class="wd" style="--wc:${c}" title="${WT[t].name}">${shape(t, small ? 10 : 12, c)}<b>${p.e && !small ? `<span class="we">${esc(p.e)}</span>` : ''}${esc(p.w)}</b><i>${esc(p.m)}</i>${p.g && !small ? `<small>${esc(p.g)}</small>` : ''}</span>`; }).join('')}</div>${w.how && !small ? `<p class="how">${IC.link}${esc(w.how)}</p>` : ''}`;
+  return `<div class="wds${small ? ' sm' : ''}">${w.parts.map(p => { const t = typeOf(p), c = colourOf(p); return `<span class="wd" style="--wc:${c}" title="${WT[t].name}">${shape(t, small ? 10 : 12, c)}<b>${esc(p.w)}</b><i>${esc(p.m)}</i>${p.g && !small ? `<small>${esc(p.g)}</small>` : ''}</span>`; }).join('')}</div>${w.how && !small ? `<p class="how">${IC.link}${esc(w.how)}</p>` : ''}`;
 }
 
+
+// A new phrase reads in one order: the phrase, its meaning, each word glossed under it, one note.
+// A word's grammar opens when you tap it, so nothing competes at first glance.
+const firstSentence = t => (String(t || '').match(/^[^.!?]+[.!?]?/) || [''])[0].trim();
+function introWords(c) {
+  const parts = c.words?.parts;
+  if (!parts?.length) return '';
+  return `<div class="iw" aria-label="Word by word">${parts.map(p => { const t = typeOf(p), col = colourOf(p); return `<button type="button" class="iwd" style="--wc:${col}"><span class="iws">${shape(t, 8, col)}</span><b>${esc(p.w)}</b><i>${esc(p.m || '')}</i>${p.g ? `<small>${esc(p.g)}</small>` : ''}</button>`; }).join('')}</div>`;
+}
+function introNote(c) {
+  const t = c.note || firstSentence(c.words?.how);
+  return t ? `<p class="inote">${esc(t.length > 160 ? `${t.slice(0, 157).trim()}…` : t)}</p>` : '';
+}
 const GOOD = ['Nice', 'Great', 'Excellent', 'Well done', 'Right', 'Perfect'];
 const MISS = ['Not quite', 'Almost', 'Not this time'];
 const ROLE_NAME = { verb: 'verb', subject: 'subject', object: 'object' };
@@ -34,7 +47,7 @@ function missBody(x, phrase) {
     return `<div class="fbans"><small>${esc(x.card.front)} means</small><div class="pair">${esc(x.card.back)}</div>${x.card.note ? `<p>${esc(x.card.note)}</p>` : ''}</div>`;
   }
   return `<div class="fbans"><small>Correct answer</small><div class="pair">${phrase}</div>
-    <p>${esc(x.card.back)}${x.card.note ? ` · ${esc(x.card.note)}` : ''}</p></div>${wordsHtml(x.card, true)}`;
+    <p>${esc(x.card.back)}</p></div>`;
 }
 const STREAK = n => (n >= 5 ? `${n} in a row` : n >= 3 ? 'On a roll' : null);
 const flat = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ß ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -251,9 +264,10 @@ export function play(root, opts) {
     } else if (x.kind === 'intro') {
       $('#q').innerHTML = `${chip}<p class="qs new">New phrase</p>
         <div class="intro"><div class="qp"><h2 class="${c.front.length > 22 ? 'long' : ''}">${esc(c.front)}</h2>${voiceBtn}</div>
-        <p class="mean">${esc(c.back)}</p>${wordsHtml(c)}${c.gtitle ? `<span class="gchip">${IC.link}Grammar · ${esc(c.gtitle)}</span>` : ''}${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}
-        ${opts.voiceName?.(c) ? `<span class="cv">${IC.heart} ${esc(opts.voiceName(c))}'s voice</span>` : ''}</div>
+        <p class="mean">${esc(c.back)}</p>${introWords(c)}${introNote(c)}
+        ${c.gtitle || opts.voiceName?.(c) ? `<p class="imeta">${c.gtitle ? `<span>Grammar: ${esc(c.gtitle)}</span>` : ''}${opts.voiceName?.(c) ? `<span>${IC.heart} ${esc(opts.voiceName(c))}'s voice</span>` : ''}</p>` : ''}</div>
         <button class="btn" id="got">Got it</button>`;
+      $$('#q .iwd').forEach(b => (b.onclick = () => b.classList.toggle('open')));
       opts.speak(c);
       $('#got').onclick = () => { sfx('tap'); R.i++; ask(); };
     } else if (x.kind === 'mean') {
