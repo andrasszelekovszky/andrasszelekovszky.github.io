@@ -1157,3 +1157,6 @@ mark { background: none; color: var(--mark); font-weight: 700; text-decoration: 
 .heard .tip { display: block; margin-top: 8px; color: var(--ink); font-size: var(--t-md); }
 #judge .link { display: block; margin: 8px auto 0; }
 #fb .fb .fbans .said { margin: 0 0 6px; color: var(--ink); font-size: var(--t-md); }
+
+/* Speak up steps: repeat after Kin, first-letter hint, from memory */
+.sayhint { font-size: var(--t-xl); font-weight: 600; letter-spacing: .04em; color: var(--mut); margin: 4px 0 0; font-variant-ligatures: none; }

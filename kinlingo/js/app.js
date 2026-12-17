@@ -1,11 +1,11 @@
-import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, SITE, BUCKET } from './db.js?v=202612171327';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171327';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171327';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612171327';
-import { figure, dropFigures } from './figs.js?v=202612171327';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171327';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171327';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171327';
+import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, SITE, BUCKET } from './db.js?v=202612171335';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171335';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171335';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612171335';
+import { figure, dropFigures } from './figs.js?v=202612171335';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171335';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171335';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171335';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -1072,7 +1072,7 @@ async function renderExplore() {
       ${tool('ear', IC.spk, 'Ear training', 'Slow, fast, then with real-life noise', earPool(cd).length >= 4)}
       ${tool('review', IC.repeat, 'Repeat', dueCards(cd).length ? `${plural(dueCards(cd).length, 'phrase')} due` : 'Nothing due now', dueCards(cd).length > 0)}
       ${tool('blitz', IC.bolt, 'Blitz', `60 seconds, as many as you can${S.stats.blitz_best ? ` · best ${S.stats.blitz_best}` : ''}`, isOpen('blitz'), 'blitz')}
-      ${tool('rush', IC.mic, 'Speak up', 'Say it out loud, against the clock', isOpen('rush'), 'rush')}
+      ${tool('rush', IC.mic, 'Speak up', 'Repeat, then say it from memory', isOpen('rush'), 'rush')}
       <a class="ptool" href="#/log">${IC.pen}<b>Log</b><small>What you heard today</small></a>
     </div>`)}
   </div>`, 'explore');
@@ -1311,7 +1311,7 @@ function startRush() {
   const mine = seen.filter(x => /^you say this/i.test(x.note));
   const pool = mine.length >= 5 ? mine : seen;
   if (pool.length < 3) return toast('Learn a few phrases first.');
-  runRound('rush', 'Morning rush', buildRush(pool));
+  runRound('rush', 'Morning rush', buildRush(pool, id => cd.states.get(id)));
 }
 function startBlitz() {
   const cd = S.cd;

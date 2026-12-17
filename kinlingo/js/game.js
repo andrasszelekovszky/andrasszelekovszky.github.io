@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171327';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171327';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612171335';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612171335';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -119,7 +119,32 @@ export function buildEar(cards, all, n = 10) {
 }
 // Two listening questions for the daily session: one easy, one real.
 export const earPair = (cards, all) => { const c = shuffle(cards).slice(0, 2); return c.length < 2 ? [] : [earQ('normal', 'hear', c[0], all), earQ(c[1].front.split(' ').length <= 6 ? 'fast' : 'cafe', 'dict', c[1], all)]; };
-export const buildRush = cards => shuffle(cards).slice(0, 8).map(card => ({ kind: 'say', card, answer: card.front }));
+// Speak up climbs with each phrase: repeat it after Kin while you see it, then say it from its
+// meaning with the first letters as a hint, and only phrases you know well come from memory against
+// the clock. A round goes from easy to hard, short phrases first.
+const wordList = t => String(t || '').trim().split(/\s+/).filter(Boolean);
+function sayStep(st) {
+  const reps = st?.reps ?? 0, lapses = st?.lapses ?? 0;
+  if (reps <= 1 || (lapses >= 2 && reps < 3)) return 'echo';
+  if (reps <= 3) return 'hint';
+  return 'free';
+}
+export function hintOf(front) {
+  return wordList(front).map(w => { const m = w.match(/^([^\p{L}\p{N}]*)([\p{L}\p{N}])([\p{L}\p{N}'’-]*)(.*)$/u); return m ? `${m[1]}${m[2]}${m[3].replace(/./g, '_')}${m[4]}` : w; }).join(' ');
+}
+const RANK = { echo: 0, hint: 1, free: 2 };
+export function buildRush(cards, stateOf = () => null) {
+  const all = shuffle(cards).map(card => {
+    let step = sayStep(stateOf(card.id));
+    // long sentences wait until they are well known
+    if (wordList(card.front).length > 6 && step === 'free' && (stateOf(card.id)?.reps ?? 0) < 6) step = 'hint';
+    if (wordList(card.front).length > 8 && step === 'hint') step = 'echo';
+    return { kind: 'say', card, answer: card.front, step };
+  });
+  const pick = [...all.filter(x => x.step === 'echo').slice(0, 4), ...all.filter(x => x.step === 'hint').slice(0, 3), ...all.filter(x => x.step === 'free').slice(0, 3)];
+  const round = (pick.length >= 5 ? pick : all).slice(0, 8);
+  return round.sort((a, b) => RANK[a.step] - RANK[b.step] || wordList(a.card.front).length - wordList(b.card.front).length);
+}
 // A key round. Passage keys (bridge): decode the new word back to one you know, then build it with the key.
 // Other keys: find the form the key makes, then say what it means.
 export function buildKey(key) {
@@ -330,16 +355,21 @@ export function play(root, opts) {
   function sayQuestion(x, chip) {
     const c = x.card;
     let tries = 0, busy = false;
-    $('#q').innerHTML = `${chip}<p class="qs">${rush ? 'A customer is waiting. Say it out loud:' : 'Say it out loud:'}</p>
-      <div class="qp"><h2 class="long">${esc(c.back)}</h2></div>
-      ${rush ? '<div class="tbar"><i id="tb"></i></div>' : ''}
+    const step = x.step || 'free', timed = rush && step !== 'echo';
+    const ask = step === 'echo' ? 'Listen, then say it after Kin:' : step === 'hint' ? 'Say it. The first letters help:' : rush ? 'A customer is waiting. Say it out loud:' : 'Say it out loud:';
+    $('#q').innerHTML = `${chip}<p class="qs">${ask}</p>
+      ${step === 'echo'
+        ? `<div class="qp"><h2 class="long">${esc(c.front)}</h2><button class="ib say" id="again" aria-label="Listen again">${IC.spk}</button></div><p class="mean">${esc(c.back)}</p>`
+        : `<div class="qp"><h2 class="long">${esc(c.back)}</h2></div>${step === 'hint' ? `<p class="sayhint" aria-label="First letters">${esc(hintOf(c.front))}</p>` : ''}`}
+      ${timed ? '<div class="tbar"><i id="tb"></i></div>' : ''}
       <div class="saybox">
         ${SR ? `<button class="mic-btn" id="mic">${IC.mic}<span>Tap and speak</span></button>` : '<p class="mut small">Say it out loud, then check the answer.</p>'}
         <p id="heard" class="heard" aria-live="polite"></p>
       </div>
       <div id="judge"><button class="link" id="reveal">${SR ? 'I can’t say it yet' : 'Show the answer'}</button></div><div id="fb"></div>`;
-    if (rush) {
-      const t0 = Date.now(), T = 15000;
+    if (step === 'echo') { opts.speak(c); const ag = $('#again'); if (ag) ag.onclick = () => opts.speak(c); }
+    if (timed) {
+      const t0 = Date.now(), T = step === 'hint' ? 25000 : 15000;
       qTimer = setInterval(() => {
         const left = Math.max(0, T - (Date.now() - t0));
         const tb = $('#tb'); if (tb) tb.style.width = `${(left / T) * 100}%`;
