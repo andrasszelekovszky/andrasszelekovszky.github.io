@@ -1,0 +1,3 @@
+{ "name": "Road to 2000", "short_name": "Road to 2000", "start_url": "./", "display": "standalone",
+  "background_color": "#eef1ee", "theme_color": "#eef1ee",
+  "icons": [{ "src": "./icon.png", "sizes": "512x512", "type": "image/png" }, { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
