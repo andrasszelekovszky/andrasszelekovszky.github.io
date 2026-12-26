@@ -1,0 +1,4 @@
+# The Kinlingo phone project is not part of the website, and its iOS folder holds a link that only works after an install,
+# which stops GitHub from publishing the whole site.
+exclude:
+  - kinlingo-app
