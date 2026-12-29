@@ -1610,3 +1610,7 @@ body.playing #jobs { bottom: calc(16px + env(safe-area-inset-bottom)); opacity: 
 .esit .nsown { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .esit .nsown input { flex: 1; }
 .esre span { display: grid; gap: 2px; } .esre small { color: var(--mut); font-weight: 500; }
+.dcard.wrapc { flex-wrap: wrap; }
+.dcard span { flex: 1 1 200px; }
+.dcard .btn { width: auto; flex: 0 0 auto; margin-left: auto; }
+.dcard.wrapc .btn { flex: 1 1 100%; }

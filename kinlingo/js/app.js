@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292050';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292050';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292050';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292050';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612292050';
-import { figure, dropFigures } from './figs.js?v=202612292050';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292050';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292050';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292050';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292056';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292056';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292056';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292056';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292056';
+import { figure, dropFigures } from './figs.js?v=202612292056';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292056';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292056';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292056';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -863,7 +863,7 @@ function renderStart(replaceId) {
         </fieldset>
         <fieldset class="card stack"><legend>Your life</legend>
           <label>What do you do, and who will you speak with?
-            <textarea name="about" rows="5" required placeholder="I live in Zurich with my partner Céline, who is French. I work part-time, see friends at the weekend, go to the gym and deal with the landlord and the doctor. I want to feel at home in every part of life.">${old ? esc(old.context) : ''}</textarea></label>
+            <textarea name="about" rows="5" required placeholder="Where you live, what you do, who you talk to: work, partner, friends, neighbours, the doctor, your hobbies.">${old ? esc(old.context) : ''}</textarea></label>
           <p class="mut small">Where will you use it?</p>
           <div class="chips">${CONTEXTS.map(c => `<label class="pick"><input type="checkbox" name="ctx_${c.id}"><span>${sitIcon(c)} ${esc(c.title)}</span></label>`).join('')}</div>
         </fieldset>
@@ -1289,7 +1289,7 @@ async function renderHome(fresh) {
     ${empty ? `<form data-form="lifewrite" class="plan stack">
       <h3>Let's write your course</h3>
       <label>What do you do, and who will you speak with?
-        <textarea name="context" rows="5" required placeholder="I live in Zurich with my partner Céline, who is French. I work part-time, see friends at the weekend, go to the gym and deal with the landlord and the doctor. I want to feel at home in every part of life.">${esc(c.context)}</textarea></label>
+        <textarea name="context" rows="5" required placeholder="Where you live, what you do, who you talk to: work, partner, friends, neighbours, the doctor, your hobbies.">${esc(c.context)}</textarea></label>
       <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <button class="btn" type="submit">Write my course</button></form>` : `
     ${ritual ? ritualCard(ritual) : ''}
@@ -1454,10 +1454,10 @@ async function prepareAhead(c, cd) {
     const pl = sessionPlan(cd);
     const jobs = [];
     // A region without its dialect guide yet: write it first, so phrases and voices follow its accent.
-    if (c.dialect && c.dialect_for !== c.dialect && !prepared.has(`dia-${c.id}`)) jobs.push(async () => {
+    if (c.dialect && (c.dialect_for !== c.dialect || !c.dialect_sheet?.words?.length) && !dialectBusy.has(c.id) && !prepared.has(`dia-${c.id}`)) jobs.push(async () => {
       prepared.add(`dia-${c.id}`);
       const row = await q(sb.from('kl_courses').select('dialect,dialect_for,dialect_sheet').eq('id', c.id).single()).catch(() => null);
-      if (row?.dialect_for === row?.dialect && row?.dialect_sheet) { Object.assign(c, row); return false; }
+      if (row?.dialect_for === row?.dialect && row?.dialect_sheet?.words?.length) { Object.assign(c, row); return false; }
       const r = await ai('dialect', { course_id: c.id });
       if (r?.sheet) Object.assign(c, { dialect_sheet: r.sheet, dialect_for: c.dialect });
       return true;
@@ -1555,13 +1555,20 @@ function welcome(c, sits) {
 /* ---------- the dialect guide: what Kinlingo understood, and how people there really speak ---------- */
 function dialectCard(c) {
   if (!c?.dialect) return '';
-  const sh = c.dialect_for === c.dialect ? c.dialect_sheet : null;
-  if (!sh?.variety) return `<div class="dcard">${IC.compass}<span><b>${esc(c.dialect)}</b><small>Your dialect guide is written with your next phrases, or now.</small></span><button class="btn alt small" data-act="dbuild">Write it now</button></div>`;
+  const sh = c.dialect_for === c.dialect && c.dialect_sheet?.words?.length ? c.dialect_sheet : null;
+  if (!sh?.variety) return dialectBusy.has(c.id)
+    ? `<div class="dcard">${IC.compass}<span><b>${esc(c.dialect)}</b><small>Writing your dialect guide: the words, sounds and accent of the region. About 30 seconds.</small></span></div>`
+    : `<div class="dcard wrapc">${IC.compass}<span><b>${esc(c.dialect)}</b><small>Your dialect guide: the words, sounds and accent people really use there.</small></span><button class="btn alt small" data-act="dbuild">Write it now</button></div>`;
   return `<button class="dcard" data-act="dguide">${IC.compass}<span><b>${esc(sh.variety)}</b><small>${esc(sh.understood)}</small></span><em>Guide</em></button>`;
 }
+const dialectBusy = new Set();
 function buildDialect(c) {
-  bgJob({ kind: 'dialect', label: `Your ${c.dialect} guide`, url: '#/explore', run: job_id => ai('dialect', { course_id: c.id, job_id }),
-    after: r => { if (r?.sheet) Object.assign(c, { dialect_sheet: r.sheet, dialect_for: c.dialect }); } });
+  if (dialectBusy.has(c.id)) return;
+  dialectBusy.add(c.id);
+  if (location.hash === '#/explore') route();
+  bgJob({ kind: 'dialect', label: 'Your dialect guide', url: '#/explore',
+    run: async job_id => { try { return await ai('dialect', { course_id: c.id, job_id }); } finally { dialectBusy.delete(c.id); } },
+    after: r => { if (r?.sheet) Object.assign(c, { dialect_sheet: r.sheet, dialect_for: c.dialect }); if (location.hash === '#/explore') route(); } });
 }
 async function hearText(text, el) {
   try { el?.classList.add('busy'); const d = await textVoice(S.courseId, text); await new Audio(d.url).play(); }

@@ -7,7 +7,7 @@ export const CONTEXTS = [
   { id: 'daily', title: 'Daily life', emoji: '🚋' },
   { id: 'family', title: 'With family', emoji: '🏡' },
   { id: 'travel', title: 'Travelling', emoji: '🧳' },
-  { id: 'cafe', title: 'At work: café', emoji: '☕' },
+  { id: 'work', title: 'At work', emoji: '💼' },
 ];
 
 const P = {
