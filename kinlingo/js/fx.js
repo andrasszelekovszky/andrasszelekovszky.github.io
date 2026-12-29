@@ -122,6 +122,11 @@ export function kin(cls = 'idle') {
   <g class="bd">
     <ellipse cx="60" cy="114" rx="46" ry="4.5" fill="var(--line)"/>
     <path class="branch" d="M2 100Q60 92 118 98" fill="none" stroke="#8a6a4a" stroke-width="7" stroke-linecap="round"/>
+    <g class="leaves"><path class="twig" d="M17 97q-3-7 0-13" fill="none" stroke="#8a6a4a" stroke-width="2.4" stroke-linecap="round"/>
+      <g class="leaf l1"><path d="M17 84q-10-3-12-13 10 1 12 13z" fill="#4f9e35"/><path d="M17 84q-5-6-10-11" fill="none" stroke="#b6dc84" stroke-width=".9"/></g>
+      <g class="leaf l2"><path d="M17 88q7-7 16-6-6 9-16 6z" fill="#6cb843"/><path d="M17 88q8-4 14-5" fill="none" stroke="#d2ec9c" stroke-width=".9"/></g>
+      <g class="leaf l3"><path d="M7 101q-8 2-10 10 9 0 10-10z" fill="#3f8a2e"/></g>
+      <g class="leaf l4"><path d="M113 98q6 5 6 13-7-4-6-13z" fill="#5aa63a"/></g></g>
     <path class="tail" d="M96 76c12 2 18 12 16 22-2 10-12 14-19 9-6-5-3-13 3-13 5 0 6 6 2 7" fill="none" stroke-width="8" stroke-linecap="round"/>
     <path class="tailstripe" d="M96 76c12 2 18 12 16 22-2 10-12 14-19 9-6-5-3-13 3-13 5 0 6 6 2 7" fill="none" stroke-width="8" stroke-dasharray="2.2 5"/>
     <g class="farlegs"><path class="limb-o" d="M60 78l3 10-2 5" stroke-width="8.1"/><path class="limb" d="M60 78l3 10-2 5" stroke-width="5.5"/><g class="foot2 far"><path class="limb-o" d="M61 93q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M61 93q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M61 93q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M61 93q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="68.6" cy="98.8" r="1.4"/><circle class="claw" cx="54.4" cy="99.8" r="1.4"/></g><path class="limb-o" d="M80 80l-3 9 2 4" stroke-width="8.1"/><path class="limb" d="M80 80l-3 9 2 4" stroke-width="5.5"/><g class="foot2 far"><path class="limb-o" d="M79 93q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M79 93q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M79 93q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M79 93q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="86.6" cy="98.8" r="1.4"/><circle class="claw" cx="72.4" cy="99.8" r="1.4"/></g></g>
@@ -133,7 +138,7 @@ export function kin(cls = 'idle') {
     <path class="band" d="M42 66q26-10 54-2" fill="none" stroke-width="5" stroke-linecap="round"/>
     <path class="ridge" d="M44 44l4-6 4 5 4-6 4 5 5-6 4 5 5-5 4 5 5-4 3 5" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
     <path class="spots" d="M66 52a4 4 0 1 0 .1 0zM80 50a3 3 0 1 0 .1 0zM74 72a3.5 3.5 0 1 0 .1 0zM88 66a3 3 0 1 0 .1 0z"/>
-    <g class="nearlegs"><path class="limb-o" d="M53 74l-8 11 3 7" stroke-width="9.6"/><path class="limb" d="M53 74l-8 11 3 7" stroke-width="7"/><g class="foot2 "><path class="limb-o" d="M48 92q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M48 92q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M48 92q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M48 92q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="55.6" cy="97.8" r="1.4"/><circle class="claw" cx="41.4" cy="98.8" r="1.4"/></g><path class="limb-o" d="M86 76l8 9-4 7" stroke-width="9.6"/><path class="limb" d="M86 76l8 9-4 7" stroke-width="7"/><g class="foot2 "><path class="limb-o" d="M90 92q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M90 92q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M90 92q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M90 92q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="97.6" cy="97.8" r="1.4"/><circle class="claw" cx="83.4" cy="98.8" r="1.4"/></g></g>
+    <g class="nearlegs"><g class="fleg"><path class="limb-o" d="M53 74l-8 11 3 7" stroke-width="9.6"/><path class="limb" d="M53 74l-8 11 3 7" stroke-width="7"/><g class="foot2 "><path class="limb-o" d="M48 92q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M48 92q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M48 92q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M48 92q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="55.6" cy="97.8" r="1.4"/><circle class="claw" cx="41.4" cy="98.8" r="1.4"/></g></g><path class="limb-o" d="M86 76l8 9-4 7" stroke-width="9.6"/><path class="limb" d="M86 76l8 9-4 7" stroke-width="7"/><g class="foot2 "><path class="limb-o" d="M90 92q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M90 92q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M90 92q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M90 92q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="97.6" cy="97.8" r="1.4"/><circle class="claw" cx="83.4" cy="98.8" r="1.4"/></g></g>
     ${headSVG(MOOD_T(cls))}
   </g>
   <g class="spark" fill="#ffc531" stroke="#161616" stroke-width="2"><path d="M14 10l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M104 6l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M112 54l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
@@ -167,11 +172,11 @@ function pose(t, tilt = 0, g = [0, 0, 0, 0]) {
   return {
     // the head pivots on the neck, comes a touch closer and lifts as it turns
     hd: `translate(44px, ${r2(64 - 1.4 * lift)}px) rotate(${r2(tilt)}deg) scale(${r2(1 + .05 * lift)}) translate(-44px, -64px)`,
-    near: `translate(${r2(L(27, 43, t))}px, 58px) scale(${r2(L(1, .909, t))})`,
-    far: `translate(${r2(L(19, 11, t))}px, ${r2(L(51, 58, t))}px) scale(${r2(L(.6, .909, t))})`,
+    near: `translate(${r2(L(27, 43, t) + g[0] * 1.3)}px, ${r2(58 + g[1] * 1.1)}px) scale(${r2(L(1, .909, t))})`,
+    far: `translate(${r2(L(19, 11, t) + g[2] * 1.0)}px, ${r2(L(51, 58, t) + g[3] * 0.9)}px) scale(${r2(L(.6, .909, t))})`,
     farO: r2(sstep(c, .12, .42)),
-    nt: `translate(${r2(L(-1.4, 0, c) + g[0] * 2.3)}px, ${r2(g[1] * 2)}px)`,
-    ft: `translate(${r2(g[2] * 2.3)}px, ${r2(g[3] * 2)}px)`,
+    nt: `translate(${r2(L(-1.4, 0, c) + g[0] * 2.9)}px, ${r2(g[1] * 2.6)}px)`,
+    ft: `translate(${r2(g[2] * 2.9)}px, ${r2(g[3] * 2.6)}px)`,
     cs: r2(1 - sstep(c, .12, .5)), cf: r2(sstep(c, .45, .85)), n2: r2(sstep(c, .3, .7)),
     n1: [r2(L(7, 24, t)), r2(L(60, 66, t))], n2p: [r2(L(9, 30, t)), r2(L(61, 66, t))],
     skin: mix('skin', t), crest: mix('crest', t), sheen: mix('sheen', t), mn: mix('mn', t), mh: mix('mh', t), ms: mix('ms', t),
@@ -262,9 +267,9 @@ function gaze(k, st, now) {
   if (now > st.gazeAt) {
     // nobody moving: he looks around in quick darts, often back at you; the far eye has a mind of its own
     const r = () => Math.random() < .45 ? [0, 0] : [Math.random() * 2 - 1, Math.random() * 1.6 - .8];
-    const a = r(), b = Math.random() < .5 ? a : r();
+    const a = r(), b = Math.random() < .3 ? a : r();
     st.tg = [a[0], a[1], b[0], b[1]];
-    st.gazeAt = now + 900 + Math.random() * 1800;
+    st.gazeAt = now + 700 + Math.random() * 1600;
   }
 }
 let lastT = 0, scanAt = 0;
@@ -342,7 +347,19 @@ export function cheer(one) {
     void k.getBoundingClientRect();
     k.setAttribute('class', `kin happy ${/fire/.test(was) ? 'fire' : ''}`.trim());
     k._cheer = setTimeout(() => k.setAttribute('class', `kin ${was}`), 1900);
+    colourShow(k);
   }
+}
+function colourShow(k) {
+  if (still()) return;
+  const cur = getComputedStyle(k).getPropertyValue('--kc').trim().toLowerCase();
+  const pool = KIN_SCHEMES.filter(s => s.kc !== cur);
+  const a = pool[Math.floor(Math.random() * pool.length)];
+  let b = pool[Math.floor(Math.random() * pool.length)]; if (b === a) b = pool[(pool.indexOf(a) + 5) % pool.length];
+  const set = s => { for (const [v, key] of [['--kc', 'kc'], ['--kband', 'band'], ['--kstripe', 'stripe'], ['--kbelly', 'belly']]) s ? k.style.setProperty(v, s[key]) : k.style.removeProperty(v); };
+  (k._show || []).forEach(clearTimeout);
+  set(a);
+  k._show = [setTimeout(() => set(b), 650), setTimeout(() => set(null), 1300)];
 }
 // Kin catches words with his tongue. The tongue shoots from his mouth to a word, the word sticks
 // to the tip, both come back, Kin gulps and changes colour. The app tells Kin which words he may
