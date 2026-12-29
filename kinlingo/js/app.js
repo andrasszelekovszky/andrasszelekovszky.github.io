@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291007';
-import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291007';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291007';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291007';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612291007';
-import { figure, dropFigures } from './figs.js?v=202612291007';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612291007';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291007';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291007';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291021';
+import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291021';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291021';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291021';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612291021';
+import { figure, dropFigures } from './figs.js?v=202612291021';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612291021';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291021';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291021';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -2598,6 +2598,19 @@ async function boot(session) {
     return;
   }
   route();
+}
+// Coming back from an email link: a used or expired link lands here with an error, a good one with a session.
+{
+  const h = location.hash;
+  const err = /error_code=([^&]+)/.exec(h)?.[1];
+  if (err) {
+    history.replaceState(null, '', location.pathname + '#/signin');
+    setTimeout(() => toast(err === 'otp_expired'
+      ? 'This link was already used or has expired. If you confirmed your email, just sign in.'
+      : 'That link did not work. Sign in, or ask for a new link.'), 900);
+  } else if (/access_token/.test(h) && /type=signup/.test(h)) {
+    setTimeout(() => toast('Your email is confirmed. Welcome to Kinlingo.'), 1500);
+  }
 }
 sb.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') { history.replaceState(null, '', location.pathname + '#/newpass'); booted = null; setTimeout(() => boot(session), 0); return; }
