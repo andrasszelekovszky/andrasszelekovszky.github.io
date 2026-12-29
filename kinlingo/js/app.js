@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292330';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292330';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292330';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292330';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612292330';
-import { figure, dropFigures } from './figs.js?v=202612292330';
-import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292330';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292330';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292330';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292337';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292337';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292337';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292337';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292337';
+import { figure, dropFigures } from './figs.js?v=202612292337';
+import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292337';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292337';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292337';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -113,9 +113,9 @@ function readyBanner(text, url, ok = true) {
 // Course data is never reloaded in the middle of a lesson: the lesson is writing progress and
 // mistakes into it, and a reload would put back what was there before the lesson.
 const whenIdle = async () => { while (document.body.classList.contains('playing')) await new Promise(r => setTimeout(r, 1500)); };
-async function bgJob({ kind, label, run, url, after }) {
+async function bgJob({ kind, label, run, url, after, course_id }) {
   let job = null;
-  try { job = await q(sb.from('kl_jobs').insert({ user_id: me(), course_id: S.courseId, kind, label }).select().single()); } catch { /* the work still runs */ }
+  try { job = await q(sb.from('kl_jobs').insert({ user_id: me(), course_id: course_id || S.courseId, kind, label }).select().single()); } catch { /* the work still runs */ }
   const key = job?.id || `local-${Date.now()}`;
   JOBS.set(key, { label });
   paintJobs();
@@ -165,6 +165,15 @@ async function resumeJobs() {
   if (!window.__klUser) return;
   const { data } = await sb.from('kl_jobs').select('*').eq('user_id', me()).is('seen_at', null).gte('created_at', new Date(Date.now() - 2 * 864e5).toISOString()).order('created_at');
   for (const j of data || []) {
+    if (j.status === 'running' && j.kind === 'localize') {
+      // this one runs inside the app: if the app was closed, it stopped. Done already? Close it.
+      // Otherwise start it again from here.
+      if (dialectBusy.has(`loc-${j.course_id}`)) continue;
+      const c = S.courses.find(x => x.id === j.course_id);
+      sb.from('kl_jobs').update({ status: c && c.localized_for === fitKey(c) ? 'done' : 'error', done_at: new Date().toISOString(), seen_at: new Date().toISOString() }).eq('id', j.id).then(() => {});
+      if (c && c.dialect && c.dialect_sheet?.words?.length && c.localized_for !== fitKey(c)) localizeCourse(c);
+      continue;
+    }
     if (j.status === 'running') {
       if (Date.now() - Date.parse(j.created_at) > 10 * 60e3) { sb.from('kl_jobs').update({ seen_at: new Date().toISOString() }).eq('id', j.id).then(() => {}); continue; }
       if (!JOBS.has(j.id)) { JOBS.set(j.id, { label: j.label, remote: true }); paintJobs(); }
@@ -711,7 +720,7 @@ initEyes();
 // The 3D Kin tells us if it works on this phone, so a failure can be fixed without guessing.
 addEventListener('kin3d', e => { try { if (S.user) Promise.resolve(sb.from('kl_client_log').insert({ kind: 'kin3d', detail: { ...e.detail, ua: navigator.userAgent.slice(0, 200) } })).catch(() => {}); } catch { /* logging is best effort */ } });
 // Kin in 3D, once the app is up; the 2D Kin stays if the phone can't draw 3D.
-if (!matchMedia('(prefers-reduced-data: reduce)').matches) setTimeout(() => import('./kin3d.js?v=202612292330').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
+if (!matchMedia('(prefers-reduced-data: reduce)').matches) setTimeout(() => import('./kin3d.js?v=202612292337').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
 const go = h => (location.hash === h ? route() : (location.hash = h));
 
 /* ---------- first lesson before an account ---------- */
@@ -1614,7 +1623,7 @@ const fitKey = c => `${c.dialect || ''}|${c.level || 'beginner'}`;
 function localizeCourse(c) {
   if (!c || dialectBusy.has(`loc-${c.id}`)) return;
   dialectBusy.add(`loc-${c.id}`);
-  bgJob({ kind: 'localize', label: c.dialect ? `Your phrases in the ${c.dialect} way, at your level` : 'Your phrases at your new level', url: '#/explore',
+  bgJob({ kind: 'localize', course_id: c.id, label: c.dialect ? `Your phrases in the ${c.dialect} way, at your level` : 'Your phrases at your new level', url: '#/explore',
     run: async job_id => {
       let after = '', changed = 0;
       try {
@@ -1635,7 +1644,7 @@ function buildDialect(c) {
   if (dialectBusy.has(c.id)) return;
   dialectBusy.add(c.id);
   if (location.hash === '#/explore') route();
-  bgJob({ kind: 'dialect', label: 'Your dialect guide', url: '#/explore',
+  bgJob({ kind: 'dialect', course_id: c.id, label: 'Your dialect guide', url: '#/explore',
     run: async job_id => { try { return await ai('dialect', { course_id: c.id, job_id }); } finally { dialectBusy.delete(c.id); } },
     after: r => { if (r?.sheet) Object.assign(c, { dialect_sheet: r.sheet, dialect_for: c.dialect }); if (location.hash === '#/explore') route(); if (r?.sheet?.words?.length) localizeCourse(c); } });
 }
