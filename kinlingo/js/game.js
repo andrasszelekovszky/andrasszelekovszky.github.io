@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612291901';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612291901';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612291920';
+import { sfx, confetti, kin, IC, countUp, micMode } from './fx.js?v=202612291920';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -439,8 +439,9 @@ export function play(root, opts) {
         if (res.isFinal) finish(); else hush = setTimeout(finish, 1200);
       };
       recog.onerror = e => { if (last.length) return finish(); heard.textContent = e?.error === 'not-allowed' ? 'Allow the microphone for this site, then tap again.' : 'I could not hear you. Tap and try again.'; };
-      recog.onend = () => { const m = $('#mic'); if (m) { m.classList.remove('on'); m.querySelector('span').textContent = tries ? 'Try again' : 'Tap and speak'; } if (!judged && last.length) finish(); };
-      try { recog.start(); } catch { heard.textContent = 'The microphone could not start. Tap again.'; }
+      recog.onend = () => { micMode(false); const m = $('#mic'); if (m) { m.classList.remove('on'); m.querySelector('span').textContent = tries ? 'Try again' : 'Tap and speak'; } if (!judged && last.length) finish(); };
+      micMode(true);
+      try { recog.start(); } catch { micMode(false); heard.textContent = 'The microphone could not start. Tap again.'; }
     };
   }
 

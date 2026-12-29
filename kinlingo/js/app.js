@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291901';
-import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291901';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291901';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291901';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612291901';
-import { figure, dropFigures } from './figs.js?v=202612291901';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612291901';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291901';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291901';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291920';
+import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291920';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291920';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291920';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612291920';
+import { figure, dropFigures } from './figs.js?v=202612291920';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode } from './fx.js?v=202612291920';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291920';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291920';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -861,7 +861,45 @@ function postcards(cd, max = 4) {
 
 // Learn: one session to start, the rest in Explore. Drawn at once from what is on the
 // phone; people, nudges and challenges fill in when they arrive.
+// "now", "5 min", "3 h", "yesterday", "12 Dec"
+function ago(t) {
+  const m = Math.round((Date.now() - Date.parse(t)) / 60000);
+  if (m < 1) return 'now';
+  if (m < 60) return `${m} min`;
+  if (m < 24 * 60) return `${Math.round(m / 60)} h`;
+  if (m < 48 * 60) return 'yesterday';
+  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+// The People tab shows how many cheers, nudges and notes are waiting.
+async function refreshBadge() {
+  if (!S.user) return;
+  const { count } = await sb.from('kl_nudges').select('id', { count: 'exact', head: true }).eq('to_user', me()).eq('seen', false);
+  const tab = document.querySelector('[data-tab=people]');
+  if (!tab) return;
+  let b = tab.querySelector('.tbadge');
+  if (!count) { b?.remove(); return; }
+  if (!b) { b = document.createElement('i'); b.className = 'tbadge'; tab.appendChild(b); }
+  b.textContent = count > 9 ? '9+' : String(count);
+}
+// New cheers, nudges and notes arrive live, while the app is open.
+let liveCh = null;
+function listenLive() {
+  if (liveCh || !S.user || !sb.channel) return;
+  liveCh = sb.channel(`kl-nudges-${me()}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'kl_nudges', filter: `to_user=eq.${me()}` }, ({ new: n }) => {
+      const p = personById(n.from_user);
+      Object.values(homeCache).forEach(hc => { hc.nudges = [n, ...(hc.nudges || [])].slice(0, 5); });
+      window.dispatchEvent(new CustomEvent('kl:nudge', { detail: n }));
+      if (location.hash === `#/p/${n.from_user}`) return;
+      sfx('coin');
+      toast(`${firstName(p)}: ${n.message || (n.kind === 'cheer' ? 'Proud of you.' : 'Time for your phrases?')}`);
+      refreshBadge();
+      if (onHome() && !document.body.classList.contains('playing')) renderHome(true);
+    })
+    .subscribe();
+}
 const homeCache = {};
+document.addEventListener('visibilitychange', () => { if (document.hidden || !S.user) return; refreshBadge(); if (onHome() && !document.body.classList.contains('playing') && S.cd) renderHome(); });
 async function homeExtras(c) {
   const ids = [me(), ...S.kin.map(k => k.id)];
   const partner = S.kin.find(k => k.relation === 'partner') || S.kin[0];
@@ -1088,7 +1126,7 @@ async function renderHome(fresh) {
   <div class="wrap" id="home">
 
     ${planNudge()}
-    ${(x.nudges || []).map(n => { const p = personById(n.from_user); return `<div class="dlg">${avatar(p)}<div class="b2"><small>${esc(firstName(p))} ${n.kind === 'cheer' ? 'cheers you on' : 'nudges you'}</small><b class="msg">${esc(n.message || (n.kind === 'cheer' ? 'Proud of you.' : 'Time for your phrases?'))}</b><button class="ib" data-act="seen" data-id="${n.id}" aria-label="Dismiss">${IC.x}</button></div></div>`; }).join('')}
+    ${(x.nudges || []).map(n => { const p = personById(n.from_user); return `<div class="dlg">${avatar(p)}<div class="b2"><small>${esc(firstName(p))} ${n.kind === 'nudge' ? 'nudges you' : n.message ? 'writes' : 'cheers you on'} · ${ago(n.created_at)}</small><b class="msg">${esc(n.message || (n.kind === 'cheer' ? 'Proud of you.' : 'Time for your phrases?'))}</b><a class="reply" href="#/p/${n.from_user}">Reply</a><button class="ib" data-act="seen" data-id="${n.id}" aria-label="Dismiss">${IC.x}</button></div></div>`; }).join('')}
 
     ${empty ? `<form data-form="lifewrite" class="plan stack">
       <h3>Let's write your course</h3>
@@ -1162,7 +1200,7 @@ async function renderHome(fresh) {
   };
   if (!fresh) announceUnlocks();
   actions.snd = () => { prefs.fx = !prefs.fx; renderHome(true); };
-  actions.seen = async d => { x.nudges = x.nudges.filter(n => n.id !== d.id); renderHome(true); await q(sb.from('kl_nudges').update({ seen: true }).eq('id', d.id)); };
+  actions.seen = async d => { x.nudges = x.nudges.filter(n => n.id !== d.id); renderHome(true); await q(sb.from('kl_nudges').update({ seen: true }).eq('id', d.id)); refreshBadge(); };
   actions.blitz = () => startBlitz();
   actions.story = d => go(`#/story/${d.id}`);
   actions.unlock = (d, el) => unlockEpisode(c, el);
@@ -1810,8 +1848,9 @@ async function renderLog() {
       const ta = $('textarea[name=lines]');
       ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + said;
     };
-    r.onend = () => { el.innerHTML = `${IC.mic} Listen and write it down for me`; el.classList.remove('on'); };
+    r.onend = () => { micMode(false); el.innerHTML = `${IC.mic} Listen and write it down for me`; el.classList.remove('on'); };
     r.onerror = () => toast('I could not hear anything. Try again closer to the phone.');
+    micMode(true);
     r.start();
   };
   forms.log = async f => {
@@ -1882,13 +1921,16 @@ function bindRecorder(onSaved) {
     Object.assign(rec, { key: null, blob: null });
     if (old) paintRec(old);
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('This browser cannot record audio. Try Safari or Chrome.');
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    micMode(true);
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { micMode(false); throw new Error(e?.name === 'NotAllowedError' ? 'Allow the microphone for Kinlingo, then tap Record again.' : 'The microphone could not start. Tap Record again.'); }
     const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(m => MediaRecorder.isTypeSupported(m)) || '';
     const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     const chunks = [];
     mr.ondataavailable = e => e.data.size && chunks.push(e.data);
     mr.onstop = () => {
       stream.getTracks().forEach(t => t.stop());
+      micMode(false);
       rec.blob = new Blob(chunks, { type: (mr.mimeType || mime || 'audio/webm').split(';')[0] });
       rec.ms = Date.now() - rec.t0;
       if (rec.url) URL.revokeObjectURL(rec.url);
@@ -2468,6 +2510,26 @@ async function renderPerson(id) {
     q(sb.from('kl_courses').select('*').eq('owner', id).order('created_at')),
     q(sb.from('kl_record_requests').select('card_id').eq('recorder', me()).eq('requester', id).eq('status', 'open')),
   ]);
+  let msgs = await q(sb.from('kl_nudges').select('*').or(`and(from_user.eq.${me()},to_user.eq.${id}),and(from_user.eq.${id},to_user.eq.${me()})`).order('created_at', { ascending: false }).limit(30)).catch(() => []);
+  if (msgs.some(m => m.to_user === me() && !m.seen)) {
+    sb.from('kl_nudges').update({ seen: true }).eq('from_user', id).eq('to_user', me()).eq('seen', false).then(() => refreshBadge());
+    Object.values(homeCache).forEach(hc => { hc.nudges = (hc.nudges || []).filter(n => n.from_user !== id); });
+  }
+  const threadHtml = () => {
+    const list = [...msgs].reverse();
+    if (!list.length) return `<p class="mut small tempty">Cheers, nudges and notes you send each other show here.</p>`;
+    const lastMine = [...list].reverse().find(m => m.from_user === me());
+    return list.map(m => {
+      const mineMsg = m.from_user === me();
+      const t = m.message || (m.kind === 'cheer' ? 'Proud of you.' : 'Time for your phrases?');
+      const tag = m.kind === 'nudge' ? `${IC.bolt} Nudge` : m.message ? '' : `${IC.heart} Cheer`;
+      return `<div class="msgb ${mineMsg ? 'me' : 'them'}">${tag ? `<small>${tag}</small>` : ''}<span>${esc(t)}</span><time>${ago(m.created_at)}${mineMsg && m === lastMine ? ` · ${m.seen ? 'Seen' : 'Sent'}` : ''}</time></div>`;
+    }).join('');
+  };
+  const paintThread = () => { const el = $('#thread'); if (el) { el.innerHTML = threadHtml(); el.scrollTop = el.scrollHeight; } };
+  const onLive = e => { const n = e.detail; if (n.from_user !== id) return; msgs.unshift({ ...n, seen: true }); paintThread(); sb.from('kl_nudges').update({ seen: true }).eq('id', n.id).then(() => refreshBadge()); };
+  window.addEventListener('kl:nudge', onLive);
+  window.addEventListener('hashchange', () => window.removeEventListener('kl:nudge', onLive), { once: true });
   const a = soc[id], mine = soc[me()];
   const duo = await duoStreak(id);
   let tc = theirCourses[0];
@@ -2491,9 +2553,12 @@ async function renderPerson(id) {
     <div class="wrap pad">
       <div class="greet small">${kin(a.week > mine.week ? 'sad' : 'happy')}<div class="bub">${esc(lead)}</div></div>
       <div class="duo"><span class="flame ${duo.n ? 'on' : ''}">${IC.fire}<b>${duo.n}</b></span><span><b>${duo.n ? `${plural(duo.n, 'day')} in a row together` : 'Your shared flame is not lit yet'}</b><small>It grows on days when you both reach your goal.</small></span></div>
-      <div class="row2"><button class="btn" data-act="cheer">Cheer</button><button class="btn alt" data-act="nudge">Nudge</button></div>
+      <section class="chat"><h2 class="sec">You and ${esc(firstName(k))}</h2>
+        <div class="thread" id="thread">${threadHtml()}</div>
+        <form data-form="msg" class="inline"><input name="message" placeholder="Write to ${esc(firstName(k))}" maxlength="140" aria-label="Message"><button class="btn small" type="submit">Send</button></form>
+        <div class="row2"><button class="btn alt" data-act="cheer">${IC.heart} Cheer</button><button class="btn alt" data-act="nudge">${IC.bolt} Nudge</button></div>
+      </section>
       <button class="btn alt" data-act="challenge">${IC.bolt} Challenge ${esc(firstName(k))} to a Blitz</button>
-      <form data-form="msg" class="inline"><input name="message" placeholder="Or send a short note" maxlength="140" aria-label="Note"><button class="btn small" type="submit">Send</button></form>
       ${tc ? `
         ${theirCourses.length > 1 ? `<div class="chips">${theirCourses.map(c => `<button class="pick ${c.id === tc.id ? 'on' : ''}" data-act="tc" data-id="${c.id}">${esc(c.target_name)}</button>`).join('')}</div>` : ''}
         <form data-form="teach" class="plan stack"><h3>Teach ${esc(firstName(k))} a phrase</h3>
@@ -2507,9 +2572,11 @@ async function renderPerson(id) {
       <button class="link danger" data-act="unlink">Disconnect from ${esc(firstName(k))}</button>
     </div>`, 'people');
     const send = async (kind, message = '') => {
-      await q(sb.from('kl_nudges').insert({ from_user: me(), to_user: id, kind, message }));
+      const row = await q(sb.from('kl_nudges').insert({ from_user: me(), to_user: id, kind, message }).select().single());
+      msgs.unshift(row);
+      paintThread();
       sfx('coin');
-      toast(kind === 'cheer' ? `Cheer sent to ${firstName(k)}.` : `${firstName(k)} will see your nudge.`);
+      toast(message ? `Sent to ${firstName(k)}.` : kind === 'cheer' ? `Cheer sent to ${firstName(k)}.` : `${firstName(k)} will see your nudge.`);
     };
     actions.challenge = () => {
       const { close } = sheet(`<div class="stack"><h2>Challenge ${esc(firstName(k))}</h2><p class="mut">How many right answers in one 60-second Blitz, within 24 hours?</p>
@@ -2740,6 +2807,7 @@ async function boot(session) {
     loadPlan().then(() => { if (onHome()) renderHome(true); });
   } catch (e) { fail(e); }
   if (/access_token|error_description|type=/.test(location.hash)) history.replaceState(null, '', location.pathname + '#/today');
+  listenLive(); refreshBadge();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (S.stats && !S.stats.goal) S.stats.goal = goal();
   const pending = localStorage.getItem('kl.join');
@@ -2770,5 +2838,6 @@ async function boot(session) {
 sb.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') { history.replaceState(null, '', location.pathname + '#/newpass'); booted = null; setTimeout(() => boot(session), 0); return; }
   if (session?.user && storeReady()) storeLogin(session.user.id)?.catch?.(e => console.warn('store', e));
+  if (event === 'SIGNED_OUT' && liveCh) { sb.removeChannel(liveCh); liveCh = null; }
   if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') setTimeout(() => boot(session), 0);
 });

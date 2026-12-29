@@ -331,6 +331,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopC
 // iPhone: let the app's sounds play like media, even with the silent switch on, and wake the
 // sound engine again on any tap after a call, an alarm or the app coming back.
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older Safari */ }
+// The microphone needs the other mode: 'playback' blocks recording on iPhone. Switch while listening, then back.
+export function micMode(on) {
+  try { if (navigator.audioSession) navigator.audioSession.type = on ? 'play-and-record' : 'playback'; } catch { /* older Safari */ }
+}
 const wakeSound = () => {
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();

@@ -1367,3 +1367,21 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 .nsplan li { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 14px; padding: 10px 12px; font-weight: 600; }
 .nsplan li svg { width: 20px; height: 20px; color: var(--c-lagoon); flex: none; }
 .nsplan li:nth-child(1) { animation: up .4s .1s both; } .nsplan li:nth-child(2) { animation: up .4s .5s both; } .nsplan li:nth-child(3) { animation: up .4s .9s both; } .nsplan li:nth-child(4) { animation: up .4s 1.3s both; }
+
+/* people: the conversation with someone, and the unread badge on the People tab */
+.chat { margin: 18px 0 14px; display: grid; gap: 10px; }
+.chat .sec { margin: 0; }
+.thread { display: flex; flex-direction: column; gap: 6px; max-height: 340px; overflow-y: auto; padding: 12px; border-radius: 22px; background: var(--card); }
+.thread .tempty { margin: 4px; }
+.msgb { max-width: 80%; display: grid; gap: 2px; padding: 9px 13px; border-radius: 18px; background: var(--bg); align-self: flex-start; border-bottom-left-radius: 6px; }
+.msgb.me { align-self: flex-end; background: var(--c-lagoon); color: #fff; border-bottom-left-radius: 18px; border-bottom-right-radius: 6px; }
+.msgb small { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 12px; opacity: .85; }
+.msgb small svg { width: 14px; height: 14px; }
+.msgb span { font-size: 16px; line-height: 1.35; }
+.msgb time { font-size: 11px; opacity: .7; }
+.msgb.me time { text-align: right; }
+@media (prefers-color-scheme: dark) { .msgb.me { color: #0b1020; } }
+.chat .row2 .btn svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; }
+[data-tab=people] { position: relative; }
+.tbadge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff; font: 700 11px/18px Inter; font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.dlg .reply { font-weight: 700; color: var(--link); text-decoration: none; margin-left: auto; align-self: center; padding: 0 6px; }
