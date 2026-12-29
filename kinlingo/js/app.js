@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292220';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292220';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292220';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292220';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612292220';
-import { figure, dropFigures } from './figs.js?v=202612292220';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292220';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292220';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292220';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292227';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292227';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292227';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292227';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292227';
+import { figure, dropFigures } from './figs.js?v=202612292227';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292227';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292227';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292227';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -1639,6 +1639,7 @@ async function hearText(text, el) {
   catch (e) { speak({ front: text }); } finally { el?.classList.remove('busy'); }
 }
 function dialectGuide() { go('#/dialect'); }
+const whole = t => { t = String(t || ''); if (/[.!?»"]$/.test(t.trim())) return t; const i = Math.max(t.lastIndexOf('. '), t.lastIndexOf('! '), t.lastIndexOf('? ')); return i > 40 ? t.slice(0, i + 1) : t; };
 // The dialect guide: a page of its own. What Kinlingo understood, then the words, expressions, sounds,
 // grammar and pitfalls of the region, each in its own tab, every word tappable to hear it.
 let dTab = 'words';
@@ -1665,20 +1666,31 @@ async function renderDialect() {
       <span class="dico">${IC.compass}</span>
       <div><small>${esc(KIND[sh.kind] || KIND.regional_variety)}${sh.confidence === 'low' ? ' · little documented' : ''}</small>
       <h2>${esc(sh.variety)}</h2></div>
-      <p>${esc(sh.understood)}</p>
+      <p class="dclamp" data-act="dmore">${esc(sh.understood)}</p>
     </section>
-    ${sh.density || sh.writing ? `<div class="dfacts">${sh.density ? `<div><b>How often</b><span>${esc(sh.density)}</span></div>` : ''}${sh.writing ? `<div><b>How it's written</b><span>${esc(sh.writing)}</span></div>` : ''}</div>` : ''}
     <nav class="dtabs" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" aria-selected="${k === dTab}" data-act="dtab" data-k="${k}">${l}<small>${n}</small></button>`).join('')}</nav>
     <div class="dbody">${body[dTab]()}</div>
+    ${sh.density || sh.writing ? `<details class="dalt2"><summary>How locals use it</summary>${sh.density ? `<p><b>How often.</b> ${esc(whole(sh.density))}</p>` : ''}${sh.writing ? `<p><b>How it's written.</b> ${esc(whole(sh.writing))}</p>` : ''}</details>` : ''}
     ${sh.alternatives?.length ? `<details class="dalt2"><summary>Not the variety you meant?</summary><p class="mut small">Pick the right one: the guide, your phrases and the voice follow it.</p>${sh.alternatives.map(a => `<button class="drow2" data-alt="${esc(a)}"><span>${esc(a)}</span>${IC.arrow}</button>`).join('')}</details>` : ''}
   </div>`, 'explore');
-  $$('[data-say]').forEach(b => (b.onclick = () => hearText(b.dataset.say, b)));
+  const bindSay = () => $$('.dpage [data-say]').forEach(b => (b.onclick = () => hearText(b.dataset.say, b)));
+  bindSay();
   $$('[data-alt]').forEach(b => (b.onclick = async () => {
     Object.assign(c, await q(sb.from('kl_courses').update({ dialect: b.dataset.alt }).eq('id', c.id).select().single()));
     go('#/explore');
     buildDialect(c);
   }));
-  actions.dtab = d => { dTab = d.k; renderDialect(); };
+  // switching tabs changes only the list: the page stays where it is
+  actions.dtab = d => {
+    dTab = d.k;
+    $$('.dtabs [role=tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === dTab)));
+    $('.dbody').innerHTML = body[dTab]();
+    bindSay();
+    const t = $('.dtabs');
+    if (t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: 'start' });
+    sfx('tap');
+  };
+  actions.dmore = (d, el) => el.classList.toggle('open');
 }
 
 /* ---------- one language: edit, switch, change, delete ---------- */
