@@ -256,6 +256,7 @@ function frame(now) {
 // Kin turns to profile (for the tongue), then calls back.
 function whenProfile(k, cb) {
   k._profile = true;
+  if (k.tagName !== 'svg') return setTimeout(cb, 300);
   const t0 = performance.now();
   const check = () => {
     const st = rigs.get(k);
@@ -293,7 +294,7 @@ export function bridgeScene(n) {
 // (or only `one`), then gives him back his mood. Sad or thinking Kins are left alone.
 const KEEP = /\b(sad|think)\b/;
 export function cheer(one) {
-  const list = one ? [one] : [...document.querySelectorAll('svg.kin')].filter(k => k.getBoundingClientRect().width);
+  const list = one ? [one] : [...document.querySelectorAll('svg.kin, span.kin')].filter(k => k.getBoundingClientRect().width);
   for (const k of list) {
     const was = k.dataset.mood ?? (k.dataset.mood = k.getAttribute('class').replace(/\bkin\b/g, '').trim() || 'idle');
     if (KEEP.test(was)) continue;
@@ -322,8 +323,9 @@ export function catchWord(k, text, o = {}) {
 function shoot(k, word, o) {
   const r = k.getBoundingClientRect();
   k.classList.add('catching');
-  // the mouth, in page coordinates (the side head looks left)
-  const mx = r.left + (3 / 120) * r.width, my = r.top + (66 / 120) * r.height;
+  // the mouth, in page coordinates (the side head looks left); the 3D Kin knows where his mouth is
+  const m3 = k._mouth?.();
+  const mx = m3 ? m3.x : r.left + (3 / 120) * r.width, my = m3 ? m3.y : r.top + (66 / 120) * r.height;
   const layer = document.createElement('div');
   layer.className = 'catch';
   const chip = document.createElement('span');
@@ -397,7 +399,7 @@ export function kinTap(k) {
   k._face = true;
   setTimeout(() => { k._face = false; kinCatch(k); setTimeout(() => { k._tapping = false; }, 600); }, 1600);
 }
-addEventListener('click', e => { const k = e.target.closest?.('svg.kin'); if (k && !k.closest('#pk')) kinTap(k); });
+addEventListener('click', e => { const k = e.target.closest?.('svg.kin, span.kin'); if (k && !k.closest('#pk')) kinTap(k); });
 // Now and then, a Kin on screen catches a word on his own.
 let idleT = null;
 export function kinIdle(on = true) {
@@ -405,7 +407,7 @@ export function kinIdle(on = true) {
   if (!on || still()) return;
   idleT = setInterval(() => {
     if (document.hidden || document.body.classList.contains('playing') || document.getElementById('ov')?.hidden === false) return;
-    const ks = [...document.querySelectorAll('svg.kin.idle, svg.kin.wave, svg.kin.fire, .mehero svg.kin')].filter(k => { const r = k.getBoundingClientRect(); return r.width > 50 && r.top > 0 && r.bottom < innerHeight; });
+    const ks = [...document.querySelectorAll('.kin.idle, .kin.wave, .kin.fire, .mehero .kin')].filter(k => !k.closest('svg.kart, svg.bridgeanim')).filter(k => { const r = k.getBoundingClientRect(); return r.width > 50 && r.top > 0 && r.bottom < innerHeight; });
     if (ks.length) kinCatch(ks[0], { say: false, quiet: true });
   }, 14000);
 }

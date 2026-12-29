@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292227';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292227';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292227';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292227';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612292227';
-import { figure, dropFigures } from './figs.js?v=202612292227';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292227';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292227';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292227';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292305';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292305';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292305';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292305';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292305';
+import { figure, dropFigures } from './figs.js?v=202612292305';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292305';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292305';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292305';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -707,6 +707,8 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 initEyes();
+// Kin in 3D, once the app is up; the 2D Kin stays if the phone can't draw 3D.
+if (!matchMedia('(prefers-reduced-data: reduce)').matches) setTimeout(() => import('./kin3d.js?v=202612292305').catch(() => {}), 400);
 const go = h => (location.hash === h ? route() : (location.hash = h));
 
 /* ---------- first lesson before an account ---------- */
