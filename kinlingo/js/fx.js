@@ -95,84 +95,184 @@ export function kin(cls = 'idle') {
     <path class="ridge" d="M44 44l4-6 4 5 4-6 4 5 5-6 4 5 5-5 4 5 5-4 3 5" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
     <path class="spots" d="M66 52a4 4 0 1 0 .1 0zM80 50a3 3 0 1 0 .1 0zM74 72a3.5 3.5 0 1 0 .1 0zM88 66a3 3 0 1 0 .1 0z"/>
     <g class="nearlegs"><path class="limb-o" d="M53 74l-8 11 3 7" stroke-width="9.6"/><path class="limb" d="M53 74l-8 11 3 7" stroke-width="7"/><g class="foot2 "><path class="limb-o" d="M48 92q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M48 92q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M48 92q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M48 92q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="55.6" cy="97.8" r="1.4"/><circle class="claw" cx="41.4" cy="98.8" r="1.4"/></g><path class="limb-o" d="M86 76l8 9-4 7" stroke-width="9.6"/><path class="limb" d="M86 76l8 9-4 7" stroke-width="7"/><g class="foot2 "><path class="limb-o" d="M90 92q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M90 92q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M90 92q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M90 92q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="97.6" cy="97.8" r="1.4"/><circle class="claw" cx="83.4" cy="98.8" r="1.4"/></g></g>
-    <g class="hs">
-      <path class="crest" d="M14 52C20 40 33 31 48 27c-3 11-3 21-1 31z"/>
-      <path class="casque" d="M20 47q12-9 25-14M28 52q8-6 17-9" fill="none" stroke-width="1.6" stroke-linecap="round"/>
-      <path class="skin" d="M46 60c-4-8-14-12-26-11C9 50 1 57 2 64c1 6 9 9 20 9 11 0 20-5 24-13z"/>
-      <path class="sheen" d="M9 55q6-4.5 13-5.5" fill="none" stroke-width="2.4" stroke-linecap="round"/>
-      <path class="tongue" d="M3 66Q-6 72-2 80" fill="none" stroke="#e8577f" stroke-width="3" stroke-linecap="round"/>
-      <circle class="tongue-tip" cx="-2" cy="81" r="3.5" fill="#e8577f"/>
-      <g class="turrets"><circle cx="27" cy="58" r="11"/></g>
-      <circle class="ring" cx="27" cy="58" r="8.5" fill="none" stroke-width="2"/>
-      <path class="creases" d="M27 47v2.5M18 52l2 1.5M36 52l-2 1.5M17 63l2.3-.8M37 63l-2.3-.8" fill="none" stroke-width="1.4" stroke-linecap="round"/>
-      <circle class="nostril" cx="7" cy="60" r="1.1"/>
-      <path class="scales" d="M14 70h.1M20 71h.1M26 70h.1M36 66h.1M40 60h.1" stroke-width="2.2" stroke-linecap="round"/>
-      <circle class="eyew" cx="27" cy="58" r="6"/>
-      <g class="eyes"><g class="trk"><circle class="e-n" cx="25.6" cy="58" r="2.9" fill="#161616"/><circle class="glint e-n" cx="24.5" cy="56.7" r="1.05" fill="#fff"/></g></g>
-      <ellipse class="lid" cx="27" cy="58" rx="6.6" ry="6.6"/>
-      <g fill="none" stroke="#161616" stroke-width="3" stroke-linecap="round">
-        <path class="e-h" d="M21 60q6-7 12 0"/><path class="e-s" d="M18 46l14 5"/>
-        <path class="m-n" d="M3 66q13 5.5 26.5 3q3.6-.7 5.2-3.6"/><path class="m-h" d="M3 65q14 12 30 3z" fill="#161616"/><path class="m-s" d="M3 69q12-5 30-1"/>
-      </g>
-    </g>
-    <g class="hf">
-      <path class="crest" d="M12 50Q27 12 42 50z"/>
-      <path class="casque" d="M27 34v11M20 40q7 3 14 0" fill="none" stroke-width="1.6" stroke-linecap="round"/>
-      <path class="skin" d="M27 38c13 1 22 12 21 26-1 12-10 19-21 19S7 76 6 64C5 50 14 39 27 38z"/>
-      <path class="sheen" d="M17 45q10-4 20 0" fill="none" stroke-width="2.4" stroke-linecap="round"/>
-      <path class="band" d="M14 76q13 7 26 0" fill="none" stroke-width="3" stroke-linecap="round"/>
-      <g class="turrets"><circle cx="11" cy="58" r="10"/><circle cx="43" cy="58" r="10"/></g>
-      <g fill="none" stroke-width="2" class="ringf"><circle cx="11" cy="58" r="7.5"/><circle cx="43" cy="58" r="7.5"/></g>
-      <g class="eyew"><circle cx="11" cy="58" r="5.5"/><circle cx="43" cy="58" r="5.5"/></g>
-      <g class="eyes"><g class="trk"><circle class="e-n" cx="11" cy="58" r="2.7" fill="#161616"/><circle class="glint e-n" cx="9.9" cy="56.8" r="1" fill="#fff"/></g><g class="trk2"><circle class="e-n" cx="43" cy="58" r="2.7" fill="#161616"/><circle class="glint e-n" cx="41.9" cy="56.8" r="1" fill="#fff"/></g></g>
-      <ellipse class="lid" cx="11" cy="58" rx="6" ry="6"/><ellipse class="lid lid2" cx="43" cy="58" rx="6" ry="6"/>
-      <circle class="nostril" cx="24" cy="66" r="1"/><circle class="nostril" cx="30" cy="66" r="1"/>
-      <circle cx="17" cy="70" r="3" fill="#e8577f" opacity=".35"/><circle cx="37" cy="70" r="3" fill="#e8577f" opacity=".35"/>
-      <g fill="none" stroke="#161616" stroke-width="3" stroke-linecap="round">
-        <path class="e-h" d="M6 60q5-6 10 0M38 60q5-6 10 0"/><path class="e-s" d="M4 47l11 4M50 47l-11 4"/>
-        <path class="m-n" d="M19 72q8 6 16 0"/><path class="m-h" d="M17 70q10 13 20 0z" fill="#161616"/><path class="m-s" d="M19 76q8-5 16 0"/>
-      </g>
-    </g>
+    ${headSVG(MOOD_T(cls))}
   </g>
   <g class="spark" fill="#ffc531" stroke="#161616" stroke-width="2"><path d="M14 10l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M104 6l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M112 54l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
   <g class="dots" fill="var(--brand)"><circle cx="96" cy="12" r="4"/><circle cx="106" cy="12" r="4"/><circle cx="116" cy="12" r="4"/></g>
   </svg>`;
 }
 
-// Kin's eyes follow your finger or pointer; when nothing moves they look straight at you,
-// and the second eye wanders on its own now and then, like a real chameleon's.
-let eyesOn = false;
-export function initEyes() {
-  if (eyesOn || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  eyesOn = true;
-  let px = null, py = null, last = 0, queued = false;
-  const update = () => {
-    queued = false;
-    const fresh = Date.now() - last < 2500;
-    document.querySelectorAll('svg.kin').forEach(k => {
-      if (!fresh || px === null) {
-        // nobody moving: he looks around on his own, in quick darts, and often back at you
-        const look = Math.random() < 0.45;
-        k.style.setProperty('--ex', look ? 0 : (Math.random() * 2 - 1).toFixed(2));
-        k.style.setProperty('--ey', look ? 0 : (Math.random() * 1.6 - 0.8).toFixed(2));
-        return;
-      }
-      const r = k.getBoundingClientRect();
-      if (!r.width) return;
-      const dx = (px - (r.left + r.width * 0.25)) / (r.width * 1.5), dy = (py - (r.top + r.height * 0.5)) / (r.height * 1.5);
-      k.style.setProperty('--ex', Math.max(-1, Math.min(1, dx)).toFixed(2));
-      k.style.setProperty('--ey', Math.max(-1, Math.min(1, dy)).toFixed(2));
-    });
+
+// ---------- Kin's head: one rig, not two drawings ----------
+// Every part of the head (outline, crest, eyes, nostrils, mouth) has a profile pose (t = 0) and a
+// facing-you pose (t = 1); in between, every number is interpolated, so the head really turns.
+// Springs drive t, the head tilt and the eyes, so motion keeps its speed when interrupted.
+const PT = s => s.match(/[A-Za-z]|-?\d*\.?\d+/g).map(x => /[A-Za-z]/.test(x) ? x : +x);
+const G = {
+  skin: [PT('M46 60C42 52 32 48 20 49C9 50 1 57 2 64C3 70 11 73 22 73C33 73 42 68 46 60Z'), PT('M48 64C49 50 40 39 27 38C14 39 5 50 6 64C7 76 16 83 27 83C38 83 47 76 48 64Z')],
+  crest: [PT('M14 52C20 40 33 31 48 27C45 38 45 48 47 58Z'), PT('M12 50C22 24.7 32 24.7 42 50C40 50.5 34 51 30 51Z')],
+  sheen: [PT('M9 55Q15 50.5 22 49.5'), PT('M17 45Q27 41 37 45')],
+  mn: [PT('M3 66C12 71 26 71 34.7 65.4'), PT('M19 72C23 76 31 76 35 72')],
+  mh: [PT('M3 65Q17 77 33 68Z'), PT('M17 70Q27 83 37 70Z')],
+  ms: [PT('M3 69Q15 64 33 68'), PT('M19 76Q27 71 35 76')],
+};
+const L = (a, b, t) => a + (b - a) * t;
+const r2 = v => Math.round(v * 100) / 100;
+const mix = (k, t) => G[k][0].map((v, i) => typeof v === 'number' ? r2(L(v, G[k][1][i], t)) : v).join(' ');
+const sstep = (t, a, b) => { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+const FACING = /\b(happy|sad|fire)\b/;
+const MOOD_T = cls => FACING.test(cls) ? 1 : 0;
+function pose(t, tilt = 0, g = [0, 0, 0, 0]) {
+  t = Math.max(-.05, Math.min(1.08, t)); // a little overshoot reads as weight; more stretches the snout
+  const c = Math.max(0, Math.min(1, t)), lift = Math.sin(Math.PI * c);
+  return {
+    // the head pivots on the neck, comes a touch closer and lifts as it turns
+    hd: `translate(44px, ${r2(64 - 1.4 * lift)}px) rotate(${r2(tilt)}deg) scale(${r2(1 + .05 * lift)}) translate(-44px, -64px)`,
+    near: `translate(${r2(L(27, 43, t))}px, 58px) scale(${r2(L(1, .909, t))})`,
+    far: `translate(${r2(L(19, 11, t))}px, ${r2(L(51, 58, t))}px) scale(${r2(L(.6, .909, t))})`,
+    farO: r2(sstep(c, .12, .42)),
+    nt: `translate(${r2(L(-1.4, 0, c) + g[0] * 2.3)}px, ${r2(g[1] * 2)}px)`,
+    ft: `translate(${r2(g[2] * 2.3)}px, ${r2(g[3] * 2)}px)`,
+    cs: r2(1 - sstep(c, .12, .5)), cf: r2(sstep(c, .45, .85)), n2: r2(sstep(c, .3, .7)),
+    n1: [r2(L(7, 24, t)), r2(L(60, 66, t))], n2p: [r2(L(9, 30, t)), r2(L(61, 66, t))],
+    skin: mix('skin', t), crest: mix('crest', t), sheen: mix('sheen', t), mn: mix('mn', t), mh: mix('mh', t), ms: mix('ms', t),
   };
-  const move = e => { px = e.clientX; py = e.clientY; last = Date.now(); if (!queued) { queued = true; requestAnimationFrame(update); } };
+}
+const eyeSVG = (cls, brow, extra, style) => `<g class="eyeg ${cls}" style="${style}">
+      <circle class="turret" r="11"/><circle class="ring" r="8.5" fill="none" stroke-width="2"/>${extra}
+      <circle class="eyew" r="6"/>
+      <g class="eyes"><g class="trk"><circle class="e-n" r="2.8" fill="#161616"/><circle class="glint e-n" cx="-1.1" cy="-1.3" r="1" fill="#fff"/></g></g>
+      <ellipse class="lid" rx="6.6" ry="6.6"/>
+      <g fill="none" stroke="#161616" stroke-width="3" stroke-linecap="round"><path class="e-h" d="M-6 2q6-7 12 0"/><path class="e-s" d="${brow}"/></g>
+    </g>`;
+function headSVG(t) {
+  const p = pose(t);
+  return `<g class="hd" style="transform:${p.hd}"><g class="hdin">
+    <path class="crest" d="${p.crest}"/>
+    <g class="cs1" style="opacity:${p.cs}"><path class="casque" d="M20 47q12-9 25-14M28 52q8-6 17-9" fill="none" stroke-width="1.6" stroke-linecap="round"/></g>
+    <g class="cf1" style="opacity:${p.cf}"><path class="casque" d="M27 34v11M20 40q7 3 14 0" fill="none" stroke-width="1.6" stroke-linecap="round"/></g>
+    <path class="skin" d="${p.skin}"/>
+    <path class="sheen" d="${p.sheen}" fill="none" stroke-width="2.4" stroke-linecap="round"/>
+    <g class="cs2" style="opacity:${p.cs}"><path class="scales" d="M14 70h.1M20 71h.1M26 70h.1M36 66h.1M40 60h.1" stroke-width="2.2" stroke-linecap="round"/></g>
+    <g class="cf2" style="opacity:${p.cf}"><path class="band" d="M14 76q13 7 26 0" fill="none" stroke-width="3" stroke-linecap="round"/><circle cx="17" cy="70" r="3" fill="#e8577f" opacity=".35"/><circle cx="37" cy="70" r="3" fill="#e8577f" opacity=".35"/></g>
+    <circle class="nostril n1" cx="${p.n1[0]}" cy="${p.n1[1]}" r="1.1"/><circle class="nostril n2" cx="${p.n2p[0]}" cy="${p.n2p[1]}" r="1" style="opacity:${p.n2}"/>
+    ${eyeSVG('far', 'M-7 -11l11 4', '', `transform:${p.far};opacity:${p.farO}`)}
+    ${eyeSVG('near', 'M7 -11l-11 4', `<path class="creases cse" d="M0 -11v2.5M-9 -6l2 1.5M9 -6l-2 1.5M-10 5l2.3-.8M10 5l-2.3-.8" fill="none" stroke-width="1.4" stroke-linecap="round" style="opacity:${p.cs}"/>`, `transform:${p.near}`)}
+    <g fill="none" stroke="#161616" stroke-width="3" stroke-linecap="round"><path class="m-n" d="${p.mn}"/><path class="m-h" d="${p.mh}" fill="#161616"/><path class="m-s" d="${p.ms}"/></g>
+  </g></g>`;
+}
+
+// Springs: semi-implicit Euler. A little overshoot on the turn (bounce ~.15), crisp darts for the eyes.
+const SPR = { t: [52, 11.2], tilt: [38, 8.6], eye: [520, 40] };
+function spring(o, key, target, dt, [k, c]) {
+  const v = key + 'v';
+  o[v] = (o[v] || 0) + (k * (target - o[key]) - c * (o[v] || 0)) * dt;
+  o[key] += o[v] * dt;
+}
+const rigs = new WeakMap();
+let rigList = [], rigOn = false, ptr = { x: 0, y: 0, at: 0 };
+function rigOf(k) {
+  let st = rigs.get(k);
+  if (st) return st;
+  const q = s => k.querySelector(s);
+  const t0 = MOOD_T(k.getAttribute('class') || '');
+  st = { t: t0, tilt: 0, gx: 0, gy: 0, fx: 0, fy: 0, face: 0, tiltT: 0, phase: 'rest', next: performance.now() + 1500 + Math.random() * 4000, gazeAt: 0, tg: [0, 0, 0, 0],
+    el: { hd: q('.hd'), crest: q('.hd .crest'), skin: q('.hd .skin'), sheen: q('.hd .sheen'), cs1: q('.cs1'), cs2: q('.cs2'), cf1: q('.cf1'), cf2: q('.cf2'), cse: q('.cse'),
+      n1: q('.n1'), n2: q('.n2'), far: q('.eyeg.far'), near: q('.eyeg.near'), ft: q('.eyeg.far .trk'), nt: q('.eyeg.near .trk'), mn: q('.hd .m-n'), mh: q('.hd .m-h'), ms: q('.hd .m-s') } };
+  if (!st.el.hd) return null;
+  if (/\bwave\b/.test(k.getAttribute('class'))) st.next = performance.now() + 400;
+  rigs.set(k, st);
+  return st;
+}
+function paint(st) {
+  const p = pose(st.t, st.tilt + (st.tv || 0) * -2.2, [st.gx, st.gy, st.fx, st.fy]), e = st.el;
+  e.hd.style.transform = p.hd; e.near.style.transform = p.near; e.far.style.transform = p.far; e.far.style.opacity = p.farO;
+  e.nt.style.transform = p.nt; e.ft.style.transform = p.ft;
+  e.cs1.style.opacity = e.cs2.style.opacity = e.cse.style.opacity = p.cs; e.cf1.style.opacity = e.cf2.style.opacity = p.cf; e.n2.style.opacity = p.n2;
+  e.n1.setAttribute('cx', p.n1[0]); e.n1.setAttribute('cy', p.n1[1]); e.n2.setAttribute('cx', p.n2p[0]); e.n2.setAttribute('cy', p.n2p[1]);
+  e.crest.setAttribute('d', p.crest); e.skin.setAttribute('d', p.skin); e.sheen.setAttribute('d', p.sheen);
+  e.mn.setAttribute('d', p.mn); e.mh.setAttribute('d', p.mh); e.ms.setAttribute('d', p.ms);
+}
+// What Kin wants to do right now.
+function intent(k, st, now) {
+  const cls = k.getAttribute('class') || '';
+  if (k._profile) return { t: 0, tilt: 0 };
+  if (k._face) return { t: 1, tilt: st.t > .85 ? -8 : 0 };
+  if (FACING.test(cls)) return { t: 1, tilt: 0 };
+  if (/\bthink\b/.test(cls)) return { t: 0, tilt: -6 };
+  if (!/\b(idle|wave)\b/.test(cls)) return { t: 0, tilt: 0 };
+  // idle life: rests in profile, now and then glances up, or turns to look at you and cocks his head
+  if (now > st.next) {
+    const was = st.phase;
+    st.phase = was !== 'rest' ? 'rest' : Math.random() < .6 ? 'look' : 'glance';
+    st.start = now;
+    st.next = now + (st.phase === 'rest' ? 3500 + Math.random() * 4500 : st.phase === 'look' ? 2400 + Math.random() * 1400 : 1200 + Math.random() * 700);
+  }
+  if (st.phase === 'look') return { t: 1, tilt: now - st.start > 650 && st.next - now > 550 ? -8 : 0 };
+  if (st.phase === 'glance') return { t: 0, tilt: now - st.start > 150 && st.next - now > 300 ? -5 : 0 };
+  return { t: 0, tilt: 0 };
+}
+function gaze(k, st, now) {
+  if (now - ptr.at < 2500) {
+    const r = k.getBoundingClientRect();
+    const dx = (ptr.x - (r.left + r.width * .25)) / (r.width * 1.5), dy = (ptr.y - (r.top + r.height * .5)) / (r.height * 1.5);
+    const x = Math.max(-1, Math.min(1, dx)), y = Math.max(-1, Math.min(1, dy));
+    st.tg = [x, y, x, y];
+    return;
+  }
+  if (now > st.gazeAt) {
+    // nobody moving: he looks around in quick darts, often back at you; the far eye has a mind of its own
+    const r = () => Math.random() < .45 ? [0, 0] : [Math.random() * 2 - 1, Math.random() * 1.6 - .8];
+    const a = r(), b = Math.random() < .5 ? a : r();
+    st.tg = [a[0], a[1], b[0], b[1]];
+    st.gazeAt = now + 900 + Math.random() * 1800;
+  }
+}
+let lastT = 0, scanAt = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (document.hidden) { lastT = now; return; }
+  const dt = Math.min(1 / 30, (now - (lastT || now)) / 1000); lastT = now;
+  if (now > scanAt) {
+    scanAt = now + 400;
+    rigList = [...document.querySelectorAll('svg.kin')].filter(k => { const r = k.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; });
+  }
+  const calm = still();
+  for (const k of rigList) {
+    const st = rigOf(k);
+    if (!st) continue;
+    const want = intent(k, st, now);
+    gaze(k, st, now);
+    if (calm) { st.t = want.t; st.tilt = want.tilt; st.tv = 0; [st.gx, st.gy, st.fx, st.fy] = st.tg; }
+    else {
+      spring(st, 't', want.t, dt, SPR.t); spring(st, 'tilt', want.tilt, dt, SPR.tilt);
+      spring(st, 'gx', st.tg[0], dt, SPR.eye); spring(st, 'gy', st.tg[1], dt, SPR.eye);
+      spring(st, 'fx', st.tg[2], dt, SPR.eye); spring(st, 'fy', st.tg[3], dt, SPR.eye);
+    }
+    const key = `${st.t.toFixed(3)}|${st.tilt.toFixed(2)}|${(st.tv || 0).toFixed(2)}|${st.gx.toFixed(2)}|${st.gy.toFixed(2)}|${st.fx.toFixed(2)}|${st.fy.toFixed(2)}`;
+    if (key !== st.key) { st.key = key; paint(st); }
+  }
+}
+// Kin turns to profile (for the tongue), then calls back.
+function whenProfile(k, cb) {
+  k._profile = true;
+  const t0 = performance.now();
+  const check = () => {
+    const st = rigs.get(k);
+    if (!st || still() || (Math.abs(st.t) < .06 && Math.abs(st.tilt) < 1.5) || performance.now() - t0 > 950) return cb();
+    requestAnimationFrame(check);
+  };
+  check();
+}
+
+// Starts the rig. Eyes follow your finger or pointer.
+export function initEyes() {
+  if (rigOn) return;
+  rigOn = true;
+  const move = e => { ptr = { x: e.clientX, y: e.clientY, at: performance.now() }; };
   addEventListener('pointermove', move, { passive: true });
   addEventListener('pointerdown', move, { passive: true });
-  setInterval(() => {
-    const root = document.documentElement.style;
-    if (Math.random() < 0.5) { root.setProperty('--wx', 0); root.setProperty('--wy', 0); }
-    else { root.setProperty('--wx', (Math.random() * 2 - 1).toFixed(2)); root.setProperty('--wy', (Math.random() * 1.4 - 0.7).toFixed(2)); }
-    update();
-  }, 1700);
+  requestAnimationFrame(frame);
 }
 
 // The bridge of words: one plank drops in for each right answer, then Kin walks across.
@@ -217,6 +317,10 @@ export function catchWord(k, text, o = {}) {
   const word = String(text || '').trim();
   if (!word) return;
   k._catching = true;
+  whenProfile(k, () => shoot(k, word, o));
+}
+function shoot(k, word, o) {
+  const r = k.getBoundingClientRect();
   k.classList.add('catching');
   // the mouth, in page coordinates (the side head looks left)
   const mx = r.left + (3 / 120) * r.width, my = r.top + (66 / 120) * r.height;
@@ -270,6 +374,7 @@ export function catchWord(k, text, o = {}) {
     if (t < appear + out + hold + back) return requestAnimationFrame(step);
     layer.remove();
     k.classList.remove('catching');
+    k._profile = false;
     k.classList.add('gulp');
     setTimeout(() => { k.classList.remove('gulp'); k._catching = false; }, 450);
     if (!o.quiet) cheer(k);
@@ -289,13 +394,8 @@ export function kinTap(k) {
   if (!k || k._tapping) return;
   k._tapping = true;
   cheer(k);
-  k.classList.remove('turnback');
-  k.classList.add('faceyou');
-  setTimeout(() => {
-    k.classList.remove('faceyou');
-    k.classList.add('turnback');
-    setTimeout(() => { k.classList.remove('turnback'); kinCatch(k); k._tapping = false; }, 520);
-  }, 1500);
+  k._face = true;
+  setTimeout(() => { k._face = false; kinCatch(k); setTimeout(() => { k._tapping = false; }, 600); }, 1600);
 }
 addEventListener('click', e => { const k = e.target.closest?.('svg.kin'); if (k && !k.closest('#pk')) kinTap(k); });
 // Now and then, a Kin on screen catches a word on his own.

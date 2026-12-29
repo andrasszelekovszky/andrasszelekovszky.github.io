@@ -1585,3 +1585,10 @@ body.playing #jobs { bottom: calc(16px + env(safe-area-inset-bottom)); opacity: 
 .kin.think .hs { transform: rotate(-6deg); }
 @media (prefers-reduced-motion: reduce) { .kin .lid { animation: none !important; } }
 .kin .hs .m-n { stroke-width: 2.6; }
+/* the head rig */
+.kin .turret { fill: var(--kc); }
+.kin.happy .turret, .kin.happy .hd .crest { animation: chroma 1.8s ease-in-out; }
+.kin .hd .m-n { stroke-width: 2.8; }
+.kin .hdin { transform-box: fill-box; transform-origin: 70% 60%; }
+.kin.gulp .hdin { animation: gulp .45s ease-out; }
+.kin .eyeg, .kin .hd, .kin .trk { will-change: transform; }
