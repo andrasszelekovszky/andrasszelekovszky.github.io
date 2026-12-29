@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292118';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292118';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292118';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292118';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612292118';
-import { figure, dropFigures } from './figs.js?v=202612292118';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292118';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292118';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292118';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292134';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292134';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292134';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292134';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292134';
+import { figure, dropFigures } from './figs.js?v=202612292134';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292134';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292134';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292134';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -110,6 +110,9 @@ function readyBanner(text, url, ok = true) {
 }
 // run(jobId) calls the writer; label says what is being written ("10 phrases for At the doctor");
 // url(result) is where "Open" leads.
+// Course data is never reloaded in the middle of a lesson: the lesson is writing progress and
+// mistakes into it, and a reload would put back what was there before the lesson.
+const whenIdle = async () => { while (document.body.classList.contains('playing')) await new Promise(r => setTimeout(r, 1500)); };
 async function bgJob({ kind, label, run, url, after }) {
   let job = null;
   try { job = await q(sb.from('kl_jobs').insert({ user_id: me(), course_id: S.courseId, kind, label }).select().single()); } catch { /* the work still runs */ }
@@ -118,8 +121,19 @@ async function bgJob({ kind, label, run, url, after }) {
   paintJobs();
   toast("Keep going: I'll tell you when it's ready.");
   try {
-    const r = await run(job?.id);
-    await loadCourseData().catch(() => {});
+    let r;
+    try { r = await run(job?.id); }
+    catch (e) {
+      // the app went to the background or lost the network: the server may well be writing anyway
+      if (!job || ['limit', 'month', 'plan'].includes(e?.code) || e?.status) throw e;
+      r = { queued: true };
+    }
+    // the server writes on its own (the app may close meanwhile); kl_jobs says when it is done
+    if (r?.queued && job) {
+      r = await waitJob(job.id);
+      if (r === WAITING) { JOBS.set(job.id, { label, remote: true }); JOBS.delete(key); paintJobs(); return; }
+    }
+    await whenIdle(); await loadCourseData().catch(() => {});
     const dest = typeof url === 'function' ? url(r) : url;
     await after?.(r);
     sfx('open');
@@ -135,6 +149,17 @@ async function bgJob({ kind, label, run, url, after }) {
     paintJobs();
   }
 }
+const WAITING = Symbol('waiting');
+async function waitJob(id, maxMs = 6 * 60e3) {
+  const t0 = Date.now();
+  for (;;) {
+    await new Promise(r => setTimeout(r, Date.now() - t0 < 20e3 ? 1500 : 3000));
+    const j = await q(sb.from('kl_jobs').select('status,result').eq('id', id).maybeSingle()).catch(() => null);
+    if (j?.status === 'done') return j.result || {};
+    if (j?.status === 'failed') throw Object.assign(new Error(j.result?.error || 'Something went wrong'), { code: j.result?.code });
+    if (Date.now() - t0 > maxMs) return WAITING;
+  }
+}
 // After the app was closed: what finished meanwhile is announced once; what is still running shows in the tray.
 async function resumeJobs() {
   if (!window.__klUser) return;
@@ -146,7 +171,7 @@ async function resumeJobs() {
       continue;
     }
     sb.from('kl_jobs').update({ seen_at: new Date().toISOString() }).eq('id', j.id).then(() => {});
-    if (j.status === 'done') { await loadCourseData().catch(() => {}); readyBanner(j.label, j.url || '#/today'); }
+    if (j.status === 'done') { await whenIdle(); await loadCourseData().catch(() => {}); readyBanner(j.label, j.url || '#/today'); }
     else readyBanner(`${j.label}: something went wrong. Try again.`, null, false);
   }
   if (sb.channel && !resumeJobs.ch) {
@@ -155,7 +180,7 @@ async function resumeJobs() {
       if (!mine?.remote || j.status === 'running') return;
       JOBS.delete(j.id); paintJobs();
       sb.from('kl_jobs').update({ seen_at: new Date().toISOString() }).eq('id', j.id).then(() => {});
-      loadCourseData().then(() => { if (onHome()) renderHome(true); }).catch(() => {});
+      whenIdle().then(loadCourseData).then(() => { if (onHome()) renderHome(true); }).catch(() => {});
       j.status === 'done' ? readyBanner(j.label, j.url || '#/today') : readyBanner(`${j.label}: something went wrong. Try again.`, null, false);
     }).subscribe();
   }
@@ -1478,7 +1503,7 @@ async function prepareAhead(c, cd) {
     }
     let changed = false;
     for (const job of jobs) { try { if (await job()) changed = true; } catch (e) { console.warn('prepare', e); } }
-    if (changed) await loadCourseData();
+    if (changed) { await whenIdle(); await loadCourseData(); }
   } finally { preparing = false; }
 }
 
@@ -2642,7 +2667,7 @@ async function renderGrammarStep(k, cd) {
       if (gUpgrading.has(k.id)) return;
       gUpgrading.add(k.id);
       ai('gstep', { course_id: cd.courseId, key_id: k.id })
-        .then(async () => { await loadCourseData(); if (location.hash === `#/k/${k.id}`) renderKey(k.id); })
+        .then(async () => { await whenIdle(); await loadCourseData(); if (location.hash === `#/k/${k.id}`) renderKey(k.id); })
         .catch(e => { if (location.hash === `#/k/${k.id}`) { prep(e.code === 'limit' ? e.message : 'The lesson could not be prepared this time.', true); actions.retry = run; } })
         .finally(() => gUpgrading.delete(k.id));
     };
@@ -3398,7 +3423,7 @@ async function boot(session) {
   if (snap) {
     S.cd = snap;
     route();
-    loadCourseData().then(() => { if (onHome() && !document.body.classList.contains('playing')) renderHome(true); }).catch(e => console.warn('refresh', e));
+    whenIdle().then(loadCourseData).then(() => { if (onHome() && !document.body.classList.contains('playing')) renderHome(true); }).catch(e => console.warn('refresh', e));
     return;
   }
   route();

@@ -27,6 +27,7 @@ export async function ai(mode, payload = {}) {
     try { const j = await error.context.json(); msg = j.error || msg; code = j.code; } catch { /* not JSON */ }
     const e = new Error(msg);
     e.code = code;
+    e.status = error.context?.status; // none when the network itself failed
     throw e;
   }
   return data;
