@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291854';
-import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291854';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291854';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291854';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612291854';
-import { figure, dropFigures } from './figs.js?v=202612291854';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612291854';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291854';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291854';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291901';
+import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291901';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291901';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291901';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612291901';
+import { figure, dropFigures } from './figs.js?v=202612291901';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612291901';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291901';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291901';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -519,6 +519,7 @@ const routes = [
   [/^#\/record$/, renderRecordInbox],
   [/^#\/progress$/, renderProgress],
   [/^#\/mistakes$/, renderMistakes],
+  [/^#\/new$/, renderNewSituation],
   [/^#\/me$/, renderMe],
   [/^#\/story\/([\w-]+)$/, renderStory],
   [/^#\/k\/([\w-]+)$/, renderKey],
@@ -1230,7 +1231,7 @@ async function renderExplore() {
   actions.rush = () => startRush();
   actions.ear = () => startEar();
   actions.review = () => startReview();
-  actions.newsit = () => newSituation(c);
+  actions.newsit = () => go('#/new');
   actions.newkeys = (d, el) => findKeys(c, el);
   actions.bridgekeys = (d, el) => findKeys(c, el, 'bridge');
   actions.planpath = (d, el) => planGrammar(c, el);
@@ -1406,31 +1407,87 @@ function switchCourse() {
   route();
 }
 
-function newSituation(c) {
-  const { el, close } = sheet(`<form data-form="sit" class="stack">
-    <div class="greet small">${kin('happy')}<div class="bub">Where else do you need ${esc(c.target_name)}? Name it and I'll write 10 phrases.</div></div>
-    <input name="title" required placeholder="e.g. Dinner with friends, At the doctor, Calling the landlord, At the gym" aria-label="Situation">
-    <button class="btn" type="submit">Write it</button><button class="btn alt" type="button" data-close>Cancel</button></form>`);
-  $('input', el).focus();
-  forms.sit = async (f, form) => {
-    const btn = $('button[type=submit]', form);
-    btn.textContent = 'Writing…';
+// New situation: pick or name it, say who you talk to and what you need there, and the phrases are written for exactly that.
+const SIT_IDEAS = [
+  ['At the doctor', 'Explain where it hurts, understand the advice, book the next appointment'],
+  ['At the pharmacy', 'Ask for something for a cold, understand how to take it'],
+  ['Calling the landlord', 'Report something broken, agree on a time for the repair'],
+  ['Visiting a flat', 'Ask about the rent, the deposit and when it is free'],
+  ['Dinner with friends', 'Order, talk about the week, split the bill'],
+  ['Meeting the neighbours', 'Introduce myself, small talk on the stairs, ask a favour'],
+  ['At the hairdresser', 'Say what cut I want, react to questions while they cut'],
+  ['Job interview', 'Present myself, talk about my experience, ask about the team'],
+  ['Small talk at a party', 'Introduce myself, ask what people do, keep the talk going'],
+  ['At the train station', 'Buy a ticket, ask about the platform and delays'],
+  ['Shopping for clothes', 'Ask for a size, try things on, return something'],
+  ['At the bank or post office', 'Open an account, send a parcel, ask about fees'],
+  ['At the gym', 'Sign up, ask how a machine works, chat in the changing room'],
+  ["At my kid's school", 'Talk to the teacher, understand messages from the school'],
+];
+const SIT_WITH = [['staff', 'Staff or strangers', 'formal'], ['friends', 'Friends or colleagues', 'informal'], ['family', 'Family or partner', 'close'], ['mix', 'A bit of everything', '']];
+async function renderNewSituation() {
+  const c = course();
+  const cd = await ensureCourseData();
+  const have = new Set(situations(cd).map(x => x.title.toLowerCase()));
+  const ideas = SIT_IDEAS.filter(([t]) => !have.has(t.toLowerCase()));
+  const st = { title: '', goal: '', with: '' , hint: '' };
+  const icon = t => sitIcon({ title: t });
+  const step1 = () => {
+    view(`<div class="wrap pad nsit"><a class="back" href="#/explore">${IC.back} Explore</a>
+      <div class="nsteps"><i class="on"></i><i></i><i></i></div>
+      <h1>Where do you need ${esc(c.target_name)}?</h1>
+      <p class="mut">Pick one or name your own. Every phrase will be for that moment only.</p>
+      <form data-form="nsname" class="nsown"><span class="nsico" id="nsico">${IC.pin}</span><input name="title" required maxlength="60" placeholder="Or name your own" aria-label="Your own situation" value="${esc(st.title)}"><button class="btn small" type="submit" aria-label="Next">${IC.arrow}</button></form>
+      <div class="nsideas">${ideas.map(([t], k) => `<button class="nsidea" data-act="nspick" data-k="${SIT_IDEAS.findIndex(x => x[0] === t)}" style="--c:${PATH_COLORS[k % PATH_COLORS.length]}"><span>${icon(t)}</span><b>${esc(t)}</b></button>`).join('')}</div>
+    </div>`, 'explore');
+    const inp = $('input[name=title]');
+    inp.oninput = () => { $('#nsico').innerHTML = icon(inp.value); };
+    forms.nsname = f => { st.title = f.title.trim(); st.hint = ''; if (st.title) step2(); };
+    actions.nspick = d => { const [t, h] = SIT_IDEAS[+d.k]; st.title = t; st.hint = h; sfx('tap'); step2(); };
+  };
+  const step2 = () => {
+    view(`<div class="wrap pad nsit"><button class="back" data-act="nsback">${IC.back} Back</button>
+      <div class="nsteps"><i class="on"></i><i class="on"></i><i></i></div>
+      <div class="nshead"><span class="nsico big">${icon(st.title)}</span><h1>${esc(st.title)}</h1></div>
+      <form data-form="nsbrief" class="stack">
+        <fieldset class="nswith"><legend>Who will you talk to there?</legend>
+          ${SIT_WITH.map(([v, l, r]) => `<label class="pick"><input type="radio" name="with" value="${v}" ${st.with === v ? 'checked' : ''}><span>${esc(l)}${r ? `<small>${r}</small>` : ''}</span></label>`).join('')}
+        </fieldset>
+        <label>What do you want to manage there? <small class="mut">optional</small>
+          <textarea name="goal" rows="3" maxlength="240" placeholder="${esc(st.hint || 'e.g. what you need to ask, explain or understand')}">${esc(st.goal)}</textarea></label>
+        <button class="btn big cta" type="submit">${IC.sparkle} Write my 10 phrases</button>
+      </form>
+    </div>`, 'explore');
+    actions.nsback = () => step1();
+    forms.nsbrief = f => { st.with = f.with || ''; st.goal = f.goal.trim(); write(); };
+  };
+  const write = async () => {
+    const w = SIT_WITH.find(x => x[0] === st.with);
+    const brief = [w ? `They will talk to: ${w[1].toLowerCase()}${w[2] ? ` (${w[2]})` : ''}.` : '', st.goal ? `What they want to manage: ${st.goal}` : st.hint ? `Typical goals: ${st.hint}.` : ''].filter(Boolean).join(' ');
+    view(`<div class="wrap pad nsit nswrite"><div class="nsteps"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+      <div class="nsk">${kin('think')}</div>
+      <h1>Writing <i>${esc(st.title)}</i></h1>
+      <p class="mut">Ten phrases for this moment only, from the first words to the goodbye.</p>
+      <ul class="nsplan"><li>${IC.chat} Greeting and getting started</li><li>${IC.target} What you need to ask or explain</li><li>${IC.ear} What they will say back</li><li>${IC.check} Closing and goodbye</li></ul>
+      <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div></div>`, 'explore');
     try {
-      const r = await ai('situation', { course_id: c.id, title: f.title.trim() });
-      close();
+      const r = await ai('situation', { course_id: c.id, title: st.title, brief });
       await loadCourseData();
       sfx('open');
-      toast(`${plural(r.phrases, 'phrase')} written for "${f.title.trim()}".`);
+      toast(`${plural(r.phrases, 'phrase')} written for ${st.title}.`);
       go(`#/s/${r.scenario_id}`);
     } catch (e) {
-      if (e.code !== 'no_key') { btn.textContent = 'Write it'; throw e; }
-      await q(sb.from('kl_scenarios').insert({ course_id: c.id, title: f.title.trim(), emoji: '📍', position: S.cd.scenarios.length }));
-      close();
-      await loadCourseData();
-      toast('Situation added. Automatic writing is not switched on yet, so add phrases yourself.');
-      renderHome();
+      if (e.code === 'no_key') {
+        await q(sb.from('kl_scenarios').insert({ course_id: c.id, title: st.title, emoji: '', position: S.cd.scenarios.length }));
+        await loadCourseData();
+        toast('Situation added. Automatic writing is not switched on yet, so add phrases yourself.');
+        return go('#/explore');
+      }
+      step2();
+      toast(e.message || 'The phrases could not be written. Try again.', 'bad');
     }
   };
+  step1();
 }
 
 /* ---------- playing ---------- */

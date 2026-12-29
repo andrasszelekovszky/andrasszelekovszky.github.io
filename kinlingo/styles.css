@@ -1330,3 +1330,40 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 .mkgr { background: var(--card); border-radius: 18px; padding: 12px 14px; display: grid; gap: 2px; }
 .mkgr b { font: 800 26px var(--display); color: var(--bad); } .mkgr span { font-weight: 600; font-size: 14px; }
 .btn.big.bad svg { width: 22px; height: 22px; vertical-align: -5px; margin-right: 4px; }
+
+/* new situation: three short steps */
+.nsit h1 { font-size: 32px; margin-top: 6px; }
+.nsit > .mut { margin: 8px 0 18px; }
+.nsit .back { background: none; border: 0; padding: 0; font: inherit; color: var(--link); font-weight: 700; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.nsteps { display: flex; gap: 6px; margin: 14px 0 10px; }
+.nsteps i { flex: 1; height: 6px; border-radius: 9px; background: var(--soft); }
+.nsteps i.on { background: var(--c-lagoon); }
+.nsown { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 20px; padding: 6px 6px 6px 12px; box-shadow: inset 0 0 0 2px var(--line); }
+.nsown:focus-within { box-shadow: inset 0 0 0 2px var(--c-lagoon); }
+.nsown input { flex: 1; min-width: 0; border: 0; background: none; font: 600 16px Inter; padding: 10px 0; outline: none; }
+.nsown .btn { width: 48px; min-height: 44px; padding: 0; display: grid; place-items: center; }
+.nsown .btn svg { width: 20px; height: 20px; }
+.nsico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--c-lagoon) 14%, var(--bg)); color: var(--c-lagoon); }
+.nsico svg { width: 20px; height: 20px; }
+.nsico.big { width: 56px; height: 56px; border-radius: 18px; background: var(--c-lagoon); color: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--c-lagoon) 60%, #000); }
+.nsico.big svg { width: 30px; height: 30px; }
+.nsideas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.nsidea { --c: var(--c-lagoon); display: grid; gap: 10px; align-content: space-between; text-align: left; min-height: 104px; padding: 14px; border: 0; border-radius: 20px; background: var(--c); color: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 60%, #000); cursor: pointer; }
+.nsidea:active { transform: translateY(2px); }
+.nsidea span svg { width: 26px; height: 26px; }
+.nsidea b { font: 800 17px/1.12 var(--display); }
+@media (prefers-color-scheme: dark) { .nsidea { color: #0b1020; } }
+.nshead { display: flex; align-items: center; gap: 14px; margin: 10px 0 18px; }
+.nshead h1 { margin: 0; font-size: 30px; }
+.nswith { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nswith legend { font: 800 18px var(--display); margin-bottom: 10px; padding: 0; }
+.nswith .pick { align-items: flex-start; min-height: 64px; }
+.nswith .pick span { display: grid; gap: 2px; } .nswith .pick small { font-weight: 500; color: var(--mut); font-size: 13px; }
+.nsit label { font-weight: 700; }
+.nswrite { text-align: center; }
+.nswrite .nsk .kin { width: 140px; margin: 20px auto 0; }
+.nswrite h1 i { font-style: normal; color: var(--c-lagoon); }
+.nsplan { list-style: none; padding: 0; margin: 18px auto; max-width: 320px; display: grid; gap: 8px; text-align: left; }
+.nsplan li { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 14px; padding: 10px 12px; font-weight: 600; }
+.nsplan li svg { width: 20px; height: 20px; color: var(--c-lagoon); flex: none; }
+.nsplan li:nth-child(1) { animation: up .4s .1s both; } .nsplan li:nth-child(2) { animation: up .4s .5s both; } .nsplan li:nth-child(3) { animation: up .4s .9s both; } .nsplan li:nth-child(4) { animation: up .4s 1.3s both; }
