@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292144';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292144';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292144';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292144';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612292144';
-import { figure, dropFigures } from './figs.js?v=202612292144';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292144';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292144';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292144';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292220';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292220';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292220';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292220';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292220';
+import { figure, dropFigures } from './figs.js?v=202612292220';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292220';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292220';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292220';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -675,6 +675,7 @@ const routes = [
   [/^#\/progress$/, renderProgress],
   [/^#\/mistakes$/, renderMistakes],
   [/^#\/new$/, renderNewSituation],
+  [/^#\/dialect$/, renderDialect],
   [/^#\/g\/([\w-]+)$/, showGame],
   [/^#\/me$/, renderMe],
   [/^#\/story\/([\w-]+)$/, renderStory],
@@ -1252,9 +1253,18 @@ function startSession() {
 function planNudge() {
   const P = S.plan;
   if (!P) return '';
-  if (P.plan === 'trial' && P.until && daysLeft(P.until) <= 2) return `<a class="pnudge" href="#/plans">${IC.sparkle}<span><b>Your free week ends in ${plural(daysLeft(P.until), 'day')}</b><small>Keep natural voices and 10 writes a day: see the plans</small></span>${IC.arrow}</a>`;
-  if (P.plan === 'free' && P.trialOver && !localStorage.getItem('kl.trialseen')) return `<a class="pnudge" href="#/plans" onclick="localStorage.setItem('kl.trialseen','1')">${IC.sparkle}<span><b>Your free week is over</b><small>Everything you learned stays. Plus brings back natural voices.</small></span>${IC.arrow}</a>`;
+  const written = (S.cd?.cards || []).filter(x => x.source === 'ai').length;
+  if (P.plan === 'trial' && P.until && daysLeft(P.until) <= 3) return `<a class="pnudge" href="#/plans">${IC.sparkle}<span><b>Your free week ends in ${plural(daysLeft(P.until), 'day')}</b><small>${written ? `Kin has already written ${plural(written, 'phrase')} about your life. ` : ''}Keep them coming every day, with natural voices.</small></span>${IC.arrow}</a>`;
+  if (P.plan === 'free' && P.trialOver && !localStorage.getItem('kl.trialseen')) return `<a class="pnudge" href="#/plans" onclick="localStorage.setItem('kl.trialseen','1')">${IC.sparkle}<span><b>Your free week is over</b><small>Everything you learned stays, plus one new situation a week and 3 natural voices a day. Plus brings them every day.</small></span>${IC.arrow}</a>`;
   return '';
+}
+// After a good session, once a day: the moment people most want more.
+function moreNudge(acc) {
+  const P = S.plan;
+  if (!P || !['trial', 'free'].includes(P.plan) || acc < 80) return '';
+  const k = `kl.morenudge.${dayKey()}`;
+  try { if (localStorage.getItem(k)) return ''; localStorage.setItem(k, '1'); } catch { return ''; }
+  return `<a class="pnudge done-n" href="#/plans">${IC.sparkle}<span><b>${acc}%: you're ready for more</b><small>Plus writes new phrases about your life every day, at your level.</small></span>${IC.arrow}</a>`;
 }
 function ritualCard(r) {
   if (r.phase === 'before') return `<section class="session ritual">
@@ -1365,7 +1375,7 @@ async function renderHome(fresh) {
     ${S.kin.length ? `<div class="plan duel">${week.map(w => `<a class="du" href="${w.p.id === me() ? '#/progress' : `#/p/${w.p.id}`}">
         ${avatar(w.p, 'sm')}<span class="dn"><b>${w.p.id === me() ? 'You' : esc(firstName(w.p))}</b><small>${w.streakNow ? `${IC.fire} ${w.streakNow}` : ''} Level ${level(w.xp || 0).l}</small></span>
         <span class="dbar"><i style="width:${((w.week || 0) / maxWeek) * 100}%;background:${esc(w.p.color)}"></i></span><b class="dx">${w.week || 0} XP</b></a>`).join('')}</div>`
-      : `<div class="invite"><h3>${IC.heart} Learn with your people</h3><p>Invite your partner or a friend: they record phrases in their voice, you follow each other's progress and race for the week's crown.</p><a class="btn white" href="#/people">Invite someone</a></div>`}
+      : `<div class="invite"><h3>${IC.heart} Learn with your people</h3><p>Invite your partner or a friend: they record phrases in their voice, you follow each other's progress and race for the week's crown. You both get a week of Plus.</p><a class="btn white" href="#/people">Invite someone</a></div>`}
     <p class="foot">Level ${L.l} · ${L.t} · ${L.left} XP to the next level.</p>
   </div>`, 'today');
   if (keepScroll) window.scrollTo(0, keepScroll);
@@ -1472,7 +1482,7 @@ async function renderExplore() {
 // Write what the next sessions need before they are needed, one thing at a time.
 const prepared = new Set();
 let preparing = false;
-const canWrite = () => !S.plan || S.plan.limits?.writes_day > 0;
+const canWrite = () => !S.plan || (S.plan.plan !== 'free' && S.plan.limits?.writes_day > 0);
 async function prepareAhead(c, cd) {
   if (!canWrite()) return;
   if (preparing || !navigator.onLine) return;
@@ -1628,31 +1638,47 @@ async function hearText(text, el) {
   try { el?.classList.add('busy'); const d = await textVoice(S.courseId, text); await new Audio(d.url).play(); }
   catch (e) { speak({ front: text }); } finally { el?.classList.remove('busy'); }
 }
-function dialectGuide(c) {
-  const sh = c.dialect_sheet;
-  if (!sh) return;
-  const list = (t, arr) => arr?.length ? `<h3>${t}</h3><ul class="dlist">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-  const { el } = sheet(`<div class="stack dguide">
-    <h2>${esc(sh.variety)}</h2>
-    <p>${esc(sh.understood)}</p>
-    ${sh.alternatives?.length ? `<div class="dalt"><small>Did you mean another one?</small>${sh.alternatives.map(a => `<button class="chip" data-alt="${esc(a)}">${esc(a)}</button>`).join('')}</div>` : ''}
-    ${sh.confidence === 'low' ? '<p class="mut small">This variety is little documented: check new phrases with someone from there.</p>' : ''}
-    <h3>Everyday words</h3>
-    <div class="dwords">${sh.words.map(w => `<button class="dword" data-say="${esc(w.local)}"><b>${esc(w.local)}</b><span>${esc(w.standard)} · ${esc(w.meaning)}</span><small>${esc(w.use)}</small></button>`).join('')}</div>
-    ${sh.expressions?.length ? `<h3>Expressions</h3><div class="dwords">${sh.expressions.map(w => `<button class="dword" data-say="${esc(w.local)}"><b>${esc(w.local)}</b><span>${esc(w.meaning)}</span><small>${esc(w.use)}</small></button>`).join('')}</div>` : ''}
-    ${list('How it sounds', sh.sounds)}
-    ${list('Grammar that differs', sh.grammar)}
-    ${sh.writing ? `<h3>How it is written</h3><p>${esc(sh.writing)}</p>` : ''}
-    ${sh.density ? `<h3>How often locals use these</h3><p>${esc(sh.density)}</p>` : ''}
-    ${list("What people there don't say", sh.avoid)}
-    <button class="btn alt" data-close>Close</button></div>`);
-  $$('[data-say]', el).forEach(b => (b.onclick = () => hearText(b.dataset.say, b)));
-  $$('[data-alt]', el).forEach(b => (b.onclick = async () => {
-    const d = b.dataset.alt;
-    Object.assign(c, await q(sb.from('kl_courses').update({ dialect: d }).eq('id', c.id).select().single()));
-    $('#ov').hidden = true;
+function dialectGuide() { go('#/dialect'); }
+// The dialect guide: a page of its own. What Kinlingo understood, then the words, expressions, sounds,
+// grammar and pitfalls of the region, each in its own tab, every word tappable to hear it.
+let dTab = 'words';
+async function renderDialect() {
+  await ensureCourseData();
+  const c = course();
+  const sh = c?.dialect_sheet;
+  if (!c?.dialect || !sh?.words?.length) return go('#/explore');
+  const KIND = { regional_variety: `${c.target_name} as spoken there`, separate_language: 'A language of its own', accent_mostly: 'Mostly an accent' };
+  const tabs = [['words', 'Words', sh.words.length], ['expr', 'Expressions', sh.expressions?.length], ['sounds', 'Sounds', sh.sounds?.length], ['grammar', 'Grammar', sh.grammar?.length], ['avoid', 'Pitfalls', sh.avoid?.length]].filter(t => t[2]);
+  if (!tabs.some(t => t[0] === dTab)) dTab = 'words';
+  const row = (local, sub, meaning, use) => `<button class="drow" data-say="${esc(local)}"><span class="dl"><b lang="${esc(c.target_lang)}">${esc(local)}</b>${sub ? `<small>= ${esc(sub)}</small>` : ''}</span><span class="dm">${esc(meaning)}${use ? `<em>${esc(use)}</em>` : ''}</span><span class="dsp">${IC.spk}</span></button>`;
+  const note = (icon, items) => `<ul class="dnotes">${items.map(x => `<li>${icon}<span>${esc(x)}</span></li>`).join('')}</ul>`;
+  const body = {
+    words: () => `<div class="dlist2">${sh.words.map(w => row(w.local, w.standard, w.meaning, w.use)).join('')}</div>`,
+    expr: () => `<div class="dlist2">${sh.expressions.map(w => row(w.local, '', w.meaning, w.use)).join('')}</div>`,
+    sounds: () => note(IC.spk, sh.sounds),
+    grammar: () => note(IC.link, sh.grammar),
+    avoid: () => note(IC.x, sh.avoid),
+  };
+  view(`<header class="top slim"><div class="wrap"><a class="link back" href="#/explore">${IC.back} Explore</a><h1>Your dialect</h1></div></header>
+  <div class="wrap pad dpage">
+    <section class="dhero">
+      <span class="dico">${IC.compass}</span>
+      <div><small>${esc(KIND[sh.kind] || KIND.regional_variety)}${sh.confidence === 'low' ? ' · little documented' : ''}</small>
+      <h2>${esc(sh.variety)}</h2></div>
+      <p>${esc(sh.understood)}</p>
+    </section>
+    ${sh.density || sh.writing ? `<div class="dfacts">${sh.density ? `<div><b>How often</b><span>${esc(sh.density)}</span></div>` : ''}${sh.writing ? `<div><b>How it's written</b><span>${esc(sh.writing)}</span></div>` : ''}</div>` : ''}
+    <nav class="dtabs" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" aria-selected="${k === dTab}" data-act="dtab" data-k="${k}">${l}<small>${n}</small></button>`).join('')}</nav>
+    <div class="dbody">${body[dTab]()}</div>
+    ${sh.alternatives?.length ? `<details class="dalt2"><summary>Not the variety you meant?</summary><p class="mut small">Pick the right one: the guide, your phrases and the voice follow it.</p>${sh.alternatives.map(a => `<button class="drow2" data-alt="${esc(a)}"><span>${esc(a)}</span>${IC.arrow}</button>`).join('')}</details>` : ''}
+  </div>`, 'explore');
+  $$('[data-say]').forEach(b => (b.onclick = () => hearText(b.dataset.say, b)));
+  $$('[data-alt]').forEach(b => (b.onclick = async () => {
+    Object.assign(c, await q(sb.from('kl_courses').update({ dialect: b.dataset.alt }).eq('id', c.id).select().single()));
+    go('#/explore');
     buildDialect(c);
   }));
+  actions.dtab = d => { dTab = d.k; renderDialect(); };
 }
 
 /* ---------- one language: edit, switch, change, delete ---------- */
@@ -1926,6 +1952,7 @@ function done(mode, res, cont) {
       <div><b>${res.best}</b><span>best combo</span></div>
       <div><b>${Math.max(1, Math.round(res.secs / 60))}′</b><span>minutes</span></div>
     </div>
+    ${mode !== 'blitz' ? moreNudge(acc) : ''}
     ${fixN && mode !== 'blitz' ? `<p class="fixnote">${IC.target} ${plural(fixN, 'phrase')} to fix. ${fixN === 1 ? 'It comes' : 'They come'} back in your next sessions until you get ${fixN === 1 ? 'it' : 'them'} right ${FIX_ROUNDS} times.</p>` : ''}
     <div class="ringbar" ${S.user ? '' : 'hidden'}><span>Today</span><span class="pb"><i style="width:${Math.min(100, (todayXp() / goal()) * 100)}%"></i></span><span>${todayXp()}/${goal()} XP</span></div>
     <button class="btn big" id="cont">Continue</button>
