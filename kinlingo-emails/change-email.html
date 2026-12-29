@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>Confirm your new email</title></head>
+<body style="margin:0;padding:0;background:#f1f5f9;">
+<div style="display:none;max-height:0;overflow:hidden;">Confirm the new email address for your Kinlingo account.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;"><tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:24px;overflow:hidden;">
+<tr><td style="background:#1a7fe8;padding:28px 32px 24px;">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td><img src="https://andrasszelekovszky.github.io/kinlingo/icon-192.png" width="48" height="48" alt="" style="display:block;border-radius:14px;"></td>
+<td style="padding-left:12px;font:800 22px/1 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#ffffff;letter-spacing:-0.3px;">Kinlingo</td>
+</tr></table></td></tr>
+<tr><td style="padding:32px 32px 8px;font:400 16px/1.55 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#0f1b24;">
+<h1 style="margin:0 0 14px;font:800 26px/1.15 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#0f1b24;letter-spacing:-0.4px;">Confirm your new email</h1>
+<p style="margin:0 0 12px;">Hi{{ if .Data.name }} {{ .Data.name }}{{ end }},</p><p style="margin:0;">You asked to change the email of your Kinlingo account from {{ .Email }} to {{ .NewEmail }}. Confirm the change to keep learning with the new address.</p>
+</td></tr>
+<tr><td style="padding:16px 32px 8px;">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#f97316;border-radius:16px;border-bottom:4px solid #b9470a;">
+<a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 30px;font:800 17px/1 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#ffffff;text-decoration:none;">Confirm the new email</a>
+</td></tr></table></td></tr>
+<tr><td style="padding:16px 32px 32px;font:400 14px/1.55 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#4f5f6b;">
+<p style="margin:0;">If you did not ask for this, ignore this email and nothing changes.</p>
+<p style="margin:16px 0 0;">If the button does not work, copy this link into your browser:<br><a href="{{ .ConfirmationURL }}" style="color:#1a6fd0;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+</td></tr>
+</table>
+<p style="margin:20px 0 0;font:400 12px/1.5 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#7a8794;">Kinlingo · Learn the language of your life<br>Zürich, Switzerland</p>
+</td></tr></table>
+</body></html>

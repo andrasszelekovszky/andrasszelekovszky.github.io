@@ -2,3 +2,4 @@
 # which stops GitHub from publishing the whole site.
 exclude:
   - kinlingo-app
+  - kinlingo-emails
