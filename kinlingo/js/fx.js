@@ -192,8 +192,109 @@ export function cheer(one) {
     k._cheer = setTimeout(() => k.setAttribute('class', `kin ${was}`), 1900);
   }
 }
-// tapping Kin anywhere makes him change colour
-addEventListener('click', e => { const k = e.target.closest?.('svg.kin'); if (k && !k.closest('#pk')) cheer(k); });
+// Kin catches words with his tongue. The tongue shoots from his mouth to a word, the word sticks
+// to the tip, both come back, Kin gulps and changes colour. The app tells Kin which words he may
+// catch (your own phrases) and what to do with a caught word (say it).
+let kinWords = () => [], kinSay = null;
+export function setKinWords(fn, say) { kinWords = fn; kinSay = say || null; }
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function catchWord(k, text, o = {}) {
+  if (!k || still() || k._catching) return;
+  const r = k.getBoundingClientRect();
+  if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
+  const word = String(text || '').trim();
+  if (!word) return;
+  k._catching = true;
+  k.classList.add('catching');
+  // the mouth, in page coordinates (the side head looks left)
+  const mx = r.left + (3 / 120) * r.width, my = r.top + (66 / 120) * r.height;
+  const layer = document.createElement('div');
+  layer.className = 'catch';
+  const chip = document.createElement('span');
+  chip.className = 'cword';
+  chip.textContent = word.length > 26 ? word.slice(0, 24) + '…' : word;
+  layer.appendChild(chip);
+  document.body.appendChild(layer);
+  const cw = chip.offsetWidth, ch = chip.offsetHeight;
+  const reach = Math.min(170, Math.max(70, r.width * 1.2));
+  let tx = mx - reach, ty = my - reach * 0.45 + (Math.random() * 30 - 15);
+  tx = Math.max(8 + cw / 2, Math.min(innerWidth - 8 - cw / 2, tx));
+  ty = Math.max(8 + ch / 2, ty);
+  chip.style.left = `${tx - cw / 2}px`; chip.style.top = `${ty - ch / 2}px`;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'ctongue');
+  svg.setAttribute('width', innerWidth); svg.setAttribute('height', innerHeight);
+  const line = document.createElementNS(NS, 'path');
+  const midx = (mx + tx) / 2, midy = Math.max(my, ty) + 18;
+  line.setAttribute('d', `M${mx} ${my} Q${midx} ${midy} ${tx} ${ty}`);
+  line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#e8577f'); line.setAttribute('stroke-width', Math.max(3, r.width / 30)); line.setAttribute('stroke-linecap', 'round');
+  const tip = document.createElementNS(NS, 'circle');
+  tip.setAttribute('r', Math.max(4, r.width / 22)); tip.setAttribute('fill', '#e8577f');
+  svg.append(line, tip);
+  layer.appendChild(svg);
+  const len = line.getTotalLength();
+  line.style.strokeDasharray = `${len}`; line.style.strokeDashoffset = `${len}`;
+  const at = f => line.getPointAtLength(len * f);
+  const t0 = performance.now(), appear = 260, out = 200, hold = 90, back = 320;
+  chip.animate([{ transform: 'scale(.3) translateY(10px)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: appear, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'both' });
+  const step = now => {
+    const t = now - t0;
+    let f = 0;
+    if (t < appear) f = 0;
+    else if (t < appear + out) f = (t - appear) / out;
+    else if (t < appear + out + hold) f = 1;
+    else f = Math.max(0, 1 - (t - appear - out - hold) / back);
+    const e = f * f * (3 - 2 * f);
+    line.style.strokeDashoffset = `${len * (1 - e)}`;
+    const p = at(e);
+    tip.setAttribute('cx', p.x); tip.setAttribute('cy', p.y);
+    tip.style.opacity = f > 0.02 ? 1 : 0;
+    if (t >= appear + out) {
+      const q = at(e);
+      chip.style.left = `${q.x - cw / 2}px`; chip.style.top = `${q.y - ch / 2}px`;
+      chip.style.transform = `scale(${0.35 + 0.65 * e})`;
+    }
+    if (t < appear + out + hold + back) return requestAnimationFrame(step);
+    layer.remove();
+    k.classList.remove('catching');
+    k.classList.add('gulp');
+    setTimeout(() => { k.classList.remove('gulp'); k._catching = false; }, 450);
+    if (!o.quiet) cheer(k);
+    o.done?.(word);
+  };
+  requestAnimationFrame(step);
+}
+// A word from your own phrases, for Kin to catch.
+const someWord = () => { const w = kinWords(); return w.length ? w[Math.floor(Math.random() * w.length)] : null; };
+export function kinCatch(k, o = {}) {
+  const w = o.word || someWord();
+  if (!w) return cheer(k);
+  catchWord(k, w.front || w, { ...o, done: () => { if (o.say !== false && kinSay && w.front) kinSay(w); } });
+}
+// Tapping Kin: he turns to look at you, changes colour, then turns back and catches one of your words.
+export function kinTap(k) {
+  if (!k || k._tapping) return;
+  k._tapping = true;
+  cheer(k);
+  k.classList.add('faceyou');
+  setTimeout(() => {
+    k.classList.remove('faceyou');
+    setTimeout(() => { kinCatch(k); k._tapping = false; }, 380);
+  }, 1300);
+}
+addEventListener('click', e => { const k = e.target.closest?.('svg.kin'); if (k && !k.closest('#pk')) kinTap(k); });
+// Now and then, a Kin on screen catches a word on his own.
+let idleT = null;
+export function kinIdle(on = true) {
+  clearInterval(idleT);
+  if (!on || still()) return;
+  idleT = setInterval(() => {
+    if (document.hidden || document.body.classList.contains('playing') || document.getElementById('ov')?.hidden === false) return;
+    const ks = [...document.querySelectorAll('svg.kin.idle, svg.kin.wave, svg.kin.fire, .mehero svg.kin')].filter(k => { const r = k.getBoundingClientRect(); return r.width > 50 && r.top > 0 && r.bottom < innerHeight; });
+    if (ks.length) kinCatch(ks[0], { say: false, quiet: true });
+  }, 14000);
+}
 
 // Line icons.
 const P = d => `<svg class="ic" width="1.25em" height="1.25em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

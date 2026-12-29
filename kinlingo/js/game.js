@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612291951';
-import { sfx, confetti, kin, IC, countUp, micMode } from './fx.js?v=202612291951';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612291957';
+import { sfx, confetti, kin, IC, countUp, micMode, catchWord } from './fx.js?v=202612291957';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -484,6 +484,12 @@ export function play(root, opts) {
     }
     comboUI();
     setKin(ok ? (R.combo >= 3 ? 'fire happy' : 'happy') : 'sad');
+    // a right answer: Kin catches a word of it with his tongue
+    if (ok && !blitz && x.card?.front) {
+      const words = String(x.card.front).replace(/[.,!?;:«»"]/g, '').split(/\s+/).filter(w => w.length > 2);
+      const w = x.card.front.length <= 16 ? x.card.front : words.sort((a, b) => b.length - a.length)[0];
+      setTimeout(() => catchWord($('#pk .kin'), w, { quiet: true }), 120);
+    }
     const picked = x.kind === 'spot' ? $$('.spot .sw')[i] : i >= 0 ? $$('.opt')[i] : x.kind === 'build' ? $('#ans') : null;
     if (picked) { picked.classList.add(ok ? 'pop' : 'shake'); }
     if (ok && blitz) flyXp(picked || $('#pk'), pts);

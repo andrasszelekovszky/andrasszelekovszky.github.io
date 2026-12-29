@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291951';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291951';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291951';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291951';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612291951';
-import { figure, dropFigures } from './figs.js?v=202612291951';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode } from './fx.js?v=202612291951';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291951';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291951';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291957';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291957';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291957';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291957';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612291957';
+import { figure, dropFigures } from './figs.js?v=202612291957';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612291957';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291957';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291957';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -3029,6 +3029,7 @@ function renderMe() {
   const c = course();
   view(`<header class="top slim"><div class="wrap"><div class="phead">${avatar(S.profile, 'lg')}<div><h1>${esc(S.profile.display_name)}</h1><p>${esc(S.user.email)}</p></div></div></div></header>
   <div class="wrap pad">
+    <div class="mehero">${kin(streakOf(S.stats) >= 3 ? 'fire' : 'wave')}<small>Tap Kin: he looks at you, then catches one of your words</small></div>
     ${planCard()}
     <form data-form="me" class="plan stack"><h3>You</h3>
       <label>Name<input name="display_name" value="${esc(S.profile.display_name)}" required></label>
@@ -3152,6 +3153,9 @@ async function boot(session) {
     loadPlan().then(() => { if (onHome()) renderHome(true); });
   } catch (e) { fail(e); }
   if (/access_token|error_description|type=/.test(location.hash)) history.replaceState(null, '', location.pathname + '#/today');
+  // Kin catches words from your own phrases, and says the one he caught
+  setKinWords(() => (S.cd?.cards || []).filter(x => x.status === 'active' && x.front && x.front.length <= 22 && S.cd.states.get(x.id)).slice(-40), card => speak(card));
+  kinIdle(true);
   window.__klUser = me(); listenLive(); refreshBadge(); heartbeat(); resumeJobs().catch(() => {}); setTimeout(checkUpdate, 4000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (S.stats && !S.stats.goal) S.stats.goal = goal();

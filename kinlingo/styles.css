@@ -1476,3 +1476,26 @@ body.playing #jobs { bottom: calc(16px + env(safe-area-inset-bottom)); opacity: 
 .vlist { display: grid; gap: 6px; }
 .vph { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 0; background: var(--bg); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .vph svg { width: 20px; height: 20px; color: var(--c-rose); flex: none; } .vph b { font: 700 17px var(--display); }
+
+/* Kin, more alive: breathing, blinking, catching words with his tongue, turning to you when tapped */
+.kin .bd { transform-box: fill-box; transform-origin: 50% 100%; }
+.kin:not(.sad):not(.think) .bd { animation: breathe 3.6s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.018, 1.03); } }
+.kin .eyes .e-n { transform-box: fill-box; transform-origin: center; animation: blink 5.2s infinite; }
+.kin .trk2 .e-n { animation-delay: .04s; }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+.kin.catching .hs { opacity: 1 !important; animation: none !important; transform: none !important; }
+.kin.catching .hf { opacity: 0 !important; animation: none !important; }
+.kin.faceyou .hs { opacity: 0 !important; animation: none !important; }
+.kin.faceyou .hf { opacity: 1 !important; animation: faceYou .3s ease-out !important; }
+.kin.gulp .hs { animation: gulp .45s ease-out !important; }
+@keyframes gulp { 0% { transform: scale(1); } 35% { transform: scale(1.08, .94); } 70% { transform: scale(.97, 1.04); } 100% { transform: scale(1); } }
+.kin { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.catch { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+.ctongue { position: absolute; inset: 0; overflow: visible; }
+.cword { position: absolute; z-index: 1; padding: 6px 12px; border-radius: 99px; background: var(--bg); color: var(--ink); font: 800 15px var(--display); white-space: nowrap; box-shadow: 0 4px 14px rgb(0 0 0 / .18), inset 0 0 0 2px #ffc531; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .kin .bd, .kin .eyes .e-n { animation: none !important; } }
+/* You: Kin sits on his branch at the top of your profile */
+.mehero { display: grid; justify-items: center; gap: 4px; margin: 8px 0 4px; }
+.mehero .kin { width: 168px; height: 168px; }
+.mehero small { color: var(--mut); font-weight: 600; }
