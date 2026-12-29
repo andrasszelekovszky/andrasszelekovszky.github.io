@@ -1,9 +1,9 @@
 // The four Explore figures, drawn with the Hairline kernel (js/hl/kernel.js, loaded as a plain script).
-import {} from './hl/def.js?v=202612292028';
-import {} from './hl/notebook.js?v=202612292028';
-import {} from './hl/train.js?v=202612292028';
-import {} from './hl/keyring.js?v=202612292028';
-import {} from './hl/belt.js?v=202612292028';
+import {} from './hl/def.js?v=202612292044';
+import {} from './hl/notebook.js?v=202612292044';
+import {} from './hl/train.js?v=202612292044';
+import {} from './hl/keyring.js?v=202612292044';
+import {} from './hl/belt.js?v=202612292044';
 
 const live = new Set();
 

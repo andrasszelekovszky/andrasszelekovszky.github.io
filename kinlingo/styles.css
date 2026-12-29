@@ -1592,3 +1592,18 @@ body.playing #jobs { bottom: calc(16px + env(safe-area-inset-bottom)); opacity: 
 .kin .hdin { transform-box: fill-box; transform-origin: 70% 60%; }
 .kin.gulp .hdin { animation: gulp .45s ease-out; }
 .kin .eyeg, .kin .hd, .kin .trk { will-change: transform; }
+
+/* the dialect guide */
+.dcard { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 14px 16px; border: 0; border-radius: 20px; background: var(--card); color: var(--ink); text-align: left; font: inherit; }
+.dcard > svg { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 12px; background: var(--c-teal, #0e8a8a); color: #fff; }
+.dcard span { flex: 1; display: grid; gap: 2px; min-width: 0; } .dcard b { font: 800 17px var(--display); } .dcard small { color: var(--mut); line-height: 1.35; }
+.dcard em { font-style: normal; font-weight: 800; color: var(--link); }
+.dguide h3 { margin: 10px 0 0; font: 800 18px var(--display); }
+.dguide p { margin: 0; line-height: 1.45; }
+.dalt { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .dalt small { width: 100%; color: var(--mut); font-weight: 600; }
+.dalt .chip { padding: 8px 12px; border-radius: 999px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 700 14px var(--text); }
+.dwords { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.dword { display: grid; gap: 2px; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--card); color: var(--ink); text-align: left; font: inherit; }
+.dword b { font: 800 17px var(--display); } .dword span { font-size: 14px; font-weight: 600; } .dword small { font-size: 12px; color: var(--mut); line-height: 1.3; }
+.dword.busy { opacity: .6; }
+.dlist { margin: 0; padding-left: 20px; display: grid; gap: 4px; line-height: 1.4; }
