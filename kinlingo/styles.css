@@ -704,7 +704,7 @@ main.enter > * { animation-fill-mode: backwards; }
 .kin.fire { --kc: #ff8a1f; --kband: #c0341b; --kstripe: #fff0a0; --kbelly: #ffe9cc; }
 .kin.sad { --kc: #8a94a8; }
 .kin .tail { transform-box: fill-box; transform-origin: left center; }
-.kin.idle .tail, .kin.wave .tail { animation: curl 3.2s ease-in-out infinite; }
+/* the tail holds on to the branch: it doesn't swing */
 @keyframes curl { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
 .kin.happy .tongue { animation: flick .6s ease-out .15s; }
 @keyframes flick { 0% { stroke-dashoffset: 30; } 40% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 30; } }
@@ -713,7 +713,6 @@ main.enter > * { animation-fill-mode: backwards; }
 .kin.think .eyes circle { transform: translate(1px, -2px); }
 .kin .waves { display: none; }
 .kin.fire .waves { display: inline; }
-.top .kin .branch { stroke: rgba(255, 255, 255, .35); }
 
 /* ---------- the bridge of words: one plank per right answer, then Kin crosses ---------- */
 .bridgeanim { width: 100%; max-width: 360px; margin: 4px auto 0; display: block; overflow: visible; }
@@ -1199,7 +1198,6 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 .top .ib, .top .brand, .top .logo { color: var(--ink); }
 .top.slim h1 { font-size: 36px; }
 .top.slim p { color: var(--mut); opacity: 1; }
-.top .kin .branch { stroke: color-mix(in srgb, var(--ink) 25%, transparent); }
 
 /* Learn: stats row */
 .top.home { padding-bottom: 0; }
@@ -1671,10 +1669,10 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 .kin { transition: --kc .55s ease, --kband .55s ease, --kstripe .55s ease, --kbelly .55s ease; }
 /* leaves on his branch, moving in a breeze */
 .kin .leaf { transform-box: view-box; animation: sway 3.6s ease-in-out infinite; }
-.kin .l1 { transform-origin: 17px 84px; }
-.kin .l2 { transform-origin: 17px 88px; animation-delay: -1.3s; animation-duration: 4.1s; }
-.kin .l3 { transform-origin: 7px 101px; animation-delay: -.7s; }
-.kin .l4 { transform-origin: 113px 98px; animation-delay: -2.1s; animation-duration: 3.2s; }
+.kin .l1 { transform-origin: 17px 82px; }
+.kin .l2 { transform-origin: 17px 86px; animation-delay: -1.3s; animation-duration: 4.1s; }
+.kin .l3 { transform-origin: 14px 104px; animation-delay: -.7s; }
+.kin .l4 { transform-origin: 113px 101px; animation-delay: -2.1s; animation-duration: 3.2s; }
 @keyframes sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
 .pk .kin .leaves, .bridgeanim .kin .leaves, .logo .leaves, .top .kin .leaves { display: none; }
 /* hello: the front leg comes up and waves */
@@ -1700,3 +1698,13 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 .cword.fly::after { right: 30%; transform-origin: 0 100%; }
 @keyframes wing { from { transform: scaleY(1) rotate(-12deg); } to { transform: scaleY(.35) rotate(8deg); } }
 .ctongue path.tg { filter: drop-shadow(0 1px 1px rgb(0 0 0 / .18)); }
+
+/* feet in depth: knuckles over the top of the branch, toes down its front, pads and claws underneath */
+.kin .toe.tb { stroke: color-mix(in srgb, var(--kc) 85%, #fff); }
+.kin .pad { fill: var(--kbelly); stroke: color-mix(in srgb, var(--kc) 55%, #000); stroke-width: .5; }
+.kin .cshadow { fill: #2a1a0e; opacity: .28; }
+.kin .bshadow { fill: #2a1a0e; opacity: .22; }
+.kin .foot4.far .toe, .kin .foot4.far .palm { stroke: color-mix(in srgb, var(--kc) 78%, #000); }
+.kin .foot4.far .palm { fill: color-mix(in srgb, var(--kc) 78%, #000); }
+.kin .foot4.far .pad { fill: color-mix(in srgb, var(--kbelly) 75%, #000); }
+.pk .kin .bark, .pk .kin .pad, .pk .kin .cshadow { display: none; }
