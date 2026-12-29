@@ -163,8 +163,8 @@ legend { font-weight: 700; font-size: var(--t-xl); padding: 0; margin-bottom: 4p
 /* Kin, the mascot */
 .kin { width: 100%; height: auto; overflow: visible; color: var(--ink); }
 .kin .e-h, .kin .e-s, .kin .m-h, .kin .m-s { display: none; }
-.kin.happy .e-n, .kin.sad .e-n, .kin.happy .m-n, .kin.sad .m-n, .kin.fire .m-n { display: none; }
-.kin.happy .e-h, .kin.happy .m-h, .kin.sad .e-s, .kin.sad .m-s, .kin.fire .m-h { display: inline; }
+.kin.sad .e-n, .kin.sad .m-n { display: none; }
+.kin.sad .e-s, .kin.sad .m-s { display: inline; }
 .kin .waves path { animation: wave 2.2s ease-in-out infinite; }
 .kin .waves path:nth-child(2) { animation-delay: .5s; }
 .kin.fire .waves { color: #ff8a00; }
@@ -635,7 +635,6 @@ body.fbopen #q { padding-bottom: 230px; }
 @keyframes sparkle { 0% { transform: scale(0) rotate(-40deg); opacity: 0; } 50% { transform: scale(1.25) rotate(10deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 0; } }
 .kin.sad .bd { animation: droop .6s ease-out forwards; transform-origin: 60px 110px; }
 @keyframes droop { 0% { transform: rotate(0); } 30% { transform: rotate(-9deg); } 60% { transform: rotate(5deg); } 100% { transform: rotate(-4deg) translateY(2px); } }
-.kin.wave .bd { animation: hello 1.2s ease-in-out; transform-origin: 60px 110px; }
 @keyframes hello { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-10deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
 .kin.think .dots, .kin.hear .dots { opacity: 1; }
 .kin.think .dots circle, .kin.hear .dots circle { animation: type 1s ease-in-out infinite; }
@@ -713,7 +712,7 @@ main.enter > * { animation-fill-mode: backwards; }
 @keyframes look { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
 .kin.think .eyes circle { transform: translate(1px, -2px); }
 .kin .waves { display: none; }
-.kin.wave .waves, .kin.fire .waves { display: inline; }
+.kin.fire .waves { display: inline; }
 .top .kin .branch { stroke: rgba(255, 255, 255, .35); }
 
 /* ---------- the bridge of words: one plank per right answer, then Kin crosses ---------- */
@@ -1680,6 +1679,24 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 .pk .kin .leaves, .bridgeanim .kin .leaves, .logo .leaves, .top .kin .leaves { display: none; }
 /* hello: the front leg comes up and waves */
 .kin .fleg { transform-box: view-box; transform-origin: 53px 74px; }
-.kin.wave .fleg { animation: legwave 1.5s ease-in-out .2s; }
 @keyframes legwave { 0%, 100% { transform: rotate(0); } 18% { transform: rotate(72deg); } 34% { transform: rotate(48deg); } 50% { transform: rotate(74deg); } 66% { transform: rotate(48deg); } 82% { transform: rotate(68deg); } }
 @media (prefers-reduced-motion: reduce) { .kin .leaf, .kin .fleg { animation: none !important; } }
+
+/* feet: mittens of fused toes wrapped round the branch, with claws */
+.kin .toe-o { fill: none; stroke: color-mix(in srgb, var(--kc) 55%, #000); stroke-linecap: round; }
+.kin .toe { fill: none; stroke: var(--kc); stroke-linecap: round; }
+.kin .seam { fill: none; stroke: var(--kband); stroke-width: .6; stroke-linecap: round; opacity: .6; }
+.kin .nail { fill: none; stroke: #3b2c20; stroke-width: 1.1; stroke-linecap: round; }
+.kin .palm { fill: var(--kc); stroke: color-mix(in srgb, var(--kc) 55%, #000); stroke-width: 1; }
+.kin .foot3.far .toe, .kin .foot3.far .palm { stroke: color-mix(in srgb, var(--kc) 82%, #000); }
+.kin .foot3.far .palm { fill: color-mix(in srgb, var(--kc) 82%, #000); }
+.pk .kin .seam, .pk .kin .nail { display: none; }
+/* when Kin runs through all his shades, colours switch fast */
+.kin.shades { transition: --kc .07s linear, --kband .07s linear, --kstripe .07s linear, --kbelly .07s linear; }
+/* the word Kin hunts: it buzzes like a fly */
+.cword.fly { transition: none; }
+.cword.fly::before, .cword.fly::after { content: ''; position: absolute; top: -11px; width: 18px; height: 12px; border-radius: 50%; background: rgb(210 232 255 / .85); border: 1.5px solid rgb(110 140 185 / .7); animation: wing .07s linear infinite alternate; }
+.cword.fly::before { left: 30%; transform-origin: 100% 100%; }
+.cword.fly::after { right: 30%; transform-origin: 0 100%; }
+@keyframes wing { from { transform: scaleY(1) rotate(-12deg); } to { transform: scaleY(.35) rotate(8deg); } }
+.ctongue path.tg { filter: drop-shadow(0 1px 1px rgb(0 0 0 / .18)); }

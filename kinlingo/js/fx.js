@@ -107,7 +107,9 @@ export function kinSchemeFor(lang) {
   return KIN_SCHEMES.find(k => k.id === id) || (lang ? KIN_SCHEMES[hashOf(lang) % KIN_SCHEMES.length] : KIN_SCHEMES[0]);
 }
 export function setKinScheme(lang, id) { localStorage.setItem(`kl.kin.${lang || 'any'}`, id); applyKinScheme(lang); }
+let kinLang = null;
 export function applyKinScheme(lang) {
+  kinLang = lang;
   const k = kinSchemeFor(lang), st = document.documentElement.style;
   if (st.getPropertyValue('--kc') === k.kc && st.getPropertyValue('--kband') === k.band) return k;
   st.setProperty('--kc', k.kc); st.setProperty('--kband', k.band); st.setProperty('--kstripe', k.stripe); st.setProperty('--kbelly', k.belly);
@@ -129,7 +131,7 @@ export function kin(cls = 'idle') {
       <g class="leaf l4"><path d="M113 98q6 5 6 13-7-4-6-13z" fill="#5aa63a"/></g></g>
     <path class="tail" d="M96 76c12 2 18 12 16 22-2 10-12 14-19 9-6-5-3-13 3-13 5 0 6 6 2 7" fill="none" stroke-width="8" stroke-linecap="round"/>
     <path class="tailstripe" d="M96 76c12 2 18 12 16 22-2 10-12 14-19 9-6-5-3-13 3-13 5 0 6 6 2 7" fill="none" stroke-width="8" stroke-dasharray="2.2 5"/>
-    <g class="farlegs"><path class="limb-o" d="M60 78l3 10-2 5" stroke-width="8.1"/><path class="limb" d="M60 78l3 10-2 5" stroke-width="5.5"/><g class="foot2 far"><path class="limb-o" d="M61 93q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M61 93q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M61 93q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M61 93q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="68.6" cy="98.8" r="1.4"/><circle class="claw" cx="54.4" cy="99.8" r="1.4"/></g><path class="limb-o" d="M80 80l-3 9 2 4" stroke-width="8.1"/><path class="limb" d="M80 80l-3 9 2 4" stroke-width="5.5"/><g class="foot2 far"><path class="limb-o" d="M79 93q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M79 93q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M79 93q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M79 93q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="86.6" cy="98.8" r="1.4"/><circle class="claw" cx="72.4" cy="99.8" r="1.4"/></g></g>
+    <g class="farlegs"><path class="limb-o" d="M60 78l3 10-2 5" stroke-width="8.1"/><path class="limb" d="M60 78l3 10-2 5" stroke-width="5.5"/><g class="foot3 far"><path class="toe-o" d="M61 93.6C63 94.2 64.7 95.5 64 97.9" stroke-width="3.6"/><path class="toe" d="M61 93.6C63 94.2 64.7 95.5 64 97.9" stroke-width="2.2"/><path class="nail" d="M64 97.9q0.4 1.3 -0.9 2"/><path class="toe-o" d="M61 93.6C59 94.2 57.3 95.5 58 97.9" stroke-width="3.6"/><path class="toe" d="M61 93.6C59 94.2 57.3 95.5 58 97.9" stroke-width="2.2"/><path class="nail" d="M58 97.9q-0.4 1.3 0.9 2"/><path class="toe-o" d="M61 93C63.9 93.3 66.2 95 65.6 98.2" stroke-width="5"/><path class="toe" d="M61 93C63.9 93.3 66.2 95 65.6 98.2" stroke-width="3.4"/><path class="seam" d="M61 93C63.9 93.3 66.2 95 65.6 98.2" pathLength="1" stroke-dasharray="0 .4 .52 1"/><path class="nail" d="M65.6 98.2q0.5 1.5 -1.1 2.3"/><path class="toe-o" d="M61 93C58.2 93.3 56 95 56.6 98.2" stroke-width="5"/><path class="toe" d="M61 93C58.2 93.3 56 95 56.6 98.2" stroke-width="3.4"/><path class="seam" d="M61 93C58.2 93.3 56 95 56.6 98.2" pathLength="1" stroke-dasharray="0 .4 .52 1"/><path class="nail" d="M56.6 98.2q-0.5 1.5 1.1 2.3"/><circle class="palm" cx="61" cy="93.4" r="2.3"/></g><path class="limb-o" d="M80 80l-3 9 2 4" stroke-width="8.1"/><path class="limb" d="M80 80l-3 9 2 4" stroke-width="5.5"/><g class="foot3 far"><path class="toe-o" d="M79 93.6C81 94.2 82.7 95.5 82 97.9" stroke-width="3.6"/><path class="toe" d="M79 93.6C81 94.2 82.7 95.5 82 97.9" stroke-width="2.2"/><path class="nail" d="M82 97.9q0.4 1.3 -0.9 2"/><path class="toe-o" d="M79 93.6C77 94.2 75.3 95.5 76 97.9" stroke-width="3.6"/><path class="toe" d="M79 93.6C77 94.2 75.3 95.5 76 97.9" stroke-width="2.2"/><path class="nail" d="M76 97.9q-0.4 1.3 0.9 2"/><path class="toe-o" d="M79 93C81.9 93.3 84.2 95 83.6 98.2" stroke-width="5"/><path class="toe" d="M79 93C81.9 93.3 84.2 95 83.6 98.2" stroke-width="3.4"/><path class="seam" d="M79 93C81.9 93.3 84.2 95 83.6 98.2" pathLength="1" stroke-dasharray="0 .4 .52 1"/><path class="nail" d="M83.6 98.2q0.5 1.5 -1.1 2.3"/><path class="toe-o" d="M79 93C76.2 93.3 74 95 74.6 98.2" stroke-width="5"/><path class="toe" d="M79 93C76.2 93.3 74 95 74.6 98.2" stroke-width="3.4"/><path class="seam" d="M79 93C76.2 93.3 74 95 74.6 98.2" pathLength="1" stroke-dasharray="0 .4 .52 1"/><path class="nail" d="M74.6 98.2q-0.5 1.5 1.1 2.3"/><circle class="palm" cx="79" cy="93.4" r="2.3"/></g></g>
     <path class="skin" d="M34 66c2-20 20-32 40-30 20 2 29 18 25 32-4 13-17 18-34 18H46c-10 0-14-9-12-20z"/>
     <path class="scales" d="M54.6 45.0h.1M63.2 44.4h.1M68.8 43.8h.1M77.4 46.2h.1M49.4 50.8h.1M58.0 53.2h.1M66.6 52.6h.1M75.2 52.0h.1M80.8 51.4h.1M47.2 59.6h.1M52.8 59.0h.1M61.4 58.4h.1M70.0 57.8h.1M78.6 60.2h.1M87.2 59.6h.1M92.8 59.0h.1M50.6 64.8h.1M59.2 67.2h.1M64.8 66.6h.1M73.4 66.0h.1M82.0 65.4h.1M90.6 64.8h.1M54.0 73.0h.1M62.6 72.4h.1M71.2 71.8h.1M76.8 74.2h.1M85.4 73.6h.1" stroke-width="2" stroke-linecap="round"/>
     <path class="shade" d="M35 72c3 9 10 14 22 14h8c16 0 28-5 33-16-7 8-18 11-33 11H52c-8 0-13-3-17-9z"/>
@@ -138,7 +140,7 @@ export function kin(cls = 'idle') {
     <path class="band" d="M42 66q26-10 54-2" fill="none" stroke-width="5" stroke-linecap="round"/>
     <path class="ridge" d="M44 44l4-6 4 5 4-6 4 5 5-6 4 5 5-5 4 5 5-4 3 5" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
     <path class="spots" d="M66 52a4 4 0 1 0 .1 0zM80 50a3 3 0 1 0 .1 0zM74 72a3.5 3.5 0 1 0 .1 0zM88 66a3 3 0 1 0 .1 0z"/>
-    <g class="nearlegs"><g class="fleg"><path class="limb-o" d="M53 74l-8 11 3 7" stroke-width="9.6"/><path class="limb" d="M53 74l-8 11 3 7" stroke-width="7"/><g class="foot2 "><path class="limb-o" d="M48 92q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M48 92q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M48 92q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M48 92q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="55.6" cy="97.8" r="1.4"/><circle class="claw" cx="41.4" cy="98.8" r="1.4"/></g></g><path class="limb-o" d="M86 76l8 9-4 7" stroke-width="9.6"/><path class="limb" d="M86 76l8 9-4 7" stroke-width="7"/><g class="foot2 "><path class="limb-o" d="M90 92q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M90 92q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M90 92q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M90 92q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="97.6" cy="97.8" r="1.4"/><circle class="claw" cx="83.4" cy="98.8" r="1.4"/></g></g>
+    <g class="nearlegs"><g class="fleg"><path class="limb-o" d="M53 74l-8 11 3 7" stroke-width="9.6"/><path class="limb" d="M53 74l-8 11 3 7" stroke-width="7"/><g class="foot3"><path class="toe-o" d="M48 92.6C50.3 93.2 52.3 95.9 51.5 98.3" stroke-width="4.2"/><path class="toe" d="M48 92.6C50.3 93.2 52.3 95.9 51.5 98.3" stroke-width="2.6"/><path class="nail" d="M51.5 98.3q0.4 1.3 -0.9 2"/><path class="toe-o" d="M48 92.6C45.7 93.2 43.7 95.9 44.5 98.3" stroke-width="4.2"/><path class="toe" d="M48 92.6C45.7 93.2 43.7 95.9 44.5 98.3" stroke-width="2.6"/><path class="nail" d="M44.5 98.3q-0.4 1.3 0.9 2"/><path class="toe-o" d="M48 92C51.4 92.3 54.1 95.4 53.4 98.6" stroke-width="5.8"/><path class="toe" d="M48 92C51.4 92.3 54.1 95.4 53.4 98.6" stroke-width="3.9"/><path class="seam" d="M48 92C51.4 92.3 54.1 95.4 53.4 98.6" pathLength="1" stroke-dasharray="0 .4 .52 1"/><path class="nail" d="M53.4 98.6q0.5 1.5 -1.1 2.3"/><path class="toe-o" d="M48 92C44.8 92.3 42.2 95.4 42.9 98.6" stroke-width="5.8"/><path class="toe" d="M48 92C44.8 92.3 42.2 95.4 42.9 98.6" stroke-width="3.9"/><path class="seam" d="M48 92C44.8 92.3 42.2 95.4 42.9 98.6" pathLength="1" stroke-dasharray="0 .4 .52 1"/><path class="nail" d="M42.9 98.6q-0.5 1.5 1.1 2.3"/><circle class="palm" cx="48" cy="92.4" r="2.7"/></g></g><path class="limb-o" d="M86 76l8 9-4 7" stroke-width="9.6"/><path class="limb" d="M86 76l8 9-4 7" stroke-width="7"/><g class="foot3"><path class="toe-o" d="M90 92.6C92.3 93.2 94.3 95.9 93.5 98.3" stroke-width="4.2"/><path class="toe" d="M90 92.6C92.3 93.2 94.3 95.9 93.5 98.3" stroke-width="2.6"/><path class="nail" d="M93.5 98.3q0.4 1.3 -0.9 2"/><path class="toe-o" d="M90 92.6C87.7 93.2 85.7 95.9 86.5 98.3" stroke-width="4.2"/><path class="toe" d="M90 92.6C87.7 93.2 85.7 95.9 86.5 98.3" stroke-width="2.6"/><path class="nail" d="M86.5 98.3q-0.4 1.3 0.9 2"/><path class="toe-o" d="M90 92C93.4 92.3 96.1 95.4 95.4 98.6" stroke-width="5.8"/><path class="toe" d="M90 92C93.4 92.3 96.1 95.4 95.4 98.6" stroke-width="3.9"/><path class="seam" d="M90 92C93.4 92.3 96.1 95.4 95.4 98.6" pathLength="1" stroke-dasharray="0 .4 .52 1"/><path class="nail" d="M95.4 98.6q0.5 1.5 -1.1 2.3"/><path class="toe-o" d="M90 92C86.8 92.3 84.2 95.4 84.9 98.6" stroke-width="5.8"/><path class="toe" d="M90 92C86.8 92.3 84.2 95.4 84.9 98.6" stroke-width="3.9"/><path class="seam" d="M90 92C86.8 92.3 84.2 95.4 84.9 98.6" pathLength="1" stroke-dasharray="0 .4 .52 1"/><path class="nail" d="M84.9 98.6q-0.5 1.5 1.1 2.3"/><circle class="palm" cx="90" cy="92.4" r="2.7"/></g></g>
     ${headSVG(MOOD_T(cls))}
   </g>
   <g class="spark" fill="#ffc531" stroke="#161616" stroke-width="2"><path d="M14 10l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M104 6l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M112 54l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
@@ -257,9 +259,10 @@ function intent(k, st, now) {
   return { t: 0, tilt: 0 };
 }
 function gaze(k, st, now) {
-  if (now - ptr.at < 2500) {
+  const tgt = k._look || (now - ptr.at < 2500 ? ptr : null);
+  if (tgt) {
     const r = k.getBoundingClientRect();
-    const dx = (ptr.x - (r.left + r.width * .25)) / (r.width * 1.5), dy = (ptr.y - (r.top + r.height * .5)) / (r.height * 1.5);
+    const dx = (tgt.x - (r.left + r.width * .25)) / (r.width * 1.5), dy = (tgt.y - (r.top + r.height * .5)) / (r.height * 1.5);
     const x = Math.max(-1, Math.min(1, dx)), y = Math.max(-1, Math.min(1, dy));
     st.tg = [x, y, x, y];
     return;
@@ -379,64 +382,104 @@ export function catchWord(k, text, o = {}) {
 function shoot(k, word, o) {
   const r = k.getBoundingClientRect();
   k.classList.add('catching');
-  // the mouth, in page coordinates (the side head looks left); the 3D Kin knows where his mouth is
+  // the mouth, in page coordinates (the side head looks left)
   const m3 = k._mouth?.();
   const mx = m3 ? m3.x : r.left + (3 / 120) * r.width, my = m3 ? m3.y : r.top + (66 / 120) * r.height;
   const layer = document.createElement('div');
   layer.className = 'catch';
   const chip = document.createElement('span');
-  chip.className = 'cword';
-  chip.textContent = word.length > 26 ? word.slice(0, 24) + '…' : word;
-  layer.appendChild(chip);
-  document.body.appendChild(layer);
-  const cw = chip.offsetWidth, ch = chip.offsetHeight;
-  const reach = Math.min(170, Math.max(70, r.width * 1.2));
-  let tx = mx - reach, ty = my - reach * 0.45 + (Math.random() * 30 - 15);
-  tx = Math.max(8 + cw / 2, Math.min(innerWidth - 8 - cw / 2, tx));
-  ty = Math.max(8 + ch / 2, ty);
-  chip.style.left = `${tx - cw / 2}px`; chip.style.top = `${ty - ch / 2}px`;
+  chip.className = 'cword fly';
+  chip.textContent = word.length > 30 ? word.slice(0, 28) + '…' : word;
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'ctongue');
   svg.setAttribute('width', innerWidth); svg.setAttribute('height', innerHeight);
-  const line = document.createElementNS(NS, 'path');
-  const midx = (mx + tx) / 2, midy = Math.max(my, ty) + 18;
-  line.setAttribute('d', `M${mx} ${my} Q${midx} ${midy} ${tx} ${ty}`);
-  line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#e8577f'); line.setAttribute('stroke-width', Math.max(3, r.width / 30)); line.setAttribute('stroke-linecap', 'round');
-  const tip = document.createElementNS(NS, 'circle');
-  tip.setAttribute('r', Math.max(4, r.width / 22)); tip.setAttribute('fill', '#e8577f');
-  svg.append(line, tip);
-  layer.appendChild(svg);
-  const len = line.getTotalLength();
-  line.style.strokeDasharray = `${len}`; line.style.strokeDashoffset = `${len}`;
-  const at = f => line.getPointAtLength(len * f);
-  const t0 = performance.now(), appear = 260, out = 200, hold = 90, back = 320;
-  chip.animate([{ transform: 'scale(.3) translateY(10px)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: appear, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'both' });
+  const tongue = document.createElementNS(NS, 'path');
+  tongue.setAttribute('class', 'tg'); tongue.setAttribute('fill', '#e85d84'); tongue.setAttribute('stroke', '#b83a60'); tongue.setAttribute('stroke-width', '1');
+  const shine = document.createElementNS(NS, 'path');
+  shine.setAttribute('fill', 'none'); shine.setAttribute('stroke', 'rgba(255,255,255,.45)'); shine.setAttribute('stroke-linecap', 'round');
+  svg.append(tongue, shine);
+  layer.append(svg, chip);
+  document.body.appendChild(layer);
+  const cw = chip.offsetWidth, ch = chip.offsetHeight;
+  // where the fly hovers: up and in front of his mouth, kept on screen
+  const reach = Math.min(170, Math.max(80, r.width * 1.25));
+  let hx = mx - reach * 0.85, hy = my - reach * 0.5 + (Math.random() * 24 - 12);
+  hx = Math.max(10 + cw / 2, Math.min(innerWidth - 10 - cw / 2, hx));
+  hy = Math.max(10 + ch / 2, Math.min(innerHeight - 10 - ch / 2, hy));
+  // it flies in from off to the side, then buzzes about in small loops and darts
+  const fromX = hx - 90 - Math.random() * 60, fromY = hy - 50 - Math.random() * 40;
+  const seed = Math.random() * 10;
+  const buzz = (t) => ({
+    x: Math.sin(t / 95 + seed) * 9 + Math.sin(t / 37 + seed * 2) * 4 + (Math.random() - .5) * 2.2,
+    y: Math.cos(t / 120 + seed) * 7 + Math.sin(t / 43 + seed) * 3 + (Math.random() - .5) * 2.2,
+  });
+  const W = Math.max(3.2, r.width / 26);
+  const t0 = performance.now(), enter = 420, hover = 900, out = 120, hold = 60, back = 300;
+  let fx = fromX, fy = fromY, hitX = 0, hitY = 0;
+  const place = (x, y, sc = 1, rot = 0) => { chip.style.left = `${x - cw / 2}px`; chip.style.top = `${y - ch / 2}px`; chip.style.transform = `scale(${sc}) rotate(${rot}deg)`; };
+  // the tongue: thick at the mouth, thinner along, and a sticky club at the tip; it sags a little
+  const drawTongue = (tx, ty, f) => {
+    if (f <= 0.01) { tongue.setAttribute('d', ''); shine.setAttribute('d', ''); return; }
+    const ex = mx + (tx - mx) * f, ey = my + (ty - my) * f;
+    const dx = ex - mx, dy = ey - my, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+    const sag = Math.min(14, len * 0.08);
+    const pt = s => { const cx = mx + dx * s, cy = my + dy * s + Math.sin(Math.PI * s) * sag; return [cx, cy]; };
+    const L = [], R = [], N = 14;
+    for (let i = 0; i <= N; i++) {
+      const sN = i / N, [cx, cy] = pt(sN * 0.9);
+      const w = W * (0.55 - 0.25 * sN);
+      L.push([cx + nx * w, cy + ny * w]); R.push([cx - nx * w, cy - ny * w]);
+    }
+    const [bx, by] = pt(0.96), rb = W * 0.95;
+    let d = `M${L[0][0].toFixed(1)} ${L[0][1].toFixed(1)}`;
+    for (const q of L.slice(1)) d += `L${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+    d += `A${rb.toFixed(1)} ${rb.toFixed(1)} 0 1 1 ${R[N][0].toFixed(1)} ${R[N][1].toFixed(1)}`;
+    for (const q of R.slice(0, N).reverse()) d += `L${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+    tongue.setAttribute('d', d + 'Z');
+    const [s1x, s1y] = pt(0.15), [s2x, s2y] = pt(0.8);
+    shine.setAttribute('d', `M${(s1x + nx * W * 0.18).toFixed(1)} ${(s1y + ny * W * 0.18).toFixed(1)}L${(s2x + nx * W * 0.1).toFixed(1)} ${(s2y + ny * W * 0.1).toFixed(1)}`);
+    shine.setAttribute('stroke-width', (W * 0.22).toFixed(1));
+    return [bx, by];
+  };
   const step = now => {
     const t = now - t0;
-    let f = 0;
-    if (t < appear) f = 0;
-    else if (t < appear + out) f = (t - appear) / out;
-    else if (t < appear + out + hold) f = 1;
-    else f = Math.max(0, 1 - (t - appear - out - hold) / back);
-    const e = f * f * (3 - 2 * f);
-    line.style.strokeDashoffset = `${len * (1 - e)}`;
-    const p = at(e);
-    tip.setAttribute('cx', p.x); tip.setAttribute('cy', p.y);
-    tip.style.opacity = f > 0.02 ? 1 : 0;
-    if (t >= appear + out) {
-      const q = at(e);
-      chip.style.left = `${q.x - cw / 2}px`; chip.style.top = `${q.y - ch / 2}px`;
-      chip.style.transform = `scale(${0.35 + 0.65 * e})`;
+    if (t < enter) {
+      // flying in, wobbling
+      const e = 1 - Math.pow(1 - t / enter, 3), b = buzz(t);
+      fx = fromX + (hx - fromX) * e + b.x * e; fy = fromY + (hy - fromY) * e + b.y * e;
+      place(fx, fy, 0.6 + 0.4 * e, b.x * 0.6);
+    } else if (t < enter + hover) {
+      const b = buzz(t); fx = hx + b.x * 1.4; fy = hy + b.y * 1.4; place(fx, fy, 1, b.x * 0.5);
     }
-    if (t < appear + out + hold + back) return requestAnimationFrame(step);
-    layer.remove();
-    k.classList.remove('catching');
-    k._profile = false;
-    k.classList.add('gulp');
-    setTimeout(() => { k.classList.remove('gulp'); k._catching = false; }, 450);
-    if (!o.quiet) cheer(k);
-    o.done?.(word);
+    k._look = { x: fx, y: fy };
+    const ts = t - enter - hover;
+    if (ts < 0) return requestAnimationFrame(step);
+    if (ts < out) {
+      // the shot: fast, and the fly still moves a touch
+      if (!hitX) { hitX = fx; hitY = fy; }
+      const b = buzz(t); fx = hitX + b.x * 0.4; fy = hitY + b.y * 0.4; place(fx, fy, 1, 0);
+      const e = 1 - Math.pow(1 - ts / out, 2);
+      drawTongue(fx, fy, e);
+    } else if (ts < out + hold) {
+      drawTongue(fx, fy, 1); place(fx, fy, 0.92, 0);
+      chip.classList.remove('fly');
+    } else if (ts < out + hold + back) {
+      // reeling the word in, stuck to the tip
+      const f = 1 - Math.pow((ts - out - hold) / back, 2);
+      const tip = drawTongue(hitX, hitY, f);
+      if (tip) place(tip[0], tip[1], 0.35 + 0.6 * f, 0);
+    } else {
+      layer.remove();
+      k.classList.remove('catching');
+      k._profile = false; k._look = null;
+      k.classList.add('gulp');
+      setTimeout(() => { k.classList.remove('gulp'); k._catching = false; }, 450);
+      if (!o.quiet) cheer(k);
+      o.done?.(word);
+      return;
+    }
+    requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
@@ -447,13 +490,45 @@ export function kinCatch(k, o = {}) {
   if (!w) return cheer(k);
   catchWord(k, w.front || w, { ...o, done: () => { if (o.say !== false && kinSay && w.front) kinSay(w); } });
 }
-// Tapping Kin: he turns to look at you, changes colour, then turns back and catches one of your words.
+// Tapping Kin: he looks at you, runs through all his shades, settles on a new colour (he keeps it),
+// then turns and catches one of your words with his tongue.
+function allShades(k, done) {
+  if (still()) return done();
+  const cur = getComputedStyle(k).getPropertyValue('--kc').trim().toLowerCase();
+  const order = [...KIN_SCHEMES].sort(() => Math.random() - .5);
+  const pool = order.filter(x => x.kc.toLowerCase() !== cur);
+  const final = pool[Math.floor(Math.random() * pool.length)];
+  const seq = [...order.filter(x => x !== final), final];
+  k.classList.add('shades');
+  const set = x => { k.style.setProperty('--kc', x.kc); k.style.setProperty('--kband', x.band); k.style.setProperty('--kstripe', x.stripe); k.style.setProperty('--kbelly', x.belly); };
+  let i = 0, at = 0;
+  const next = () => {
+    set(seq[i]);
+    if (++i >= seq.length) {
+      setTimeout(() => {
+        k.classList.remove('shades');
+        setKinScheme(kinLang, final.id);
+        for (const v of ['--kc', '--kband', '--kstripe', '--kbelly']) k.style.removeProperty(v);
+        done();
+      }, 380);
+      return;
+    }
+    // fast at first, slowing down as he settles
+    const f = i / seq.length;
+    at = 45 + 190 * f * f;
+    setTimeout(next, at);
+  };
+  next();
+}
 export function kinTap(k) {
   if (!k || k._tapping) return;
   k._tapping = true;
-  cheer(k);
   k._face = true;
-  setTimeout(() => { k._face = false; kinCatch(k); setTimeout(() => { k._tapping = false; }, 600); }, 1600);
+  allShades(k, () => {
+    k._face = false;
+    kinCatch(k, { quiet: true });
+    setTimeout(() => { k._tapping = false; }, 900);
+  });
 }
 addEventListener('click', e => { const k = e.target.closest?.('svg.kin, span.kin'); if (k && !k.closest('#pk')) kinTap(k); });
 // Now and then, a Kin on screen catches a word on his own.
