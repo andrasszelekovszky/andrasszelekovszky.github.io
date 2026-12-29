@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292056';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292056';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292056';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292056';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612292056';
-import { figure, dropFigures } from './figs.js?v=202612292056';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292056';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292056';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292056';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292108';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292108';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292108';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292108';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292108';
+import { figure, dropFigures } from './figs.js?v=202612292108';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292108';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292108';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292108';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -1456,12 +1456,14 @@ async function prepareAhead(c, cd) {
     // A region without its dialect guide yet: write it first, so phrases and voices follow its accent.
     if (c.dialect && (c.dialect_for !== c.dialect || !c.dialect_sheet?.words?.length) && !dialectBusy.has(c.id) && !prepared.has(`dia-${c.id}`)) jobs.push(async () => {
       prepared.add(`dia-${c.id}`);
-      const row = await q(sb.from('kl_courses').select('dialect,dialect_for,dialect_sheet').eq('id', c.id).single()).catch(() => null);
-      if (row?.dialect_for === row?.dialect && row?.dialect_sheet?.words?.length) { Object.assign(c, row); return false; }
+      const row = await q(sb.from('kl_courses').select('dialect,dialect_for,dialect_sheet,localized_for').eq('id', c.id).single()).catch(() => null);
+      if (row?.dialect_for === row?.dialect && row?.dialect_sheet?.words?.length) { Object.assign(c, row); if (row.localized_for !== row.dialect) localizeCourse(c); return false; }
       const r = await ai('dialect', { course_id: c.id });
       if (r?.sheet) Object.assign(c, { dialect_sheet: r.sheet, dialect_for: c.dialect });
+      if (r?.sheet?.words?.length) localizeCourse(c);
       return true;
     });
+    else if (c.dialect && c.dialect_for === c.dialect && c.dialect_sheet?.words?.length && c.localized_for !== c.dialect && !prepared.has(`loc-${c.id}`)) { prepared.add(`loc-${c.id}`); localizeCourse(c); }
     // The words of the phrases coming up next.
     const upcoming = [...pl.fresh, ...pl.due].filter(needsWords);
     if (upcoming.length) jobs.push(() => explainLater(upcoming));
@@ -1562,13 +1564,35 @@ function dialectCard(c) {
   return `<button class="dcard" data-act="dguide">${IC.compass}<span><b>${esc(sh.variety)}</b><small>${esc(sh.understood)}</small></span><em>Guide</em></button>`;
 }
 const dialectBusy = new Set();
+// After the guide: every phrase already in the course goes into the dialect too (50 per call),
+// grammar lessons are rewritten for it, and the voices come back in the region's accent.
+function localizeCourse(c) {
+  if (!c?.dialect || dialectBusy.has(`loc-${c.id}`)) return;
+  dialectBusy.add(`loc-${c.id}`);
+  bgJob({ kind: 'localize', label: `Your phrases in the ${c.dialect} way`, url: '#/explore',
+    run: async job_id => {
+      let after = '', changed = 0;
+      try {
+        for (let i = 0; i < 20; i++) {
+          const r = await ai('localize', { course_id: c.id, after });
+          changed += r?.changed || 0;
+          if (!r?.next) break;
+          after = r.next;
+        }
+        c.localized_for = c.dialect;
+        if (job_id) await sb.from('kl_jobs').update({ status: 'done', done_at: new Date().toISOString() }).eq('id', job_id);
+        return { changed };
+      } finally { dialectBusy.delete(`loc-${c.id}`); }
+    },
+    after: r => toast(r?.changed ? `${plural(r.changed, 'phrase')} now sound like ${c.dialect}.` : `Your phrases already fit ${c.dialect}.`) });
+}
 function buildDialect(c) {
   if (dialectBusy.has(c.id)) return;
   dialectBusy.add(c.id);
   if (location.hash === '#/explore') route();
   bgJob({ kind: 'dialect', label: 'Your dialect guide', url: '#/explore',
     run: async job_id => { try { return await ai('dialect', { course_id: c.id, job_id }); } finally { dialectBusy.delete(c.id); } },
-    after: r => { if (r?.sheet) Object.assign(c, { dialect_sheet: r.sheet, dialect_for: c.dialect }); if (location.hash === '#/explore') route(); } });
+    after: r => { if (r?.sheet) Object.assign(c, { dialect_sheet: r.sheet, dialect_for: c.dialect }); if (location.hash === '#/explore') route(); if (r?.sheet?.words?.length) localizeCourse(c); } });
 }
 async function hearText(text, el) {
   try { el?.classList.add('busy'); const d = await textVoice(S.courseId, text); await new Audio(d.url).play(); }
