@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292044';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292044';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292044';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292044';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612292044';
-import { figure, dropFigures } from './figs.js?v=202612292044';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292044';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292044';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292044';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292050';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292050';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292050';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292050';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292050';
+import { figure, dropFigures } from './figs.js?v=202612292050';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292050';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292050';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292050';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -1453,6 +1453,15 @@ async function prepareAhead(c, cd) {
     await wait(1500);
     const pl = sessionPlan(cd);
     const jobs = [];
+    // A region without its dialect guide yet: write it first, so phrases and voices follow its accent.
+    if (c.dialect && c.dialect_for !== c.dialect && !prepared.has(`dia-${c.id}`)) jobs.push(async () => {
+      prepared.add(`dia-${c.id}`);
+      const row = await q(sb.from('kl_courses').select('dialect,dialect_for,dialect_sheet').eq('id', c.id).single()).catch(() => null);
+      if (row?.dialect_for === row?.dialect && row?.dialect_sheet) { Object.assign(c, row); return false; }
+      const r = await ai('dialect', { course_id: c.id });
+      if (r?.sheet) Object.assign(c, { dialect_sheet: r.sheet, dialect_for: c.dialect });
+      return true;
+    });
     // The words of the phrases coming up next.
     const upcoming = [...pl.fresh, ...pl.due].filter(needsWords);
     if (upcoming.length) jobs.push(() => explainLater(upcoming));
@@ -1915,7 +1924,7 @@ async function renderSituation(id) {
     <h2 class="sec">In this situation · tap to hear</h2>
     <div class="keys">${st.cards.map(x => phraseRow(x, cd)).join('') || '<p class="mut">No phrases yet.</p>'}</div>
     <div class="row2"><a class="btn alt" href="#/add/${id}">${IC.plus} Add your own</a>
-    ${s ? `<button class="btn alt" data-act="rename">${IC.pen} Rename</button>` : ''}</div>
+    ${s ? `<button class="btn alt" data-act="editsit">${IC.pen} Edit situation</button>` : ''}</div>
     ${s ? '<button class="link danger" data-act="delscen">Delete this situation</button>' : ''}
   </div>`, 'today');
   actions.go = () => startLesson(id);
@@ -1931,17 +1940,53 @@ async function renderSituation(id) {
       after: () => { if (location.hash === `#/s/${id}`) renderSituation(id); },
     });
   };
-  actions.rename = () => {
-    const { close } = sheet(`<form data-form="rename" class="stack"><h2>Rename</h2>
-      <input name="title" value="${esc(s.title)}" aria-label="Name">
-      <button class="btn" type="submit">Save</button><button class="btn alt" type="button" data-close>Cancel</button></form>`);
-    forms.rename = async f => { await q(sb.from('kl_scenarios').update({ title: f.title.trim() || s.title }).eq('id', id)); close(); await loadCourseData(); renderSituation(id); };
-  };
+  actions.editsit = () => editSituation(s, cd);
   actions.delscen = async () => {
     if (!confirm(`Delete "${s.title}"? Its phrases stay in your course, under "From your people".`)) return;
+    $('#ov').hidden = true;
     await q(sb.from('kl_scenarios').delete().eq('id', id));
     await loadCourseData();
     go('#/today');
+  };
+}
+// Edit a situation: its name, who you talk to there, what you need. Phrases you haven't started can
+// be rewritten to fit; phrases you learned, wrote yourself or got from your people always stay.
+function editSituation(s, cd) {
+  const scene = String(s.scene || '');
+  const was = { title: s.title, with: (SIT_WITH.find(([, l]) => scene.toLowerCase().includes(`talk to: ${l.toLowerCase()}`)) || [''])[0], goal: (scene.match(/What they want to manage: (.*)$/) || ['', ''])[1].trim() };
+  const fresh = cd.cards.filter(x => x.scenario_id === s.id && x.source === 'ai' && !cd.states.get(x.id));
+  const { el, close } = sheet(`<form data-form="editsit" class="stack esit"><h2>Edit situation</h2>
+    <label>Name<span class="nsown"><span class="nsico" id="esico">${sitIcon(s)}</span><input name="title" required maxlength="60" value="${esc(s.title)}"></span></label>
+    <fieldset class="nswith"><legend>Who do you talk to there?</legend>
+      ${SIT_WITH.map(([v, l, r]) => `<label class="pick"><input type="radio" name="with" value="${v}" ${was.with === v ? 'checked' : ''}><span>${esc(l)}${r ? `<small>${r}</small>` : ''}</span></label>`).join('')}
+    </fieldset>
+    <label>What do you want to manage there? <small class="mut">optional</small>
+      <textarea name="goal" rows="3" maxlength="240" placeholder="e.g. what you need to ask, explain or understand">${esc(was.goal)}</textarea></label>
+    ${fresh.length ? `<label class="pick esre"><input type="checkbox" name="rewrite"><span>Rewrite the ${plural(fresh.length, 'phrase')} you haven't started so they fit<small>Phrases you learned, wrote yourself or got from your people stay.</small></span></label>` : ''}
+    <button class="btn cta" type="submit">Save</button>
+    <button class="btn alt" type="button" data-close>Cancel</button>
+    <button class="link danger" type="button" data-act="delscen">Delete this situation</button></form>`);
+  const inp = $('input[name=title]', el), re = $('input[name=rewrite]', el);
+  inp.oninput = () => { $('#esico', el).innerHTML = sitIcon({ title: inp.value }); };
+  // changing what the situation is about suggests rewriting what hasn't been started
+  if (re) $$('input[name=with], textarea[name=goal], input[name=title]', el).forEach(x => x.addEventListener('input', () => { re.checked = true; }));
+  forms.editsit = async f => {
+    const title = f.title.trim() || s.title, w = SIT_WITH.find(x => x[0] === f.with), goal = f.goal.trim();
+    const brief = [w ? `They will talk to: ${w[1].toLowerCase()}${w[2] ? ` (${w[2]})` : ''}.` : '', goal ? `What they want to manage: ${goal}` : ''].filter(Boolean).join(' ');
+    await q(sb.from('kl_scenarios').update({ title, scene: brief || null }).eq('id', s.id));
+    close();
+    if (f.rewrite && fresh.length) {
+      await q(sb.from('kl_cards').delete().in('id', fresh.map(x => x.id)));
+      await loadCourseData();
+      renderSituation(s.id);
+      bgJob({ kind: 'more', label: `New phrases for ${title}`,
+        // as many new phrases as were replaced: 8 per writing
+        run: async job_id => { if (fresh.length > 8) await ai('more', { course_id: cd.courseId, scenario_id: s.id }); return ai('more', { course_id: cd.courseId, scenario_id: s.id, job_id }); }, url: `#/s/${s.id}`,
+        after: () => { if (location.hash === `#/s/${s.id}`) renderSituation(s.id); } });
+    } else {
+      sfx('coin'); toast('Saved. New phrases will follow it.');
+      await loadCourseData(); renderSituation(s.id);
+    }
   };
 }
 function phraseRow(x, cd) {
