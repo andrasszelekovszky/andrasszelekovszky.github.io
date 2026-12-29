@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292108';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292108';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292108';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292108';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612292108';
-import { figure, dropFigures } from './figs.js?v=202612292108';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292108';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292108';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292108';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292118';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292118';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292118';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292118';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292118';
+import { figure, dropFigures } from './figs.js?v=202612292118';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292118';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292118';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292118';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -1457,13 +1457,13 @@ async function prepareAhead(c, cd) {
     if (c.dialect && (c.dialect_for !== c.dialect || !c.dialect_sheet?.words?.length) && !dialectBusy.has(c.id) && !prepared.has(`dia-${c.id}`)) jobs.push(async () => {
       prepared.add(`dia-${c.id}`);
       const row = await q(sb.from('kl_courses').select('dialect,dialect_for,dialect_sheet,localized_for').eq('id', c.id).single()).catch(() => null);
-      if (row?.dialect_for === row?.dialect && row?.dialect_sheet?.words?.length) { Object.assign(c, row); if (row.localized_for !== row.dialect) localizeCourse(c); return false; }
+      if (row?.dialect_for === row?.dialect && row?.dialect_sheet?.words?.length) { Object.assign(c, row); if (row.localized_for !== fitKey({ ...c, ...row })) localizeCourse(c); return false; }
       const r = await ai('dialect', { course_id: c.id });
       if (r?.sheet) Object.assign(c, { dialect_sheet: r.sheet, dialect_for: c.dialect });
       if (r?.sheet?.words?.length) localizeCourse(c);
       return true;
     });
-    else if (c.dialect && c.dialect_for === c.dialect && c.dialect_sheet?.words?.length && c.localized_for !== c.dialect && !prepared.has(`loc-${c.id}`)) { prepared.add(`loc-${c.id}`); localizeCourse(c); }
+    else if (c.dialect && c.dialect_for === c.dialect && c.dialect_sheet?.words?.length && c.localized_for !== fitKey(c) && !prepared.has(`loc-${c.id}`)) { prepared.add(`loc-${c.id}`); localizeCourse(c); }
     // The words of the phrases coming up next.
     const upcoming = [...pl.fresh, ...pl.due].filter(needsWords);
     if (upcoming.length) jobs.push(() => explainLater(upcoming));
@@ -1566,10 +1566,11 @@ function dialectCard(c) {
 const dialectBusy = new Set();
 // After the guide: every phrase already in the course goes into the dialect too (50 per call),
 // grammar lessons are rewritten for it, and the voices come back in the region's accent.
+const fitKey = c => `${c.dialect || ''}|${c.level || 'beginner'}`;
 function localizeCourse(c) {
-  if (!c?.dialect || dialectBusy.has(`loc-${c.id}`)) return;
+  if (!c || dialectBusy.has(`loc-${c.id}`)) return;
   dialectBusy.add(`loc-${c.id}`);
-  bgJob({ kind: 'localize', label: `Your phrases in the ${c.dialect} way`, url: '#/explore',
+  bgJob({ kind: 'localize', label: c.dialect ? `Your phrases in the ${c.dialect} way, at your level` : 'Your phrases at your new level', url: '#/explore',
     run: async job_id => {
       let after = '', changed = 0;
       try {
@@ -1579,12 +1580,12 @@ function localizeCourse(c) {
           if (!r?.next) break;
           after = r.next;
         }
-        c.localized_for = c.dialect;
+        c.localized_for = fitKey(c);
         if (job_id) await sb.from('kl_jobs').update({ status: 'done', done_at: new Date().toISOString() }).eq('id', job_id);
         return { changed };
       } finally { dialectBusy.delete(`loc-${c.id}`); }
     },
-    after: r => toast(r?.changed ? `${plural(r.changed, 'phrase')} now sound like ${c.dialect}.` : `Your phrases already fit ${c.dialect}.`) });
+    after: r => toast(r?.changed ? `${plural(r.changed, 'phrase')} adjusted.` : 'Your phrases already fit.') });
 }
 function buildDialect(c) {
   if (dialectBusy.has(c.id)) return;
@@ -1647,7 +1648,7 @@ async function renderCourse(id) {
       <label>Meanings shown in<select name="base">${base}</select></label>
       <label>Level<select name="level">${Object.entries(LEVEL_LABELS).map(([v, l]) => `<option value="${v}" ${v === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label>Your life<textarea name="context" rows="5">${esc(c.context || '')}</textarea></label>
-      <p class="mut small">New phrases follow these settings. Phrases you already have stay as they are.</p>
+      <p class="mut small">New phrases follow these settings. When you change the level or the region, the phrases you have are adjusted too (not the ones recorded by your people or written by you).</p>
       <button class="btn alt" type="submit">Save</button></form>
     ${dialectCard(c)}
     <div class="plan stack"><h3>Change the language</h3>
@@ -1658,10 +1659,12 @@ async function renderCourse(id) {
       <button class="btn danger" data-act="del">Delete ${esc(c.target_name)}</button></div>
   </div>`, 'me');
   forms.course = async f => {
-    const was = c.dialect || '';
+    const was = c.dialect || '', wasLevel = c.level;
     Object.assign(c, await q(sb.from('kl_courses').update({ dialect: (f.dialect || '').trim(), base_lang: f.base, level: f.level, context: f.context.trim() }).eq('id', c.id).select().single()));
     sfx('coin');
-    if (c.dialect && c.dialect !== was) buildDialect(c); else toast('Saved. New phrases will follow it.');
+    if (c.dialect && c.dialect !== was) buildDialect(c);
+    else if (c.level !== wasLevel) localizeCourse(c);
+    else toast('Saved. New phrases will follow it.');
     renderCourse(id);
   };
   actions.dguide = () => dialectGuide(c);
