@@ -1226,10 +1226,10 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 .xp b { position: relative; font: 800 12px var(--display); color: var(--c-lagoon); }
 
 /* Learn: big greeting with Kin */
-.hi { display: grid; grid-template-columns: minmax(0, 1fr) 112px; align-items: end; gap: 8px; margin: 18px 0 4px; }
-.hi h1 { font-size: 42px; line-height: .98; }
-.hi p { margin-top: 10px; color: var(--mut); font-size: 16px; max-width: 32ch; }
-.hi .kin { width: 112px; margin-bottom: -6px; }
+.hihead { display: grid; grid-template-columns: minmax(0, 1fr) 112px; align-items: end; gap: 8px; margin: 18px 0 4px; }
+.hihead h1 { font-size: 42px; line-height: .98; }
+.hihead p { margin-top: 10px; color: var(--mut); font-size: 16px; max-width: 32ch; }
+.hihead .kin { width: 112px; margin-bottom: -6px; }
 
 /* Learn: today card */
 .session.today { --c: var(--c-lagoon); background: var(--card); color: var(--ink); padding: 0; overflow: hidden; gap: 0; border-radius: 28px; }
@@ -1385,3 +1385,44 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 [data-tab=people] { position: relative; }
 .tbadge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff; font: 700 11px/18px Inter; font-style: normal; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
 .dlg .reply { font-weight: 700; color: var(--link); text-decoration: none; margin-left: auto; align-self: center; padding: 0 6px; }
+
+/* writing in the background: a small tray above the tab bar, and a "Ready" banner at the top */
+#jobs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px);
+  padding: 10px 16px; border-radius: 99px; background: var(--ink); color: var(--bg); font: 600 14px Inter; box-shadow: 0 6px 20px rgb(0 0 0 / .18); animation: up .3s; }
+#jobs span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jspin { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: jspin .8s linear infinite; }
+@keyframes jspin { to { transform: rotate(360deg); } }
+body.playing #jobs { bottom: calc(16px + env(safe-area-inset-bottom)); opacity: .9; }
+#ready { position: fixed; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top)); z-index: 70; display: flex; align-items: center; gap: 12px; max-width: 520px; margin: 0 auto;
+  padding: 12px 16px; border-radius: 20px; background: var(--bg); color: var(--ink); text-decoration: none; box-shadow: 0 10px 30px rgb(0 0 0 / .2), inset 0 0 0 2px var(--ok-line, var(--line));
+  transform: translateY(-140%); transition: transform .35s var(--ease); }
+#ready.show { transform: none; }
+#ready > svg { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 12px; background: var(--ok); color: #fff; }
+#ready.bad > svg { background: var(--bad); }
+#ready span { flex: 1; display: grid; min-width: 0; } #ready b { font: 800 17px var(--display); } #ready small { color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ready em { font-style: normal; font-weight: 800; color: var(--link); }
+
+/* grammar on a phone: nothing scrolls sideways, long words break, wide tables turn into small cards */
+.teach, .teach * { min-width: 0; }
+.gtab { overflow: hidden; }
+.gtab table { table-layout: auto; }
+.gtab th, .gtab td { overflow-wrap: break-word; hyphens: auto; }
+.gtab tbody th { white-space: normal; width: auto; padding-inline-end: 12px; }
+.gl, .gl b, .gex .gx-s, .ghow p, .gmistake p, .gloss figcaption { overflow-wrap: break-word; hyphens: auto; max-width: 100%; }
+.gl-row { gap: 10px 12px; }
+@media (max-width: 480px) {
+  .gtab th, .gtab td { padding: 10px; font-size: 15px; }
+  .gtab.conj2 th, .gtab.conj2 td { padding: 9px 7px; }
+  .gtab.stack thead { display: none; }
+  .gtab.stack table, .gtab.stack tbody, .gtab.stack tr, .gtab.stack th, .gtab.stack td { display: block; width: auto; }
+  .gtab.stack tr { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .gtab.stack tr:last-child { border-bottom: 0; }
+  .gtab.stack tbody th { padding: 0 0 6px; color: var(--ink); font-weight: 700; border: 0; }
+  .gtab.stack td { display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr); align-items: start; gap: 10px; padding: 4px 0; border: 0; }
+  .gtab.stack td::before { content: attr(data-col); color: var(--mut); font-weight: 500; font-size: 13px; }
+  .gtab.stack td:not([data-col])::before { content: none; }
+  .gtab.stack td:not([data-col]) { display: block; }
+  .gtab.stack .hi { background: none; }
+  .gtab.stack td.hi { color: var(--c-lagoon); }
+  .gl b { font-size: 20px; }
+}

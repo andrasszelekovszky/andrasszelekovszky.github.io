@@ -45,6 +45,19 @@ export async function naturalVoice(cardId) {
   return data;
 }
 
+// A natural voice for text that is not a saved phrase (grammar and key examples).
+export async function textVoice(courseId, text) {
+  const { data, error } = await sb.functions.invoke('kl-voice', { body: { course_id: courseId, text } });
+  if (error) {
+    let code;
+    try { code = (await error.context.json()).code; } catch { /* not JSON */ }
+    const e = new Error(error.message);
+    e.code = code;
+    throw e;
+  }
+  return data;
+}
+
 // Did they say it? A small model judges what speech recognition heard (see kl-judge).
 export async function judgeSpeech(courseId, target, meaning, heard) {
   const { data, error } = await sb.functions.invoke('kl-judge', { body: { course_id: courseId, target, meaning, heard } });

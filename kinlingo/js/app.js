@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291920';
-import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291920';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291920';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291920';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612291920';
-import { figure, dropFigures } from './figs.js?v=202612291920';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode } from './fx.js?v=202612291920';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291920';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291920';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291934';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291934';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291934';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291934';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612291934';
+import { figure, dropFigures } from './figs.js?v=202612291934';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode } from './fx.js?v=202612291934';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291934';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291934';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -44,7 +44,110 @@ function toast(msg, kind = '') {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (t.className = 'toast'), 3400);
 }
-const fail = e => { if (['limit', 'month', 'plan'].includes(e?.code)) return upgradeSheet(e); console.error(e); toast(e?.message || String(e), 'bad'); };
+// Errors on people's phones are reported, so problems we cannot see can still be fixed.
+const VERSION = new URL(import.meta.url).searchParams.get('v') || 'dev';
+let reported = 0;
+function report(message, stack) {
+  try {
+    if (!window.__klUser || reported++ > 5) return;
+    sb.from('kl_client_errors').insert({ user_id: window.__klUser, message: String(message ?? '').slice(0, 500), stack: String(stack ?? '').slice(0, 2000), url: location.hash, version: VERSION, ua: navigator.userAgent.slice(0, 200) }).then(() => {});
+  } catch { /* never let reporting break the app */ }
+}
+window.addEventListener('error', e => report(e.message, e.error?.stack));
+window.addEventListener('unhandledrejection', e => report(e.reason?.message ?? e.reason, e.reason?.stack));
+// A phone that kept an old copy of the app picks up the new one when it comes back.
+async function checkUpdate() {
+  if (VERSION === 'dev' || document.body.classList.contains('playing') || window.Capacitor?.isNativePlatform?.()) return;
+  try {
+    const html = await (await fetch(`index.html?check=${Date.now()}`, { cache: 'no-store' })).text();
+    const v = /js\/app\.js\?v=(\d+)/.exec(html)?.[1];
+    if (v && v !== VERSION && !JOBS.size) location.reload();
+  } catch { /* offline */ }
+}
+// While the app is on screen the server knows it, so "ready" news comes here, not as a notification.
+let beatT = null;
+function heartbeat() {
+  clearInterval(beatT);
+  if (!window.__klUser) return;
+  const beat = () => sb.from('kl_profiles').update({ active_at: document.hidden ? null : new Date().toISOString() }).eq('id', window.__klUser).then(() => {});
+  beat();
+  if (!document.hidden) beatT = setInterval(beat, 45000);
+}
+
+/* ---------- writing in the background: leave the page, hear when it is ready ---------- */
+const JOBS = new Map();
+function paintJobs() {
+  let el = document.getElementById('jobs');
+  if (!JOBS.size) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'jobs'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  const list = [...JOBS.values()];
+  el.innerHTML = `<span class="jspin"></span><span>${list.length === 1 ? `Writing ${esc(list[0].label)}…` : `Writing ${list.length} things…`}</span>`;
+}
+function readyBanner(text, url, ok = true) {
+  document.getElementById('ready')?.remove();
+  const el = document.createElement(url ? 'a' : 'div');
+  el.id = 'ready';
+  el.className = ok ? '' : 'bad';
+  if (url) el.href = url;
+  el.innerHTML = `${ok ? IC.check : IC.x}<span><b>${ok ? 'Ready' : 'Not written'}</b><small>${esc(text)}</small></span>${url ? `<em>Open</em>` : ''}`;
+  el.onclick = () => el.remove();
+  document.body.appendChild(el);
+  setTimeout(() => el.classList.add('show'), 10);
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, 9000);
+}
+// run(jobId) calls the writer; label says what is being written ("10 phrases for At the doctor");
+// url(result) is where "Open" leads.
+async function bgJob({ kind, label, run, url, after }) {
+  let job = null;
+  try { job = await q(sb.from('kl_jobs').insert({ user_id: me(), course_id: S.courseId, kind, label }).select().single()); } catch { /* the work still runs */ }
+  const key = job?.id || `local-${Date.now()}`;
+  JOBS.set(key, { label });
+  paintJobs();
+  toast("Keep going: I'll tell you when it's ready.");
+  try {
+    const r = await run(job?.id);
+    await loadCourseData().catch(() => {});
+    const dest = typeof url === 'function' ? url(r) : url;
+    await after?.(r);
+    sfx('open');
+    if (job) sb.from('kl_jobs').update({ seen_at: new Date().toISOString() }).eq('id', job.id).then(() => {});
+    readyBanner(label, dest);
+    if (onHome() && !document.body.classList.contains('playing')) renderHome(true);
+  } catch (e) {
+    if (['limit', 'month', 'plan'].includes(e?.code)) upgradeSheet(e);
+    else readyBanner(`${label}: ${e?.message || 'try again'}`, null, false);
+    if (job) sb.from('kl_jobs').update({ seen_at: new Date().toISOString() }).eq('id', job.id).then(() => {});
+  } finally {
+    JOBS.delete(key);
+    paintJobs();
+  }
+}
+// After the app was closed: what finished meanwhile is announced once; what is still running shows in the tray.
+async function resumeJobs() {
+  if (!window.__klUser) return;
+  const { data } = await sb.from('kl_jobs').select('*').eq('user_id', me()).is('seen_at', null).gte('created_at', new Date(Date.now() - 2 * 864e5).toISOString()).order('created_at');
+  for (const j of data || []) {
+    if (j.status === 'running') {
+      if (Date.now() - Date.parse(j.created_at) > 10 * 60e3) { sb.from('kl_jobs').update({ seen_at: new Date().toISOString() }).eq('id', j.id).then(() => {}); continue; }
+      if (!JOBS.has(j.id)) { JOBS.set(j.id, { label: j.label, remote: true }); paintJobs(); }
+      continue;
+    }
+    sb.from('kl_jobs').update({ seen_at: new Date().toISOString() }).eq('id', j.id).then(() => {});
+    if (j.status === 'done') { await loadCourseData().catch(() => {}); readyBanner(j.label, j.url || '#/today'); }
+    else readyBanner(`${j.label}: something went wrong. Try again.`, null, false);
+  }
+  if (sb.channel && !resumeJobs.ch) {
+    resumeJobs.ch = sb.channel(`kl-jobs-${me()}`).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'kl_jobs', filter: `user_id=eq.${me()}` }, ({ new: j }) => {
+      const mine = JOBS.get(j.id);
+      if (!mine?.remote || j.status === 'running') return;
+      JOBS.delete(j.id); paintJobs();
+      sb.from('kl_jobs').update({ seen_at: new Date().toISOString() }).eq('id', j.id).then(() => {});
+      loadCourseData().then(() => { if (onHome()) renderHome(true); }).catch(() => {});
+      j.status === 'done' ? readyBanner(j.label, j.url || '#/today') : readyBanner(`${j.label}: something went wrong. Try again.`, null, false);
+    }).subscribe();
+  }
+}
+const fail = e => { if (['limit', 'month', 'plan'].includes(e?.code)) return upgradeSheet(e); console.error(e); report(e?.message || e, e?.stack); toast(e?.message || String(e), 'bad'); };
 
 /* ---------- plans: attractive, fair, profitable ---------- */
 const CUR = 'CHF';
@@ -481,13 +584,26 @@ function phoneSay(card, rate = 1) {
 // while the natural voice is fetched for next time.
 const isKeyCard = card => String(card?.id || '').startsWith('k:');
 // o: { rate, noise } for ear training (slower, faster, or with real-life noise around).
+// Grammar and key examples get a natural voice too, from their text (cached on the server and here).
+const textUrls = new Map(), textPending = new Map();
+const textKey = card => `${S.courseId}|${String(card.front || '').replace(/\s+/g, ' ').trim()}`;
+function keyVoiceUrl(card) {
+  const k = textKey(card);
+  if (textUrls.has(k)) return Promise.resolve(textUrls.get(k));
+  if (voicesOff || !S.courseId || !String(card.front || '').trim()) return Promise.resolve(null);
+  if (!textPending.has(k)) {
+    textPending.set(k, textVoice(S.courseId, String(card.front).trim()).then(d => { textUrls.set(k, d.url); setTimeout(() => textUrls.delete(k), 50 * 60e3); return d.url; })
+      .catch(e => { if (['no_key', 'plan', 'limit', 'month', 'provider'].includes(e.code)) voicesOff = true; return null; })
+      .finally(() => textPending.delete(k)));
+  }
+  return textPending.get(k);
+}
 function speak(card, o) {
   try { speechSynthesis.cancel(); } catch { /* none */ }
   try { player.pause(); } catch { /* none */ }
   const rate = o?.rate || 1;
   // the noisy room keeps running across the noise stage; any other sound ends it
   if (o?.noise) cafeNoise(); else stopCafe();
-  if (isKeyCard(card)) { try { phoneSay(card, rate); } catch { /* none */ } return; }
   const turn = ++speakTurn;
   const playUrl = url => {
     player.src = url;
@@ -495,11 +611,11 @@ function speak(card, o) {
     try { player.preservesPitch = true; } catch { /* old browsers */ }
     player.play().catch(() => phoneSay(card, rate));
   };
-  const url = readyUrl(card);
+  const url = isKeyCard(card) ? textUrls.get(textKey(card)) : readyUrl(card);
   if (url) return playUrl(url);
   if (voicesOff && !voiceFor(card)) { try { phoneSay(card, rate); } catch { /* none */ } return; }
   // the natural voice is usually ready in a second or two: wait for it rather than play a robot first
-  Promise.race([voiceUrl(card), new Promise(ok => setTimeout(() => ok(null), 2500))]).then(u => {
+  Promise.race([isKeyCard(card) ? keyVoiceUrl(card) : voiceUrl(card), new Promise(ok => setTimeout(() => ok(null), 2500))]).then(u => {
     if (turn !== speakTurn) return; // another phrase was asked for meanwhile
     if (u) playUrl(u); else { try { phoneSay(card, rate); } catch { /* none */ } }
   }).catch(() => { if (turn === speakTurn) try { phoneSay(card, rate); } catch { /* none */ } });
@@ -899,7 +1015,7 @@ function listenLive() {
     .subscribe();
 }
 const homeCache = {};
-document.addEventListener('visibilitychange', () => { if (document.hidden || !S.user) return; refreshBadge(); if (onHome() && !document.body.classList.contains('playing') && S.cd) renderHome(); });
+document.addEventListener('visibilitychange', () => { heartbeat(); if (document.hidden || !S.user) return; checkUpdate(); resumeJobs().catch(() => {}); refreshBadge(); if (onHome() && !document.body.classList.contains('playing') && S.cd) renderHome(); });
 async function homeExtras(c) {
   const ids = [me(), ...S.kin.map(k => k.id)];
   const partner = S.kin.find(k => k.relation === 'partner') || S.kin[0];
@@ -1122,7 +1238,7 @@ async function renderHome(fresh) {
   const maxWeek = Math.max(1, ...week.map(w => w.week || 0));
   const row = (ic, t) => `<li>${ic}<span>${t}</span></li>`;
 
-  view(`${header(c, cd, `<div class="hi"><div><h1>${esc(hello)},<br>${esc(firstName(S.profile))}.</h1><p>${esc(tip)}</p></div>${kin(mood)}</div>`)}
+  view(`${header(c, cd, `<div class="hihead"><div><h1>${esc(hello)},<br>${esc(firstName(S.profile))}.</h1><p>${esc(tip)}</p></div>${kin(mood)}</div>`)}
   <div class="wrap" id="home">
 
     ${planNudge()}
@@ -1193,10 +1309,8 @@ async function renderHome(fresh) {
     if (!lines.length) return;
     await q(sb.from('kl_cards').insert(lines.map(front => ({ course_id: c.id, front, status: 'inbox', source: 'log', created_by: me() }))));
     localStorage.setItem(`kl.debrief.${ymd()}`, '1');
-    const b = $('form[data-form=debrief] button'); if (b) { b.disabled = true; b.textContent = 'Correcting and translating…'; }
-    try { const r = await ai('fill', { course_id: c.id }); toast(`${plural(r.filled, 'phrase')} ready: they open your next session.`); sfx('open'); }
-    catch (e) { toast(e.code === 'no_key' ? 'Saved in your log.' : e.message); }
     await loadCourseData(); renderHome(true);
+    bgJob({ kind: 'fill', label: 'the phrases you heard', run: job_id => ai('fill', { course_id: c.id, job_id }), url: '#/today' });
   };
   if (!fresh) announceUnlocks();
   actions.snd = () => { prefs.fx = !prefs.fx; renderHome(true); };
@@ -1320,15 +1434,14 @@ function storyCard(stories) {
     ${stories.length > 1 ? `<details class="eps"><summary>All episodes</summary>${stories.slice(0, -1).reverse().map(x => `<button class="ep small" data-act="story" data-id="${x.id}"><span class="pt">${IC.book}</span><span><b>${x.story_no}. ${esc(x.title)}</b></span></button>`).join('')}</details>` : ''}
   </div>`;
 }
-async function unlockEpisode(c, el) {
-  el.disabled = true;
-  el.textContent = 'Writing your episode…';
-  try {
-    const r = await ai('episode', { course_id: c.id });
-    await loadCourseData();
-    sfx('open'); confetti(50);
-    go(`#/story/${r.scenario_id}`);
-  } catch (e) { el.disabled = false; el.textContent = 'Unlock episode'; throw e; }
+function unlockEpisode(c, el) {
+  if (el) { el.disabled = true; el.textContent = 'Writing in the background…'; }
+  bgJob({
+    kind: 'episode', label: 'your new episode',
+    run: job_id => ai('episode', { course_id: c.id, job_id }),
+    url: r => `#/story/${r.scenario_id}`,
+    after: () => confetti(50),
+  }).finally(() => { if (el?.isConnected) { el.disabled = false; el.textContent = 'Unlock episode'; } });
 }
 function setBadge(n) {
   try { if ('setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch { /* not supported */ }
@@ -1499,31 +1612,16 @@ async function renderNewSituation() {
     actions.nsback = () => step1();
     forms.nsbrief = f => { st.with = f.with || ''; st.goal = f.goal.trim(); write(); };
   };
-  const write = async () => {
+  const write = () => {
     const w = SIT_WITH.find(x => x[0] === st.with);
     const brief = [w ? `They will talk to: ${w[1].toLowerCase()}${w[2] ? ` (${w[2]})` : ''}.` : '', st.goal ? `What they want to manage: ${st.goal}` : st.hint ? `Typical goals: ${st.hint}.` : ''].filter(Boolean).join(' ');
-    view(`<div class="wrap pad nsit nswrite"><div class="nsteps"><i class="on"></i><i class="on"></i><i class="on"></i></div>
-      <div class="nsk">${kin('think')}</div>
-      <h1>Writing <i>${esc(st.title)}</i></h1>
-      <p class="mut">Ten phrases for this moment only, from the first words to the goodbye.</p>
-      <ul class="nsplan"><li>${IC.chat} Greeting and getting started</li><li>${IC.target} What you need to ask or explain</li><li>${IC.ear} What they will say back</li><li>${IC.check} Closing and goodbye</li></ul>
-      <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div></div>`, 'explore');
-    try {
-      const r = await ai('situation', { course_id: c.id, title: st.title, brief });
-      await loadCourseData();
-      sfx('open');
-      toast(`${plural(r.phrases, 'phrase')} written for ${st.title}.`);
-      go(`#/s/${r.scenario_id}`);
-    } catch (e) {
-      if (e.code === 'no_key') {
-        await q(sb.from('kl_scenarios').insert({ course_id: c.id, title: st.title, emoji: '', position: S.cd.scenarios.length }));
-        await loadCourseData();
-        toast('Situation added. Automatic writing is not switched on yet, so add phrases yourself.');
-        return go('#/explore');
-      }
-      step2();
-      toast(e.message || 'The phrases could not be written. Try again.', 'bad');
-    }
+    const title = st.title;
+    bgJob({
+      kind: 'situation', label: `10 phrases for ${title}`,
+      run: job_id => ai('situation', { course_id: c.id, title, brief, job_id }),
+      url: r => `#/s/${r.scenario_id}`,
+    });
+    go('#/explore');
   };
   step1();
 }
@@ -1572,6 +1670,9 @@ function runRound(mode, title, questions, scenarioId, keyId) {
   tabs.hidden = true;
   const idx = cd.scenarios.findIndex(x => x.id === scenarioId);
   prefetchVoices([...new Map(questions.map(x => [x.card.id, x.card])).values()]);
+  // grammar and key examples: ask for their natural voices now, so they are ready when tapped
+  const keyTexts = [...new Set([...questions.filter(x => x.card && isKeyCard(x.card)).map(x => x.card.front), ...questions.flatMap(x => [...String(x.html || '').matchAll(/data-text="([^"]+)"/g)].map(m => m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'")))])].filter(Boolean).slice(0, 14);
+  keyTexts.forEach((t, i) => setTimeout(() => keyVoiceUrl({ id: 'k:pre', front: t }), i * 150));
   play(main, {
     judge: (card, heard) => judgeSpeech(course()?.id, card.front, card.back, heard),
     mode, title, questions,
@@ -1721,16 +1822,14 @@ async function renderSituation(id) {
   explainLater(st.cards, () => location.hash === `#/s/${id}` && renderSituation(id));
   actions.say = d => speak(cd.cards.find(x => x.id === d.id));
   actions.edit = d => editSheet(d.id);
-  actions.more = async (d, el) => {
-    el.disabled = true;
-    el.textContent = 'Writing…';
-    try {
-      const r = await ai('more', { course_id: cd.courseId, scenario_id: id });
-      await loadCourseData();
-      sfx('open');
-      toast(`${plural(r.phrases, 'new phrase')} added.`);
-      renderSituation(id);
-    } catch (e) { el.disabled = false; el.innerHTML = `${IC.sparkle} Write 8 more`; throw e; }
+  actions.more = () => {
+    const sit = cd.scenarios.find(x => x.id === id);
+    bgJob({
+      kind: 'more', label: `8 more phrases for ${sit?.title || 'this situation'}`,
+      run: job_id => ai('more', { course_id: cd.courseId, scenario_id: id, job_id }),
+      url: `#/s/${id}`,
+      after: () => { if (location.hash === `#/s/${id}`) renderSituation(id); },
+    });
   };
   actions.rename = () => {
     const { close } = sheet(`<form data-form="rename" class="stack"><h2>Rename</h2>
@@ -1821,19 +1920,14 @@ async function renderLog() {
         <select name="scenario_id" aria-label="Situation">${scenarioOptions(cd, x.scenario_id)}</select>
         <div class="row2"><button class="btn small" type="submit">Add</button><button class="btn alt small" type="button" data-act="drop" data-id="${x.id}">Delete</button></div></form>`).join('')}</div>` : ''}
   </div>`, 'today');
-  async function fillLog() {
-    const btn = $('[data-act=fill]') || $('form[data-form=log] button');
-    if (btn) { btn.disabled = true; btn.textContent = 'Correcting and translating…'; }
-    try {
-      const r = await ai('fill', { course_id: cd.courseId });
-      await loadCourseData();
-      sfx('open');
-      toast(`${plural(r.filled, 'phrase')} corrected, translated and added. They're in your next lesson.`);
-      go('#/today');
-    } catch (e) {
-      renderLog();
-      toast(e.code === 'no_key' ? 'Saved. Automatic translation is not switched on yet: fill them in yourself.' : e.message, e.code === 'no_key' ? '' : 'bad');
-    }
+  function fillLog() {
+    go('#/today');
+    bgJob({
+      kind: 'fill', label: 'the phrases you heard',
+      run: job_id => ai('fill', { course_id: cd.courseId, job_id }),
+      url: '#/today',
+      after: r => toast(`${plural(r.filled, 'phrase')} corrected, translated and added to your next lesson.`),
+    });
   }
   actions.listen = (d, el) => {
     const SRx = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2079,16 +2173,13 @@ function keysSection(cd) {
         <p>One rule turns words you know into new ones: water → Wasser, curator → kurátor. Plus the endings and the grammar behind your phrases.</p>
         <button class="btn" data-act="${learned >= 5 ? 'newkeys' : 'bridgekeys'}">Find my first keys</button></div>`}`;
 }
-async function findKeys(c, el, focus) {
-  const label = el?.innerHTML;
-  if (el) { el.disabled = true; el.textContent = 'Looking for keys…'; }
-  try {
-    const r = await ai('keys', { course_id: c.id, focus });
-    await loadCourseData();
-    sfx('open');
-    toast(r.keys ? `${plural(r.keys, 'new key')} found.` : 'No new keys this time. Learn a few more phrases.');
-    route();
-  } catch (e) { if (el) { el.disabled = false; el.innerHTML = label; } throw e; }
+function findKeys(c, el, focus) {
+  return bgJob({
+    kind: 'keys', label: 'new keys',
+    run: job_id => ai('keys', { course_id: c.id, focus, job_id }),
+    url: '#/keys',
+    after: r => { if (!r.keys) toast('No new keys this time. Learn a few more phrases.'); if (location.hash === '#/keys' || location.hash === '#/explore') route(); },
+  });
 }
 // The first keys arrive on their own once there are enough phrases.
 function autoKeys(c, cd) {
@@ -2151,16 +2242,13 @@ function grammarSection(cd) {
     </div>
     <div class="row2"><a class="btn cta" href="#/k/${now.id}">Continue step ${i + 1}</a><a class="btn alt" href="#/grammar">${IC.compass} Grammar tree</a></div>`;
 }
-async function planGrammar(c, el) {
-  const label = el?.innerHTML;
-  if (el) { el.disabled = true; el.textContent = 'Planning your grammar…'; }
-  try {
-    const r = await ai('grammar', { course_id: c.id });
-    await loadCourseData();
-    sfx('open');
-    toast(`${plural(r.steps, 'grammar step')} planned for you.`);
-    route();
-  } catch (e) { if (el) { el.disabled = false; el.innerHTML = label; } throw e; }
+function planGrammar(c, el) {
+  return bgJob({
+    kind: 'grammar', label: 'your grammar path',
+    run: job_id => ai('grammar', { course_id: c.id, job_id }),
+    url: '#/grammar',
+    after: () => { if (['#/grammar', '#/explore'].includes(location.hash)) route(); },
+  });
 }
 function autoGrammar(c, cd) {
   if (!canWrite()) return;
@@ -2294,6 +2382,8 @@ function stepWords(k) {
   return set;
 }
 /** The step's table: structured rows when the lesson has them, else its forms as a two- or three-column table. */
+// The language of the examples, so long words break with proper hyphens on a phone.
+const hyLang = () => ({ gsw: 'de' })[course()?.target_lang] || course()?.target_lang || 'en';
 function gTable(k) {
   const f0 = (k.forms || []).filter(x => x.form);
   // older lessons have only forms: six or seven persons still become a proper conjugation table
@@ -2304,16 +2394,18 @@ function gTable(k) {
     // six persons read best as singular beside plural, like a grammar book; a seventh (formal) closes the table
     if (T.kind === 'conj' && T.rows.length >= 6 && T.rows.length <= 7 && T.rows.every(r => (r.cells || []).length === 1)) {
       const r = T.rows, cell = x => `<th>${esc(x.label)}</th><td>${hl(x.cells[0])}</td>`;
-      return `<div class="gtab conj2"><table><thead><tr><th colspan="2">singular</th><th colspan="2">plural</th></tr></thead><tbody>${[0, 1, 2].map(i => `<tr>${cell(r[i])}${cell(r[i + 3])}</tr>`).join('')}${r[6] ? `<tr class="extra">${cell(r[6])}<td colspan="2"></td></tr>` : ''}</tbody></table>${T.note ? `<p class="gtnote">${esc(T.note)}</p>` : ''}</div>`;
+      return `<div class="gtab conj2" lang="${esc(hyLang())}"><table><thead><tr><th colspan="2">singular</th><th colspan="2">plural</th></tr></thead><tbody>${[0, 1, 2].map(i => `<tr>${cell(r[i])}${cell(r[i + 3])}</tr>`).join('')}${r[6] ? `<tr class="extra">${cell(r[6])}<td colspan="2"></td></tr>` : ''}</tbody></table>${T.note ? `<p class="gtnote">${esc(T.note)}</p>` : ''}</div>`;
     }
     const cols = (T.cols || []).filter(Boolean), hi = Number.isInteger(T.hi) ? T.hi : -1;
     const head = cols.length ? `<thead><tr>${T.rows.some(r => r.label) ? '<th></th>' : ''}${cols.map((c, i) => `<th class="${i === hi ? 'hi' : ''}">${esc(c)}</th>`).join('')}</tr></thead>` : '';
-    return `<div class="gtab ${esc(T.kind || 'grid')}"><table>${head}<tbody>${T.rows.map(r => `<tr>${T.rows.some(x => x.label) ? `<th>${esc(r.label || '')}</th>` : ''}${(r.cells || []).map((c, i) => `<td class="${i === hi ? 'hi' : ''}">${hl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>${T.note ? `<p class="gtnote">${esc(T.note)}</p>` : ''}</div>`;
+    // three columns or more do not fit a phone side by side: there each row becomes a small card
+    const stack = Math.max(cols.length, ...T.rows.map(r => (r.cells || []).length)) >= 3 ? ' stack' : '';
+    return `<div class="gtab ${esc(T.kind || 'grid')}${stack}" lang="${esc(hyLang())}"><table>${head}<tbody>${T.rows.map(r => `<tr>${T.rows.some(x => x.label) ? `<th>${esc(r.label || '')}</th>` : ''}${(r.cells || []).map((c, i) => `<td class="${i === hi ? 'hi' : ''}"${cols[i] ? ` data-col="${esc(cols[i])}"` : ''}>${hl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>${T.note ? `<p class="gtnote">${esc(T.note)}</p>` : ''}</div>`;
   }
   const f = (k.forms || []).filter(x => x.form);
   if (!f.length) return '';
   const notes = f.some(x => x.note);
-  return `<div class="gtab forms"><table><tbody>${f.map(x => `<tr><th>${esc(x.label)}</th><td><b>${hl(x.form)}</b></td>${notes ? `<td class="n">${esc(x.note)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="gtab forms" lang="${esc(hyLang())}"><table><tbody>${f.map(x => `<tr><th>${esc(x.label)}</th><td><b>${hl(x.form)}</b></td>${notes ? `<td class="n">${esc(x.note)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
 }
 /** A phrase with the words this step is about marked; the rest stays plain. */
 function markedLine(words, k) {
@@ -2330,7 +2422,7 @@ function gloss(a, k) {
   a.words.forEach(w => { const r = ROLE_LABEL[w.role] !== undefined ? w.role : 'other'; const last = blocks[blocks.length - 1]; if (last && last.r === r && r !== 'verb' && r !== 'other') last.w.push(w.w); else blocks.push({ r, w: [w.w] }); });
   const num = ['order', 'questions'].includes(topicOf(k || {}));
   const v = blocks.findIndex(b => b.r === 'verb');
-  return `<figure class="gloss"><div class="gl-row">${blocks.map((b, i) => `<div class="gl ${b.r}">${num ? `<small class="gl-n">${i + 1}</small>` : ''}<b>${esc(b.w.join(' '))}</b><span>${ROLE_LABEL[b.r] || '&nbsp;'}</span></div>`).join('')}</div>
+  return `<figure class="gloss"><div class="gl-row" lang="${esc(hyLang())}">${blocks.map((b, i) => `<div class="gl ${b.r}">${num ? `<small class="gl-n">${i + 1}</small>` : ''}<b>${esc(b.w.join(' '))}</b><span>${ROLE_LABEL[b.r] || '&nbsp;'}</span></div>`).join('')}</div>
     <figcaption>${esc(a.meaning)}${num && v >= 0 ? ` <em>Verb in position ${v + 1}.</em>` : ''}</figcaption></figure>`;
 }
 /** The explanation: its first two sentences as the lead, the rest quieter. */
@@ -2403,11 +2495,12 @@ async function renderGrammarStep(k, cd) {
   actions.sayk = d => { const p = k.pairs[+d.i]; speak({ id: `k:${k.id}:${d.i}`, front: p.to.replace(/[[\]]/g, '') }); };
   actions.lesson = () => { const pg = lessonPages(k, cd, 0); pg[0] = lessonPages(k, cd, pg.length - 1)[0]; runRound('key', k.title, [...pg, ...buildGrammar(k)], null, k.id); };
   actions.practise = () => runRound('key', k.title, buildGrammar(k), null, k.id);
-  actions.refresh = async (d, el) => {
-    el.disabled = true; el.textContent = 'Rewriting…';
-    try { await ai('gstep', { course_id: cd.courseId, key_id: k.id }); await loadCourseData(); toast('Lesson rewritten with your newest phrases.'); renderKey(k.id); }
-    catch (e) { el.disabled = false; el.textContent = 'Rewrite this lesson with my newest phrases'; throw e; }
-  };
+  actions.refresh = () => bgJob({
+    kind: 'gstep', label: `the lesson ${k.title}`,
+    run: job_id => ai('gstep', { course_id: cd.courseId, key_id: k.id, job_id }),
+    url: `#/k/${k.id}`,
+    after: () => { if (location.hash === `#/k/${k.id}`) renderKey(k.id); },
+  });
   explainLater(uses, () => location.hash === `#/k/${k.id}` && renderKey(k.id));
 }
 
@@ -2807,7 +2900,7 @@ async function boot(session) {
     loadPlan().then(() => { if (onHome()) renderHome(true); });
   } catch (e) { fail(e); }
   if (/access_token|error_description|type=/.test(location.hash)) history.replaceState(null, '', location.pathname + '#/today');
-  listenLive(); refreshBadge();
+  window.__klUser = me(); listenLive(); refreshBadge(); heartbeat(); resumeJobs().catch(() => {}); setTimeout(checkUpdate, 4000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (S.stats && !S.stats.goal) S.stats.goal = goal();
   const pending = localStorage.getItem('kl.join');
