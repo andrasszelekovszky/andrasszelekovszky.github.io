@@ -190,7 +190,7 @@ const fail = e => { if (['limit', 'month', 'plan'].includes(e?.code)) return upg
 /* ---------- plans: attractive, fair, profitable ---------- */
 const CUR = 'CHF';
 const PLANS = [
-  { id: 'free', name: 'Free', m: 0, y: 0, line: 'Keep everything you learned', perks: ['Your phrases and progress, for good', 'Voices recorded by your people', 'Unlimited practice, review and ear training', 'Grammar tree and visual guide'] },
+  { id: 'free', name: 'Free', m: 0, y: 0, line: 'Keep everything you learned', perks: ['Your phrases and progress, for good', 'One new situation a week, 3 natural voices a day', 'Voices recorded by your people', 'Unlimited practice, review and ear training'] },
   { id: 'plus', name: 'Plus', m: 7.9, y: 59, line: 'Everything, for one person', perks: ['New phrases written for your life, every day', 'Natural native voices', 'Grammar lessons made from your phrases', 'Ear training with real-life noise, every language'] },
   { id: 'duo', name: 'Duo', m: 11.9, y: 89, line: 'Plus for two people', tag: 'Made for couples', perks: ['Plus for both of you', 'Record phrases for each other', 'A shared streak and a weekly duel', 'Learn each other\'s language'] },
 ];
