@@ -1517,3 +1517,71 @@ body.playing #jobs { bottom: calc(16px + env(safe-area-inset-bottom)); opacity: 
 .ghist li a { display: flex; justify-content: space-between; gap: 10px; flex: 1; color: inherit; text-decoration: none; }
 #ready.neutral > svg { background: var(--link); }
 #ready small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* ---------- Kin, refined: lids, glints, a real head turn, and some attitude ---------- */
+.kin { --lid: .32; }
+.kin .eyew { fill: #fff; }
+.kin .sheen { stroke: rgba(255, 255, 255, .3); }
+.kin .shade { fill: #000; opacity: .09; }
+/* eyelids: chameleons look out through a slit in a turret of skin. The lid rests half down
+   (calm, a little cocky), blinks from the top, and opens wide when he listens. */
+.kin .lid { fill: var(--kc); stroke: color-mix(in srgb, var(--kc) 55%, #000); stroke-width: 1.3; vector-effect: non-scaling-stroke;
+  transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(var(--lid)); animation: lidblink 5.4s infinite; }
+.kin .lid2 { animation-delay: .06s; }
+@keyframes lidblink { 0%, 91%, 100% { transform: scaleY(var(--lid)); } 93.2% { transform: scaleY(1); } 95.5% { transform: scaleY(var(--lid)); } }
+.kin.wave { --lid: .16; } .kin.hear { --lid: .08; } .kin.fire { --lid: .3; } .kin.sad { --lid: .56; }
+.kin.think { --lid: .36; } .kin.think .lid2 { --lid: .1; }
+.kin.happy .lid { display: none; }
+.kin.idle .eyes circle, .kin.fire .eyes circle, .kin.wave .eyes circle, .kin.hear .eyes circle { animation: none; }
+.kin.hear .eyes { transform-box: fill-box; transform-origin: center; animation: look 1.6s ease-in-out infinite; }
+/* eyes dart (saccades) instead of gliding */
+.kin .trk { transition: transform .11s cubic-bezier(.2, .9, .3, 1); }
+.kin .trk2 { transition: transform .14s cubic-bezier(.2, .9, .3, 1) .05s; }
+
+/* The turn: the side head pivots on the neck and foreshortens while the front face swings in,
+   with a dip before and a small overshoot after, so it reads as one head turning. */
+.kin .hs { transform-origin: 100% 62%; }
+.kin .hf { transform-origin: 78% 86%; }
+.kin.idle .hs, .kin.wave .hs { animation: sideTurn2 10s cubic-bezier(.45, .05, .25, 1) infinite; }
+.kin.idle .hf, .kin.wave .hf { animation: frontTurn2 10s cubic-bezier(.45, .05, .25, 1) infinite; }
+.kin.wave .hs, .kin.wave .hf { animation-delay: -5.5s; }
+@keyframes sideTurn2 {
+  0%, 16% { opacity: 1; transform: none; }
+  21%, 29% { opacity: 1; transform: rotate(-5deg); }      /* glances up at something */
+  33% { opacity: 1; transform: rotate(1.5deg); }
+  37%, 54.5% { opacity: 1; transform: none; }
+  57.5% { opacity: 1; transform: rotate(3deg); }           /* chin dips: about to turn */
+  60.6% { opacity: 1; transform: scaleX(.6); }             /* the snout swings toward you */
+  61.2%, 87% { opacity: 0; transform: scaleX(.6); }
+  87.4% { opacity: 1; transform: scaleX(.6); }             /* back under the face, then out to profile */
+  90.2% { opacity: 1; transform: scaleX(1.05); }
+  93%, 100% { opacity: 1; transform: none; }
+}
+/* the face appears on top of the turning profile (never two see-through heads) */
+@keyframes frontTurn2 {
+  0%, 60.2% { opacity: 0; transform: scaleX(.6); }
+  60.6% { opacity: 1; transform: scaleX(.62); }
+  63% { opacity: 1; transform: scaleX(1.05); }
+  65.5% { opacity: 1; transform: none; }
+  70%, 78% { opacity: 1; transform: rotate(-8deg); }        /* cocks his head at you */
+  82% { opacity: 1; transform: none; }
+  84.2% { opacity: 1; transform: none; }
+  87.2% { opacity: 1; transform: scaleX(.62); }
+  87.8%, 100% { opacity: 0; transform: scaleX(.6); }
+}
+@keyframes turnIn { 0%, 56% { opacity: 0; transform: scaleX(.6); } 62% { opacity: 1; transform: scaleX(.62); } 85% { opacity: 1; transform: scaleX(1.05); } 100% { opacity: 1; transform: none; } }
+@keyframes turnOut { 0% { opacity: 1; transform: none; } 60% { opacity: 1; transform: scaleX(.6); } 66%, 100% { opacity: 0; transform: scaleX(.6); } }
+@keyframes faceIn { 0%, 18.7% { opacity: 0; transform: scaleX(.6); } 20.7% { opacity: 1; transform: scaleX(.62); } 28% { opacity: 1; transform: scaleX(1.05); } 33% { opacity: 1; transform: none; }
+  48%, 76% { opacity: 1; transform: rotate(-8deg); } 90%, 100% { opacity: 1; transform: none; } }
+/* something happens: he turns to you */
+.kin.happy .hs, .kin.sad .hs, .kin.fire .hs { animation: turnOut .5s cubic-bezier(.45, .05, .25, 1) both; }
+.kin.happy .hf, .kin.sad .hf, .kin.fire .hf { animation: turnIn .5s cubic-bezier(.45, .05, .25, 1) both; }
+/* tapped: he turns to you, cocks his head, then turns back */
+.kin.faceyou .hs { opacity: 1 !important; animation: turnOut .5s cubic-bezier(.45, .05, .25, 1) both !important; }
+.kin.faceyou .hf { animation: faceIn 1.5s cubic-bezier(.45, .05, .25, 1) both !important; }
+.kin.turnback .hf { opacity: 1 !important; animation: turnOut .5s cubic-bezier(.45, .05, .25, 1) both !important; }
+.kin.turnback .hs { opacity: 1 !important; animation: turnIn .5s cubic-bezier(.45, .05, .25, 1) both !important; }
+/* thinking: chin up, one lid low, one up */
+.kin.think .hs { transform: rotate(-6deg); }
+@media (prefers-reduced-motion: reduce) { .kin .lid { animation: none !important; } }
+.kin .hs .m-n { stroke-width: 2.6; }

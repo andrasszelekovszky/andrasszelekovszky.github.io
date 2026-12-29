@@ -88,7 +88,9 @@ export function kin(cls = 'idle') {
     <g class="farlegs"><path class="limb-o" d="M60 78l3 10-2 5" stroke-width="8.1"/><path class="limb" d="M60 78l3 10-2 5" stroke-width="5.5"/><g class="foot2 far"><path class="limb-o" d="M61 93q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M61 93q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M61 93q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M61 93q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="68.6" cy="98.8" r="1.4"/><circle class="claw" cx="54.4" cy="99.8" r="1.4"/></g><path class="limb-o" d="M80 80l-3 9 2 4" stroke-width="8.1"/><path class="limb" d="M80 80l-3 9 2 4" stroke-width="5.5"/><g class="foot2 far"><path class="limb-o" d="M79 93q6 0 7.5 5.5" stroke-width="6.800000000000001"/><path class="limb" d="M79 93q6 0 7.5 5.5" stroke-width="4.2"/><path class="limb-o" d="M79 93q-6 1-6.5 6.5" stroke-width="6.800000000000001"/><path class="limb" d="M79 93q-6 1-6.5 6.5" stroke-width="4.2"/><circle class="claw" cx="86.6" cy="98.8" r="1.4"/><circle class="claw" cx="72.4" cy="99.8" r="1.4"/></g></g>
     <path class="skin" d="M34 66c2-20 20-32 40-30 20 2 29 18 25 32-4 13-17 18-34 18H46c-10 0-14-9-12-20z"/>
     <path class="scales" d="M54.6 45.0h.1M63.2 44.4h.1M68.8 43.8h.1M77.4 46.2h.1M49.4 50.8h.1M58.0 53.2h.1M66.6 52.6h.1M75.2 52.0h.1M80.8 51.4h.1M47.2 59.6h.1M52.8 59.0h.1M61.4 58.4h.1M70.0 57.8h.1M78.6 60.2h.1M87.2 59.6h.1M92.8 59.0h.1M50.6 64.8h.1M59.2 67.2h.1M64.8 66.6h.1M73.4 66.0h.1M82.0 65.4h.1M90.6 64.8h.1M54.0 73.0h.1M62.6 72.4h.1M71.2 71.8h.1M76.8 74.2h.1M85.4 73.6h.1" stroke-width="2" stroke-linecap="round"/>
+    <path class="shade" d="M35 72c3 9 10 14 22 14h8c16 0 28-5 33-16-7 8-18 11-33 11H52c-8 0-13-3-17-9z"/>
     <path class="belly" d="M40 80q28 8 56-6-5 12-30 12-18 0-26-6z"/>
+    <path class="sheen" d="M47 47q14-11 34-8" fill="none" stroke-width="3" stroke-linecap="round"/>
     <path class="band" d="M42 66q26-10 54-2" fill="none" stroke-width="5" stroke-linecap="round"/>
     <path class="ridge" d="M44 44l4-6 4 5 4-6 4 5 5-6 4 5 5-5 4 5 5-4 3 5" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
     <path class="spots" d="M66 52a4 4 0 1 0 .1 0zM80 50a3 3 0 1 0 .1 0zM74 72a3.5 3.5 0 1 0 .1 0zM88 66a3 3 0 1 0 .1 0z"/>
@@ -97,6 +99,7 @@ export function kin(cls = 'idle') {
       <path class="crest" d="M14 52C20 40 33 31 48 27c-3 11-3 21-1 31z"/>
       <path class="casque" d="M20 47q12-9 25-14M28 52q8-6 17-9" fill="none" stroke-width="1.6" stroke-linecap="round"/>
       <path class="skin" d="M46 60c-4-8-14-12-26-11C9 50 1 57 2 64c1 6 9 9 20 9 11 0 20-5 24-13z"/>
+      <path class="sheen" d="M9 55q6-4.5 13-5.5" fill="none" stroke-width="2.4" stroke-linecap="round"/>
       <path class="tongue" d="M3 66Q-6 72-2 80" fill="none" stroke="#e8577f" stroke-width="3" stroke-linecap="round"/>
       <circle class="tongue-tip" cx="-2" cy="81" r="3.5" fill="#e8577f"/>
       <g class="turrets"><circle cx="27" cy="58" r="11"/></g>
@@ -104,22 +107,25 @@ export function kin(cls = 'idle') {
       <path class="creases" d="M27 47v2.5M18 52l2 1.5M36 52l-2 1.5M17 63l2.3-.8M37 63l-2.3-.8" fill="none" stroke-width="1.4" stroke-linecap="round"/>
       <circle class="nostril" cx="7" cy="60" r="1.1"/>
       <path class="scales" d="M14 70h.1M20 71h.1M26 70h.1M36 66h.1M40 60h.1" stroke-width="2.2" stroke-linecap="round"/>
-      <circle cx="27" cy="58" r="6" fill="#fff"/>
-      <g fill="#161616" class="eyes"><g class="trk"><circle class="e-n" cx="25.5" cy="58" r="3.2"/></g></g>
+      <circle class="eyew" cx="27" cy="58" r="6"/>
+      <g class="eyes"><g class="trk"><circle class="e-n" cx="25.6" cy="58" r="2.9" fill="#161616"/><circle class="glint e-n" cx="24.5" cy="56.7" r="1.05" fill="#fff"/></g></g>
+      <ellipse class="lid" cx="27" cy="58" rx="6.6" ry="6.6"/>
       <g fill="none" stroke="#161616" stroke-width="3" stroke-linecap="round">
         <path class="e-h" d="M21 60q6-7 12 0"/><path class="e-s" d="M18 46l14 5"/>
-        <path class="m-n" d="M3 66q12 6 30 3"/><path class="m-h" d="M3 65q14 12 30 3z" fill="#161616"/><path class="m-s" d="M3 69q12-5 30-1"/>
+        <path class="m-n" d="M3 66q13 5.5 26.5 3q3.6-.7 5.2-3.6"/><path class="m-h" d="M3 65q14 12 30 3z" fill="#161616"/><path class="m-s" d="M3 69q12-5 30-1"/>
       </g>
     </g>
     <g class="hf">
       <path class="crest" d="M12 50Q27 12 42 50z"/>
       <path class="casque" d="M27 34v11M20 40q7 3 14 0" fill="none" stroke-width="1.6" stroke-linecap="round"/>
       <path class="skin" d="M27 38c13 1 22 12 21 26-1 12-10 19-21 19S7 76 6 64C5 50 14 39 27 38z"/>
+      <path class="sheen" d="M17 45q10-4 20 0" fill="none" stroke-width="2.4" stroke-linecap="round"/>
       <path class="band" d="M14 76q13 7 26 0" fill="none" stroke-width="3" stroke-linecap="round"/>
       <g class="turrets"><circle cx="11" cy="58" r="10"/><circle cx="43" cy="58" r="10"/></g>
       <g fill="none" stroke-width="2" class="ringf"><circle cx="11" cy="58" r="7.5"/><circle cx="43" cy="58" r="7.5"/></g>
-      <g fill="#fff"><circle cx="11" cy="58" r="5.5"/><circle cx="43" cy="58" r="5.5"/></g>
-      <g fill="#161616" class="eyes"><g class="trk"><circle class="e-n" cx="11" cy="58" r="3"/></g><g class="trk2"><circle class="e-n" cx="43" cy="58" r="3"/></g></g>
+      <g class="eyew"><circle cx="11" cy="58" r="5.5"/><circle cx="43" cy="58" r="5.5"/></g>
+      <g class="eyes"><g class="trk"><circle class="e-n" cx="11" cy="58" r="2.7" fill="#161616"/><circle class="glint e-n" cx="9.9" cy="56.8" r="1" fill="#fff"/></g><g class="trk2"><circle class="e-n" cx="43" cy="58" r="2.7" fill="#161616"/><circle class="glint e-n" cx="41.9" cy="56.8" r="1" fill="#fff"/></g></g>
+      <ellipse class="lid" cx="11" cy="58" rx="6" ry="6"/><ellipse class="lid lid2" cx="43" cy="58" rx="6" ry="6"/>
       <circle class="nostril" cx="24" cy="66" r="1"/><circle class="nostril" cx="30" cy="66" r="1"/>
       <circle cx="17" cy="70" r="3" fill="#e8577f" opacity=".35"/><circle cx="37" cy="70" r="3" fill="#e8577f" opacity=".35"/>
       <g fill="none" stroke="#161616" stroke-width="3" stroke-linecap="round">
@@ -144,7 +150,13 @@ export function initEyes() {
     queued = false;
     const fresh = Date.now() - last < 2500;
     document.querySelectorAll('svg.kin').forEach(k => {
-      if (!fresh || px === null) { k.style.setProperty('--ex', 0); k.style.setProperty('--ey', 0); return; }
+      if (!fresh || px === null) {
+        // nobody moving: he looks around on his own, in quick darts, and often back at you
+        const look = Math.random() < 0.45;
+        k.style.setProperty('--ex', look ? 0 : (Math.random() * 2 - 1).toFixed(2));
+        k.style.setProperty('--ey', look ? 0 : (Math.random() * 1.6 - 0.8).toFixed(2));
+        return;
+      }
       const r = k.getBoundingClientRect();
       if (!r.width) return;
       const dx = (px - (r.left + r.width * 0.25)) / (r.width * 1.5), dy = (py - (r.top + r.height * 0.5)) / (r.height * 1.5);
@@ -277,11 +289,13 @@ export function kinTap(k) {
   if (!k || k._tapping) return;
   k._tapping = true;
   cheer(k);
+  k.classList.remove('turnback');
   k.classList.add('faceyou');
   setTimeout(() => {
     k.classList.remove('faceyou');
-    setTimeout(() => { kinCatch(k); k._tapping = false; }, 380);
-  }, 1300);
+    k.classList.add('turnback');
+    setTimeout(() => { k.classList.remove('turnback'); kinCatch(k); k._tapping = false; }, 520);
+  }, 1500);
 }
 addEventListener('click', e => { const k = e.target.closest?.('svg.kin'); if (k && !k.closest('#pk')) kinTap(k); });
 // Now and then, a Kin on screen catches a word on his own.
