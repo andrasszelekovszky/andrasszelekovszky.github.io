@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291934';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291934';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291934';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291934';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612291934';
-import { figure, dropFigures } from './figs.js?v=202612291934';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode } from './fx.js?v=202612291934';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291934';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291934';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291951';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291951';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291951';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291951';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612291951';
+import { figure, dropFigures } from './figs.js?v=202612291951';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode } from './fx.js?v=202612291951';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291951';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291951';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -989,7 +989,11 @@ function ago(t) {
 // The People tab shows how many cheers, nudges and notes are waiting.
 async function refreshBadge() {
   if (!S.user) return;
-  const { count } = await sb.from('kl_nudges').select('id', { count: 'exact', head: true }).eq('to_user', me()).eq('seen', false);
+  const [{ count: n1 }, { count: n2 }] = await Promise.all([
+    sb.from('kl_nudges').select('id', { count: 'exact', head: true }).eq('to_user', me()).eq('seen', false),
+    sb.from('kl_games').select('id', { count: 'exact', head: true }).eq('to_user', me()).eq('status', 'open').gt('deadline', new Date().toISOString()),
+  ]);
+  const count = (n1 || 0) + (n2 || 0);
   const tab = document.querySelector('[data-tab=people]');
   if (!tab) return;
   let b = tab.querySelector('.tbadge');
@@ -1012,6 +1016,19 @@ function listenLive() {
       refreshBadge();
       if (onHome() && !document.body.classList.contains('playing')) renderHome(true);
     })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'kl_games', filter: `to_user=eq.${me()}` }, ({ new: g }) => {
+      const p = personById(g.from_user);
+      sfx('coin'); toast(`${firstName(p)} started ${GAMES[g.kind]?.name || 'a game'} with you. Your turn.`);
+      afterGame(g.from_user);
+      if (onHome() && !document.body.classList.contains('playing')) renderHome();
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'kl_games', filter: `from_user=eq.${me()}` }, ({ new: g }) => {
+      if (g.status !== 'done' || g.from_seen) return;
+      const p = personById(g.to_user);
+      sfx(g.winner === me() ? 'lvl' : 'coin'); toast(gameLine(g, p));
+      afterGame(g.to_user);
+      if (onHome() && !document.body.classList.contains('playing')) renderHome();
+    })
     .subscribe();
 }
 const homeCache = {};
@@ -1026,7 +1043,8 @@ async function homeExtras(c) {
     q(sb.from('kl_challenges').select('*').or(`to_user.eq.${me()},from_user.eq.${me()}`).gte('created_at', new Date(Date.now() - 3 * 864e5).toISOString()).order('created_at', { ascending: false })),
     partner ? duoStreak(partner.id) : null,
   ]);
-  return { soc, nudges, requests, challenges, duo, partner };
+  const games = await q(sb.from('kl_games').select('*').or(`and(to_user.eq.${me()},status.eq.open),and(from_user.eq.${me()},status.eq.done,from_seen.eq.false)`).order('created_at', { ascending: false }).limit(8)).catch(() => []);
+  return { soc, nudges, requests, challenges, duo, partner, games: games.filter(g => g.from_user === me() || gameOpen(g)) };
 }
 // The "today" card takes the colour and icon of the situation it brings new phrases from.
 function todaySit(cd, pl) {
@@ -1272,6 +1290,8 @@ async function renderHome(fresh) {
     </section>`}`}
 
     ${fixCard(cd)}
+    ${gamesHome(x.games)}
+    ${voicesCard(cd)}
     ${openCh.map(ch => { const p = personById(ch.from_user); const h = Math.max(1, Math.round((Date.parse(ch.deadline) - Date.now()) / 36e5)); return `<div class="mission challenge"><span class="lbl">${esc(firstName(p))} challenges you · ${h} h left</span><p>Get <b>${ch.target}</b> right in one Blitz.</p><button class="did" data-act="blitz">Accept: start Blitz</button></div>`; }).join('')}
 
     ${x.requests ? `<a class="invite rec" href="#/record"><h3>${IC.mic} ${plural(x.requests, 'phrase')} waiting for your voice</h3><p>Someone asked you to record. It takes two seconds each.</p></a>` : ''}
@@ -1302,6 +1322,10 @@ async function renderHome(fresh) {
   if (!empty && !fresh && !localStorage.getItem(`kl.welcome.${c.id}`)) welcome(c, situations(cd).map((s2, i) => ({ s: s2, i, ...situationStats(s2, cd) })));
   actions.session = () => startSession();
   actions.fixnow = () => startFix();
+  actions.gplay = d => playGame(d.id);
+  actions.gseen = async d => { x.games = (x.games || []).filter(g => g.id !== d.id); renderHome(true); await q(sb.from('kl_games').update({ from_seen: true }).eq('id', d.id)).catch(() => {}); };
+  actions.vsay = d => speak(cd.cards.find(c2 => c2.id === d.id));
+  actions.vpractise = () => practiseVoices();
   actions.brief = () => startBriefing();
   actions.nodebrief = () => { localStorage.setItem(`kl.debrief.${ymd()}`, '1'); renderHome(true); };
   forms.debrief = async f => {
@@ -1657,8 +1681,8 @@ function startRush() {
 function startBlitz() {
   const cd = S.cd;
   const pool = cd.cards.filter(x => x.status === 'active' && x.back && cd.states.get(x.id));
-  if (pool.length < 4) return toast('Learn a few phrases first.');
-  runRound('blitz', 'Blitz', buildBlitz(pool, cd.cards));
+  if (pool.length < 4) { S.duel = null; return toast('Learn a few phrases first.'); }
+  runRound('blitz', S.duel ? 'Blitz duel' : 'Blitz', buildBlitz(pool, cd.cards));
 }
 
 let snapT = null;
@@ -1691,7 +1715,7 @@ function runRound(mode, title, questions, scenarioId, keyId) {
       clearTimeout(snapT); snapT = setTimeout(saveSnapshot, 800);
       sb.from('kl_reviews').insert({ user_id: me(), course_id: c.id, card_id: card.id, grade: ok ? 3 : 1 }).then(({ error }) => error && console.error(error));
     },
-    onQuit: () => go('#/today'),
+    onQuit: () => { S.duel = null; go('#/today'); },
     onDone: async res => {
       const st = S.stats;
       st.rounds += 1;
@@ -1712,8 +1736,9 @@ function runRound(mode, title, questions, scenarioId, keyId) {
         cd.keyStates.set(keyId, row);
         sb.from('kl_key_state').upsert(row).then(({ error }) => error && console.error(error));
       }
-      let challengeWon = null;
-      if (mode === 'blitz') {
+      let challengeWon = null, duelMsg = null;
+      if (mode === 'blitz' && S.duel) duelMsg = await finishDuel(res).catch(e => { console.error(e); return null; });
+      else if (mode === 'blitz') {
         const open = await q(sb.from('kl_challenges').select('*').eq('to_user', me()).eq('status', 'open').gte('deadline', new Date().toISOString())).catch(() => []);
         const ch = open.find(x => res.ok >= x.target);
         if (ch) {
@@ -1726,6 +1751,7 @@ function runRound(mode, title, questions, scenarioId, keyId) {
       const badges = newBadges();
       const L1 = level();
       if (challengeWon) toast(`Challenge won against ${firstName(personById(challengeWon.from_user))}: +30 XP`);
+      if (duelMsg) setTimeout(() => toast(duelMsg), 600);
       done(mode, res, () => {
         const queue = [];
         if (L1.l > L0.l) queue.push(next => levelUp(L1, next));
@@ -2594,6 +2620,238 @@ function renderJoin(code) {
     <button class="btn" type="submit">Connect</button></form></div>`, 'people');
   forms.join = f => joinWith(code, f.relation);
 }
+/* ---------- play together: Blitz duel, Say it to me, Mystery phrase ---------- */
+// Every game is between two linked people, played one after the other within 24 hours.
+// A won game is a point on your shared scoreboard.
+const GAMES = {
+  duel: { name: 'Blitz duel', icon: 'bolt', c: 'var(--c-mango)', line: k => `Play 60 seconds, then ${firstName(k)} tries to beat your score.` },
+  voice: { name: 'Say it to me', icon: 'mic', c: 'var(--c-violet)', line: k => `Record one of your phrases. ${firstName(k)} tells you if it sounds right.` },
+  guess: { name: 'Mystery phrase', icon: 'puzzle', c: 'var(--c-teal)', line: k => `Write a phrase in their language. ${firstName(k)} guesses what it means.` },
+};
+const gameOpen = g => g.status === 'open' && Date.parse(g.deadline) > Date.now();
+async function pairGames(id) {
+  return q(sb.from('kl_games').select('*').or(`and(from_user.eq.${me()},to_user.eq.${id}),and(from_user.eq.${id},to_user.eq.${me()})`).order('created_at', { ascending: false }).limit(60)).catch(() => []);
+}
+function scoreOf(list, id) {
+  const done = list.filter(g => g.status === 'done');
+  return { me: done.filter(g => g.winner === me()).length, them: done.filter(g => g.winner === id).length, played: done.length };
+}
+// One line that says what happened, from my side.
+function gameLine(g, k) {
+  const n = firstName(k), mine = g.from_user === me(), r = g.result || {}, p = g.payload || {};
+  if (g.status === 'open') return gameOpen(g) ? (mine ? `${GAMES[g.kind].name}: waiting for ${n}` : `${GAMES[g.kind].name}: your turn`) : `${GAMES[g.kind].name}: time ran out`;
+  if (g.kind === 'duel') {
+    const a = mine ? p.score : r.score, b = mine ? r.score : p.score;
+    return a === b ? `Blitz duel: draw ${a}–${b}` : a > b ? `Blitz duel: you won ${a}–${b}` : `Blitz duel: ${n} won ${b}–${a}`;
+  }
+  if (g.kind === 'voice') {
+    const verdict = { perfect: 'perfect', almost: 'almost', again: 'say it again', skip: 'could not judge' }[r.rating] || 'heard';
+    return mine ? `Say it to me: ${n} says "${verdict}"` : `Say it to me: you said "${verdict}"`;
+  }
+  return mine ? (r.ok ? `Mystery phrase: ${n} guessed it` : `Mystery phrase: ${n} was stumped`) : (r.ok ? 'Mystery phrase: you guessed it' : 'Mystery phrase: it stumped you');
+}
+function playHtml(k, list) {
+  const sc = scoreOf(list, k.id);
+  const waiting = list.filter(g => g.to_user === me() && gameOpen(g));
+  const lead = sc.me === sc.them ? (sc.played ? 'Level' : 'No game yet') : sc.me > sc.them ? 'You lead' : `${firstName(k)} leads`;
+  return `<h2 class="sec">Play together</h2>
+    <div class="board">
+      <div class="bside">${avatar(S.profile)}<b>${sc.me}</b><small>You</small></div>
+      <div class="bmid"><span>${lead}</span><small>${plural(sc.played, 'game')} played</small></div>
+      <div class="bside">${avatar(k)}<b>${sc.them}</b><small>${esc(firstName(k))}</small></div>
+    </div>
+    ${waiting.map(g => `<button class="gturn" data-act="gplay" data-id="${g.id}" style="--gc:${GAMES[g.kind].c}">${IC[GAMES[g.kind].icon]}<span><b>Your turn · ${GAMES[g.kind].name}</b><small>${g.kind === 'duel' ? `Beat ${esc(firstName(k))}'s ${g.payload.score}` : g.kind === 'voice' ? `Listen to ${esc(firstName(k))} and judge` : 'Guess what it means'} · ${Math.max(1, Math.round((Date.parse(g.deadline) - Date.now()) / 36e5))} h left</small></span><em>Play</em></button>`).join('')}
+    <div class="gstart">${Object.entries(GAMES).map(([kind, G]) => `<button class="gtile" data-act="gstart" data-kind="${kind}" style="--gc:${G.c}"><span class="gi">${IC[G.icon]}</span><b>${G.name}</b><small>${esc(G.line(k))}</small></button>`).join('')}</div>
+    ${list.length ? `<ul class="ghist">${list.slice(0, 6).map(g => `<li class="${g.winner === me() ? 'won' : g.winner ? 'lost' : ''}"><span>${esc(gameLine(g, k))}</span><time>${ago(g.done_at || g.created_at)}</time></li>`).join('')}</ul>` : ''}`;
+}
+// After a game changes, the person page and Learn show it straight away.
+const afterGame = id => { Object.values(homeCache).forEach(hc => { hc.games = null; }); refreshBadge(); if (location.hash === `#/p/${id}`) renderPerson(id); };
+
+// Blitz duel: the first player sets the score, the second tries to beat it.
+function startDuel(k) {
+  S.duel = { to: k.id };
+  startBlitz();
+}
+async function finishDuel(res) {
+  const d = S.duel; S.duel = null;
+  if (!d) return null;
+  if (d.to) {
+    await q(sb.from('kl_games').insert({ kind: 'duel', from_user: me(), to_user: d.to, payload: { score: res.ok } }));
+    return `Sent: ${firstName(personById(d.to))} has 24 hours to beat ${res.ok}.`;
+  }
+  const g = d.game, target = g.payload.score, mine = res.ok;
+  const outcome = mine > target ? 'to' : mine < target ? 'from' : 'draw';
+  await q(sb.from('kl_games').update({ status: 'done', done_at: new Date().toISOString(), result: { score: mine, outcome }, winner: outcome === 'to' ? me() : outcome === 'from' ? g.from_user : null }).eq('id', g.id));
+  const n = firstName(personById(g.from_user));
+  return outcome === 'to' ? `You beat ${n}: ${mine} against ${target}. One point for you.` : outcome === 'draw' ? `Draw with ${n}: ${mine} each.` : `${n} keeps it: ${target} against your ${mine}.`;
+}
+
+// A tiny recorder in a sheet: tap to start, tap to stop, listen, send.
+function clipRecorder(el, onReady) {
+  let mr = null, chunks = [], stream = null, blob = null;
+  const btn = $('.crec', el), out = $('.cout', el);
+  btn.onclick = async () => {
+    if (mr) { mr.stop(); return; }
+    try {
+      micMode(true);
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch { micMode(false); return toast('Allow the microphone, then try again.', 'bad'); }
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(m => window.MediaRecorder?.isTypeSupported(m)) || '';
+    mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); chunks = [];
+    mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+    mr.onstop = () => {
+      stream.getTracks().forEach(t => t.stop()); micMode(false);
+      blob = new Blob(chunks, { type: (mr.mimeType || mime || 'audio/webm').split(';')[0] }); mr = null;
+      btn.classList.remove('on'); btn.innerHTML = `${IC.mic} Record again`;
+      out.innerHTML = `<audio controls src="${URL.createObjectURL(blob)}"></audio>`;
+      onReady(blob);
+    };
+    mr.start(); sfx('tap');
+    btn.classList.add('on'); btn.innerHTML = `${IC.stop || IC.x} Stop`;
+  };
+}
+async function uploadClip(blob) {
+  const type = blob.type || 'audio/webm';
+  const path = `${me()}/game-${crypto.randomUUID()}.${type.includes('mp4') ? 'm4a' : 'webm'}`;
+  await q(sb.storage.from(BUCKET).upload(path, blob, { contentType: type, upsert: false }));
+  return path;
+}
+
+// Say it to me: pick a phrase you learned, record it, your person judges.
+function startVoice(k) {
+  const cd = S.cd;
+  const pool = cd.cards.filter(x => x.status === 'active' && x.back && cd.states.get(x.id)).sort((a, b) => Date.parse(cd.states.get(b.id).last_reviewed_at || 0) - Date.parse(cd.states.get(a.id).last_reviewed_at || 0)).slice(0, 8);
+  if (!pool.length) return toast('Learn a few phrases first.');
+  let pick = pool[0], blob = null;
+  const { el, close } = sheet(`<div class="stack gsheet"><h2>Say it to ${esc(firstName(k))}</h2>
+    <p class="mut">Pick a phrase, say it out loud, and ${esc(firstName(k))} tells you if it sounds right.</p>
+    <div class="gpicks">${pool.map((x, i) => `<button class="gpick ${i ? '' : 'on'}" data-i="${i}"><b>${esc(x.front)}</b><small>${esc(x.back)}</small></button>`).join('')}</div>
+    <button class="btn alt crec">${IC.mic} Tap and say it</button><div class="cout"></div>
+    <button class="btn cta" id="gsend" disabled>Send to ${esc(firstName(k))}</button><button class="btn alt" data-close>Cancel</button></div>`);
+  $$('.gpick', el).forEach(b => (b.onclick = () => { $$('.gpick', el).forEach(x => x.classList.remove('on')); b.classList.add('on'); pick = pool[+b.dataset.i]; }));
+  clipRecorder(el, b => { blob = b; $('#gsend', el).disabled = false; });
+  $('#gsend', el).onclick = async () => {
+    $('#gsend', el).disabled = true; $('#gsend', el).textContent = 'Sending…';
+    try {
+      const path = await uploadClip(blob);
+      await q(sb.from('kl_games').insert({ kind: 'voice', from_user: me(), to_user: k.id, payload: { card_id: pick.id, front: pick.front, back: pick.back, path } }));
+      close(); sfx('coin'); toast(`Sent. ${firstName(k)} will tell you how it sounds.`); afterGame(k.id);
+    } catch (e) { $('#gsend', el).disabled = false; $('#gsend', el).textContent = `Send to ${firstName(k)}`; fail(e); }
+  };
+}
+async function answerVoice(g) {
+  const p = personById(g.from_user), pl = g.payload;
+  const url = await signed(pl.path).catch(() => null);
+  let blob = null;
+  const { el, close } = sheet(`<div class="stack gsheet"><h2>${esc(firstName(p))} says</h2>
+    <div class="gphrase"><b>${esc(pl.front)}</b><small>${esc(pl.back)}</small></div>
+    ${url ? `<audio controls autoplay src="${url}"></audio>` : '<p class="mut">The recording could not be loaded.</p>'}
+    <p class="glabel">How does it sound?</p>
+    <div class="grate">${[['perfect', 'Perfect'], ['almost', 'Almost'], ['again', 'Say it again']].map(([v, l]) => `<button class="pick" data-r="${v}">${l}</button>`).join('')}</div>
+    <details class="gmore"><summary>Record how you say it</summary><button class="btn alt crec">${IC.mic} Tap and say it</button><div class="cout"></div><p class="mut small">It becomes ${esc(firstName(p))}'s voice for this phrase.</p></details>
+    <button class="link" data-r="skip">I can't judge this one</button></div>`);
+  clipRecorder(el, b => { blob = b; });
+  $$('[data-r]', el).forEach(b => (b.onclick = async () => {
+    const rating = b.dataset.r;
+    $$('[data-r]', el).forEach(x => (x.disabled = true));
+    try {
+      let path = null;
+      if (blob) {
+        path = await uploadClip(blob);
+        if (pl.card_id) await q(sb.from('kl_recordings').insert({ card_id: pl.card_id, recorder: me(), path, duration_ms: 0 })).catch(() => {});
+      }
+      await q(sb.from('kl_games').update({ status: 'done', done_at: new Date().toISOString(), result: { rating, ...(path ? { path } : {}) }, winner: rating === 'perfect' ? g.from_user : null }).eq('id', g.id));
+      close(); sfx(rating === 'perfect' ? 'lvl' : 'coin');
+      toast(rating === 'perfect' ? `One point for ${firstName(p)}.` : 'Sent. Thanks for listening.');
+      gain(5); afterGame(g.from_user);
+    } catch (e) { $$('[data-r]', el).forEach(x => (x.disabled = false)); fail(e); }
+  }));
+}
+
+// Mystery phrase: write a phrase in their language; they guess the meaning from four.
+async function startGuess(k) {
+  const courses = await q(sb.from('kl_courses').select('id,target_name,target_lang').eq('owner', k.id).order('created_at')).catch(() => []);
+  if (!courses.length) return toast(`${firstName(k)} has no course yet.`);
+  const tc = courses[0];
+  const { el, close } = sheet(`<form class="stack gsheet" data-form="gguess"><h2>Mystery phrase for ${esc(firstName(k))}</h2>
+    <p class="mut">Write something ${esc(firstName(k))} could hear from you, in ${esc(tc.target_name)}. If they guess the meaning, they score; if not, you do. Either way it joins their course.</p>
+    <label>In ${esc(tc.target_name)}<input name="front" required maxlength="120" lang="${esc(tc.target_lang)}" placeholder="e.g. Ma este én főzök."></label>
+    <label>What it means<input name="back" required maxlength="120" placeholder="e.g. Tonight I'm cooking."></label>
+    <button class="btn cta" type="submit">Send the mystery</button><button class="btn alt" type="button" data-close>Cancel</button></form>`);
+  forms.gguess = async f => {
+    await q(sb.from('kl_games').insert({ kind: 'guess', from_user: me(), to_user: k.id, payload: { front: f.front.trim(), back: f.back.trim(), course_id: tc.id } }));
+    close(); sfx('coin'); toast(`Sent. Let's see if ${firstName(k)} gets it.`); afterGame(k.id);
+  };
+}
+function answerGuess(g) {
+  const p = personById(g.from_user), pl = g.payload, cd = S.cd;
+  const others = shuffle([...new Set(cd.cards.filter(x => x.back && x.back !== pl.back).map(x => x.back))]).slice(0, 3);
+  const opts = shuffle([pl.back, ...others]);
+  const { el, close } = sheet(`<div class="stack gsheet"><h2>${esc(firstName(p))}'s mystery phrase</h2>
+    <div class="gphrase big"><b>${esc(pl.front)}</b><button class="ib" id="gsay" aria-label="Listen">${IC.spk}</button></div>
+    <p class="glabel">What does it mean?</p>
+    <div class="gopts">${opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div></div>`);
+  $('#gsay', el).onclick = () => speak({ id: `k:game:${g.id}`, front: pl.front });
+  speak({ id: `k:game:${g.id}`, front: pl.front });
+  $$('.opt', el).forEach(b => (b.onclick = async () => {
+    const ok = opts[+b.dataset.i] === pl.back;
+    $$('.opt', el).forEach((x, i) => { x.disabled = true; if (opts[i] === pl.back) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
+    sfx(ok ? 'ok' : 'bad');
+    try {
+      await q(sb.from('kl_games').update({ status: 'done', done_at: new Date().toISOString(), result: { ok, picked: opts[+b.dataset.i] }, winner: ok ? me() : g.from_user }).eq('id', g.id));
+      if (pl.course_id) await q(sb.from('kl_cards').insert({ course_id: pl.course_id, front: pl.front, back: pl.back, note: `From ${firstName(p)}`, source: 'kin', created_by: me() })).catch(() => {});
+      if (ok) gain(5);
+      setTimeout(() => { close(); toast(ok ? 'Right. One point for you, and the phrase is in your course.' : `One point for ${firstName(p)}. The phrase is in your course now.`); loadCourseData().catch(() => {}); afterGame(g.from_user); }, 1300);
+    } catch (e) { fail(e); }
+  }));
+}
+async function playGame(id) {
+  const g = await q(sb.from('kl_games').select('*').eq('id', id).single()).catch(() => null);
+  if (!g || !gameOpen(g) || g.to_user !== me()) { toast('This game is over.'); return afterGame(g?.from_user); }
+  if (g.kind === 'duel') { S.duel = { game: g }; return startBlitz(); }
+  if (g.kind === 'voice') return answerVoice(g);
+  return answerGuess(g);
+}
+function startGame(kind, k) {
+  if (kind === 'duel') return startDuel(k);
+  if (kind === 'voice') return startVoice(k);
+  return startGuess(k);
+}
+
+// Learn: games waiting for you, and results of the ones you started.
+function gamesHome(list) {
+  if (!list?.length) return '';
+  return list.map(g => {
+    const p = personById(g.from_user === me() ? g.to_user : g.from_user);
+    if (g.to_user === me()) return `<button class="gturn" data-act="gplay" data-id="${g.id}" style="--gc:${GAMES[g.kind].c}">${IC[GAMES[g.kind].icon]}<span><b>${esc(firstName(p))} · ${GAMES[g.kind].name}</b><small>${g.kind === 'duel' ? `Scored ${g.payload.score}. Beat it.` : g.kind === 'voice' ? 'Listen and say if it sounds right' : 'Guess what it means'}</small></span><em>Play</em></button>`;
+    return `<div class="gres ${g.winner === me() ? 'won' : g.winner ? 'lost' : ''}">${IC[GAMES[g.kind].icon]}<span>${esc(gameLine(g, p))}</span><a href="#/p/${p?.id}">Rematch</a><button class="ib" data-act="gseen" data-id="${g.id}" aria-label="Dismiss">${IC.x}</button></div>`;
+  }).join('');
+}
+
+// Voices your people recorded for you: shown on Learn, with a round to practise them.
+function newVoices(cd) {
+  const seen = Number(localStorage.getItem(`kl.voices.${cd.courseId}`) || 0);
+  const out = [];
+  cd.recs.forEach((recs, cardId) => recs.forEach(r => { if (r.recorder !== me() && Date.parse(r.created_at) > seen) out.push({ r, card: cd.cards.find(x => x.id === cardId) }); }));
+  return out.filter(x => x.card).sort((a, b) => Date.parse(b.r.created_at) - Date.parse(a.r.created_at));
+}
+function voicesCard(cd) {
+  const list = newVoices(cd);
+  if (!list.length) return '';
+  const who = [...new Set(list.map(x => firstName(personById(x.r.recorder))))].join(' and ');
+  return `<section class="vcard"><div class="vh">${IC.heart}<span><b>${esc(who)} recorded ${plural(list.length, 'phrase')} for you</b><small>Hear them in ${list.length === 1 ? 'that voice' : 'their voices'} and practise</small></span></div>
+    <div class="vlist">${list.slice(0, 3).map(x => `<button class="vph" data-act="vsay" data-id="${x.card.id}">${IC.spk}<b>${esc(x.card.front)}</b></button>`).join('')}</div>
+    <button class="btn" data-act="vpractise">Practise with ${list.length === 1 ? 'this voice' : 'these voices'}</button></section>`;
+}
+function practiseVoices() {
+  const cd = S.cd, list = [...new Set(newVoices(cd).map(x => x.card))];
+  if (!list.length) return;
+  localStorage.setItem(`kl.voices.${cd.courseId}`, String(Date.now()));
+  // listening first: the point is to hear the voice
+  const qs = list.flatMap(c => [buildEar([c], cd.cards)[0], ...buildReview([c], cd.cards)]).filter(Boolean);
+  runRound('review', 'Their voices', qs);
+}
+
 async function renderPerson(id) {
   loading();
   const k = S.kin.find(x => x.id === id);
@@ -2623,6 +2881,7 @@ async function renderPerson(id) {
   const onLive = e => { const n = e.detail; if (n.from_user !== id) return; msgs.unshift({ ...n, seen: true }); paintThread(); sb.from('kl_nudges').update({ seen: true }).eq('id', n.id).then(() => refreshBadge()); };
   window.addEventListener('kl:nudge', onLive);
   window.addEventListener('hashchange', () => window.removeEventListener('kl:nudge', onLive), { once: true });
+  let games = await pairGames(id);
   const a = soc[id], mine = soc[me()];
   const duo = await duoStreak(id);
   let tc = theirCourses[0];
@@ -2651,7 +2910,7 @@ async function renderPerson(id) {
         <form data-form="msg" class="inline"><input name="message" placeholder="Write to ${esc(firstName(k))}" maxlength="140" aria-label="Message"><button class="btn small" type="submit">Send</button></form>
         <div class="row2"><button class="btn alt" data-act="cheer">${IC.heart} Cheer</button><button class="btn alt" data-act="nudge">${IC.bolt} Nudge</button></div>
       </section>
-      <button class="btn alt" data-act="challenge">${IC.bolt} Challenge ${esc(firstName(k))} to a Blitz</button>
+      <section class="playtog" id="playtog">${playHtml(k, games)}</section>
       ${tc ? `
         ${theirCourses.length > 1 ? `<div class="chips">${theirCourses.map(c => `<button class="pick ${c.id === tc.id ? 'on' : ''}" data-act="tc" data-id="${c.id}">${esc(c.target_name)}</button>`).join('')}</div>` : ''}
         <form data-form="teach" class="plan stack"><h3>Teach ${esc(firstName(k))} a phrase</h3>
@@ -2671,15 +2930,8 @@ async function renderPerson(id) {
       sfx('coin');
       toast(message ? `Sent to ${firstName(k)}.` : kind === 'cheer' ? `Cheer sent to ${firstName(k)}.` : `${firstName(k)} will see your nudge.`);
     };
-    actions.challenge = () => {
-      const { close } = sheet(`<div class="stack"><h2>Challenge ${esc(firstName(k))}</h2><p class="mut">How many right answers in one 60-second Blitz, within 24 hours?</p>
-        <div class="chips">${[10, 15, 20, 25].map(n => `<button class="pick" data-n="${n}">${n} right</button>`).join('')}</div>
-        <button class="btn alt" data-close>Cancel</button></div>`);
-      $$('#ov .pick').forEach(b => (b.onclick = async () => {
-        await q(sb.from('kl_challenges').insert({ from_user: me(), to_user: id, target: Number(b.dataset.n), deadline: new Date(Date.now() + 864e5).toISOString() }));
-        close(); sfx('coin'); toast(`Challenge sent to ${firstName(k)}.`);
-      }));
-    };
+    actions.gstart = d => startGame(d.kind, k);
+    actions.gplay = d => playGame(d.id);
     actions.cheer = () => send('cheer');
     actions.nudge = () => send('nudge');
     forms.msg = async (f, form) => { if (!f.message.trim()) return; await send('cheer', f.message.trim()); form.reset(); };
