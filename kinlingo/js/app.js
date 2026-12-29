@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292134';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292134';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292134';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292134';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612292134';
-import { figure, dropFigures } from './figs.js?v=202612292134';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292134';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292134';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292134';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292144';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292144';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292144';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292144';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292144';
+import { figure, dropFigures } from './figs.js?v=202612292144';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292144';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292144';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292144';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -935,14 +935,18 @@ async function writeCourse(c, picked) {
   } catch (e) {
     const scen = (picked.length ? picked : CONTEXTS.filter(x => x.id === 'daily')).map((x, i) => ({ course_id: c.id, title: x.title, emoji: x.emoji, position: i }));
     const made = await q(sb.from('kl_scenarios').insert(scen).select());
+    // ready-made phrases are basics: only for beginners. Above that, the situations wait for their
+    // phrases, which are written as soon as writing works again.
+    const basic = ['beginner', 'a2'].includes(c.level || 'beginner');
     const cards = [];
-    made.forEach(s => {
+    if (basic) made.forEach(s => {
       const ctx = CONTEXTS.find(x => x.title === s.title);
       packFor(c.target_lang, ctx?.id).forEach(([front, back, note]) => cards.push({ course_id: c.id, scenario_id: s.id, front, back, note, source: 'pack', created_by: me() }));
     });
     if (cards.length) await q(sb.from('kl_cards').insert(cards));
     await loadCourseData();
-    toast(e.code === 'no_key' ? 'Automatic writing is not switched on yet, so you start with ready-made phrases.' : `Couldn't write your course (${e.message}). You start with ready-made phrases.`, 'bad');
+    toast(basic ? (e.code === 'no_key' ? 'Automatic writing is not switched on yet, so you start with ready-made phrases.' : `Couldn't write your course (${e.message}). You start with ready-made phrases.`)
+      : `Couldn't write your course right now (${e.message}). Your phrases will be written at your level as soon as it works again.`, 'bad');
     go('#/today');
   }
 }
