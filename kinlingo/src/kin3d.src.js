@@ -4,24 +4,25 @@
 // you, the tail, the colour change, moods) is driven here, every frame, by springs.
 // Built with esbuild into js/kin3d.js. The SVG Kin stays underneath as the fallback.
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, SphereGeometry, PlaneGeometry, MeshPhysicalMaterial,
+  WebGLRenderer, Scene, Box3, PerspectiveCamera, Group, Mesh, SphereGeometry, PlaneGeometry, MeshPhysicalMaterial,
   MeshBasicMaterial, CanvasTexture, HemisphereLight, DirectionalLight, Color, Vector3, Quaternion, Euler,
-  PMREMGenerator, NeutralToneMapping, SRGBColorSpace, MathUtils, Vector2, Raycaster, Plane,
+  PMREMGenerator, NeutralToneMapping, SRGBColorSpace, MathUtils, Vector2, Raycaster, Plane, DoubleSide,
+  BufferGeometry, Float32BufferAttribute, CatmullRomCurve3, MeshStandardMaterial, RepeatWrapping, CircleGeometry,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const META = __KIN_META__;
-const BASE_YAW = MathUtils.degToRad(-145);   // at rest Kin looks to the left, a little towards you
-const FACE_YAW = MathUtils.degToRad(55);     // turning this far brings his face to you
+const BASE_YAW = MathUtils.degToRad(-132);   // at rest Kin looks to the left, a little towards you
+const FACE_YAW = MathUtils.degToRad(44);     // turning this far brings his face to you
 const BUF = 512;                              // the shared drawing buffer
 const OVER = 1.3;                             // canvases overhang their box by 15% each side
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const UP = new Vector3(0, 1, 0), FWD = new Vector3(1, 0, 0), SIDE = new Vector3(0, 0, 1);
 const v3 = a => new Vector3(a[0], a[1], a[2]);
 
-let renderer, scene, camera, pivot, model, skin, lidMat, eyes = {}, bones = {}, rest = {}, shadow, ready = false;
+let renderer, scene, camera, pivot, model, skin, eyes = {}, bones = {}, rest = {}, leaves = [], ready = false;
 const kins = new Set();
 
 // ---------- springs ----------
@@ -44,15 +45,14 @@ vec3 hash3(vec3 p) {
   p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
   return fract(sin(p) * 43758.5453);
 }
-// round, domed scales: height falls off from each scale's centre, with a soft groove between
-float scales(vec3 p) {
-  vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
+// cell noise: distance to the nearest cell centre, the gap to the second, and the cell's own random value
+vec4 cell(vec3 p) {
+  vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0; float id = 0.0;
   for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
-    vec3 g = vec3(float(x), float(y), float(z)); vec3 r = g + 0.2 + hash3(i + g) * 0.6 - f; float d = dot(r, r);
-    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+    vec3 g = vec3(float(x), float(y), float(z)); vec3 h = hash3(i + g); vec3 r = g + 0.15 + h * 0.7 - f; float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; id = h.z; } else if (d < d2) { d2 = d; }
   }
-  float e = sqrt(d2) - sqrt(d1);
-  return smoothstep(0.0, 0.35, e) * (1.0 - 0.5 * smoothstep(0.1, 0.7, sqrt(d1)));
+  return vec4(sqrt(d1), sqrt(d2) - sqrt(d1), id, 0.0);
 }
 `;
 function skinMaterial() {
@@ -66,24 +66,40 @@ function skinMaterial() {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + SKIN_HEAD)
       .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
-        vec3 kc = hue3(uKc, uHue);
+        vec3 kc = max(hue3(uKc, uHue), vec3(0.0));
         float lum = dot(kc, vec3(0.2126, 0.7152, 0.0722));
         kc = mix(vec3(lum), kc, uSat);
         kc = mix(vec3(dot(kc, vec3(0.2126, 0.7152, 0.0722))), kc, 0.88);
         kc = pow(kc, vec3(1.22)) * 0.8;
-        vec3 belly = mix(mix(kc, vec3(1.0), 0.62), vec3(1.0, 0.9, 0.62), 0.22);
-        vec3 col = mix(kc, belly, vMask.r);
-        col = mix(col, kc * 0.42, vMask.g);
-        col = mix(col, vec3(0.95, 0.38, 0.5), vMask.a * 0.5);
+        // a chameleon's palette: his colour, darker and shifted towards blue in the bands,
+        // cream stripes, a pale belly, and speckles
+        vec3 belly = mix(mix(kc, vec3(1.0), 0.6), vec3(1.0, 0.93, 0.7), 0.3);
+        vec3 band = max(hue3(kc, 0.7), vec3(0.0)) * 0.5;
+        vec3 cream = mix(vec3(1.0, 0.95, 0.72), kc, 0.18);
+        vec3 col = kc * (0.92 + 0.16 * smoothstep(0.3, 0.7, vRest.z * 0.0 + vRest.y));
+        col = mix(col, belly, vMask.r);
+        col = mix(col, band, vMask.g);
+        col = mix(col, cream, vMask.a);
+        float fw1 = length(fwidth(vRest * 16.0));
+        float near1 = 1.0 - smoothstep(0.3, 0.7, fw1);
+        vec4 sp = cell(vRest * 16.0);
+        float spot = (1.0 - smoothstep(0.1, 0.19, sp.x)) * step(sp.z, 0.12) * (1.0 - vMask.r) * (1.0 - vMask.g) * near1;
+        col = mix(col, mix(cream, kc, 0.35), spot * 0.7);
+        vec4 fr = cell(vRest * 37.0 + 11.0);
+        float freckle = (1.0 - smoothstep(0.08, 0.15, fr.x)) * step(fr.z, 0.06) * (1.0 - vMask.r) * (1.0 - vMask.a) * near1;
+        col = mix(col, band * 0.8, freckle * 0.7);
+        vec4 gr = cell(vRest * 95.0);
+        float fw = length(fwidth(vRest * 95.0));
+        float sk = uScale * (1.0 - smoothstep(0.3, 0.6, fw)) * (1.0 - vMask.b);
+        col *= mix(1.0, 0.93 + 0.07 * smoothstep(0.0, 0.25, gr.y), sk);
+        vec4 tb = cell(vRest * 30.0 + 5.0);
+        float tub = (1.0 - smoothstep(0.08, 0.2, tb.x)) * step(0.82, tb.z) * near1 * (1.0 - vMask.r);
+        col = mix(col, col * 1.18 + 0.03, tub * 0.6);
         col = mix(col, vec3(0.05, 0.07, 0.09), vMask.b);
-        float sc = scales(vRest * 40.0);
-        float fw = length(fwidth(vRest * 40.0));
-        float sk = uScale * (1.0 - smoothstep(0.18, 0.45, fw)) * (1.0 - vMask.b);
-        col *= mix(1.0, 0.9 + 0.1 * sc, sk);
         vec4 diffuseColor = vec4(col, opacity);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
-          float h = sc * sk;
+          float h = smoothstep(0.0, 0.25, gr.y) * sk * 0.5 + tub * 1.2;
           vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
           float hx = dFdx(h), hy = dFdy(h);
           vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
@@ -111,6 +127,36 @@ function eyeTexture() {
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
+// A chameleon's eye is a turret: a ball of skin that swivels on its own, with a small opening
+// for the pupil. The opening closes to blink.
+const TUR_HEAD = `uniform vec3 uKc; uniform float uHue; uniform float uAp; varying vec3 vP;
+vec3 hue3(vec3 c, float h) { const vec3 k = vec3(0.57735); float ca = cos(h); return c * ca + cross(k, c) * sin(h) + k * dot(k, c) * (1.0 - ca); }`;
+function turretMaterial() {
+  const m = new MeshPhysicalMaterial({ roughness: 0.5, sheen: 0.3, sheenColor: new Color('#ffffff'), clearcoat: 0.15, side: DoubleSide, envMapIntensity: 0.35 });
+  m.userData.u = { uKc: { value: new Color('#2fcf6b') }, uHue: { value: 0 }, uAp: { value: 0.62 } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, m.userData.u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + TUR_HEAD)
+      .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
+        vec3 q = normalize(vP);
+        float ang = acos(clamp(q.z, -1.0, 1.0));
+        if (ang < uAp) discard;
+        vec3 kc = max(hue3(uKc, uHue), vec3(0.0));
+        kc = mix(vec3(dot(kc, vec3(0.2126, 0.7152, 0.0722))), kc, 0.88);
+        kc = pow(kc, vec3(1.22)) * 0.8;
+        // rings of granules around the opening, a darker lid rim, a pale band
+        float rings = 0.5 + 0.5 * cos(ang * 26.0);
+        vec3 col = kc * (0.86 + 0.14 * rings);
+        col = mix(col, max(hue3(kc, 0.7), vec3(0.0)) * 0.5, smoothstep(0.85, 1.3, ang) * (1.0 - smoothstep(1.3, 1.6, ang)) * 0.55);
+        col = mix(col, mix(vec3(1.0, 0.95, 0.72), kc, 0.25), smoothstep(1.7, 2.0, ang) * 0.5);
+        col *= mix(0.55, 1.0, smoothstep(uAp, uAp + 0.09, ang));
+        if (!gl_FrontFacing) col = kc * 0.15;
+        vec4 diffuseColor = vec4(col, opacity);`);
+  };
+  return m;
+}
 function buildEye(side, head) {
   const C = v3(META.eyeC[side]), N = v3(META.eyeN[side]).normalize(), R = META.eyeR;
   const socket = new Group();
@@ -119,19 +165,119 @@ function buildEye(side, head) {
   socket.lookAt(C.clone().add(N));
   model.add(socket); model.updateMatrixWorld(true);
   head.attach(socket);
-  const ball = new Group(); socket.add(ball);
-  const g = new SphereGeometry(R, 40, 24); g.rotateX(Math.PI / 2);
-  const eyeM = new MeshPhysicalMaterial({ map: eyeTexture(), roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.1 });
+  const ball = new Group(); socket.add(ball);                 // the turret swivels: everything below turns with it
+  const tg = new SphereGeometry(R, 48, 32); tg.rotateX(Math.PI / 2);
+  const tm = turretMaterial();
+  ball.add(new Mesh(tg, tm));
+  const g = new SphereGeometry(R * 0.86, 40, 24); g.rotateX(Math.PI / 2);
+  const eyeM = new MeshPhysicalMaterial({ map: eyeTexture(), roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.1 });
   ball.add(new Mesh(g, eyeM));
-  const glint = new Mesh(new SphereGeometry(R * 0.16, 12, 8), new MeshBasicMaterial({ color: 0xffffff }));
-  socket.add(glint);
-  const glint2 = new Mesh(new SphereGeometry(R * 0.07, 10, 6), new MeshBasicMaterial({ color: 0xffffff }));
-  socket.add(glint2);
-  // eyelids: two caps of skin that roll over the eyeball
-  const up = new Mesh(new SphereGeometry(R * 1.045, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2), lidMat);
-  const lo = new Mesh(new SphereGeometry(R * 1.04, 36, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lidMat);
-  socket.add(up, lo);
-  return { socket, ball, glint, glint2, up, lo, side: +side };
+  const glint = new Mesh(new SphereGeometry(R * 0.11, 12, 8), new MeshBasicMaterial({ color: 0xffffff }));
+  glint.position.set(-R * 0.2, R * 0.24, R * 0.84); ball.add(glint);
+  const glint2 = new Mesh(new SphereGeometry(R * 0.05, 10, 6), new MeshBasicMaterial({ color: 0xffffff }));
+  glint2.position.set(R * 0.2, -R * 0.16, R * 0.85); ball.add(glint2);
+  return { socket, ball, tm, side: +side };
+}
+
+// ---------- the branch and its leaves ----------
+const gl = (x, y, z) => new Vector3(x, z, -y);                  // Blender axes to the model's
+function barkTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const x = c.getContext('2d');
+  x.fillStyle = '#7a5434'; x.fillRect(0, 0, 256, 64);
+  for (let i = 0; i < 90; i++) {
+    const yy = Math.random() * 64, l = 20 + Math.random() * 90, xx = Math.random() * 256;
+    x.strokeStyle = Math.random() < 0.5 ? 'rgba(60,38,22,.75)' : 'rgba(150,112,76,.55)';
+    x.lineWidth = 1 + Math.random() * 2.2;
+    x.beginPath(); x.moveTo(xx, yy); x.bezierCurveTo(xx + l / 3, yy + (Math.random() - .5) * 6, xx + 2 * l / 3, yy + (Math.random() - .5) * 6, xx + l, yy); x.stroke();
+  }
+  const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.colorSpace = SRGBColorSpace;
+  return t;
+}
+function tube(points, radius, segs = 60, radial = 14, bark) {
+  const curve = new CatmullRomCurve3(points, false, 'centripetal');
+  const fr = curve.computeFrenetFrames(segs, false);
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs, P = curve.getPointAt(t), r = radius(t);
+    for (let j = 0; j <= radial; j++) {
+      const a = j / radial * Math.PI * 2;
+      const wob = 1 + 0.05 * Math.sin(t * 37 + j * 1.7) + 0.03 * Math.sin(t * 91 + j * 3.1);
+      const n = fr.normals[i].clone().multiplyScalar(Math.cos(a)).add(fr.binormals[i].clone().multiplyScalar(Math.sin(a)));
+      const q = P.clone().addScaledVector(n, r * wob);
+      pos.push(q.x, q.y, q.z); uv.push(t * curve.getLength() * 3.2, j / radial);
+    }
+  }
+  for (let i = 0; i < segs; i++) for (let j = 0; j < radial; j++) {
+    const a = i * (radial + 1) + j, b = a + radial + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  const m = new Mesh(g, bark);
+  m.userData.curve = curve;
+  return m;
+}
+function leafGeometry(L = 0.2, W = 0.075) {
+  const pos = [], uv = [], idx = [], NU = 6, NV = 12;
+  for (let i = 0; i <= NV; i++) for (let j = 0; j <= NU; j++) {
+    const v = i / NV, u = j / NU - 0.5;
+    const w = Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.08)), 0.85) * (1 - 0.15 * v);
+    const x = u * 2 * w * W, y = v * L;
+    const z = -Math.pow(u * 2 * w, 2) * W * 0.35 + v * v * L * 0.18;     // cupped, and bending back at the tip
+    pos.push(x, y, z); uv.push(j / NU, v);
+  }
+  for (let i = 0; i < NV; i++) for (let j = 0; j < NU; j++) {
+    const a = i * (NU + 1) + j, b = a + NU + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+function leafTexture(base, light) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 128, 0, 0); g.addColorStop(0, base); g.addColorStop(1, light);
+  x.fillStyle = g; x.fillRect(0, 0, 64, 128);
+  x.strokeStyle = 'rgba(255,255,230,.55)'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(32, 128); x.lineTo(32, 6); x.stroke();
+  x.lineWidth = 1.1; x.strokeStyle = 'rgba(255,255,230,.3)';
+  for (let i = 0; i < 7; i++) { const y = 110 - i * 15; x.beginPath(); x.moveTo(32, y); x.quadraticCurveTo(44, y - 6, 60, y - 16); x.moveTo(32, y); x.quadraticCurveTo(20, y - 6, 4, y - 16); x.stroke(); }
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace;
+  return t;
+}
+function buildBranch() {
+  const zb = META.zb, rb = META.rb, bark = new MeshStandardMaterial({ map: barkTexture(), roughness: 0.92, envMapIntensity: 0.25 });
+  bark.bumpMap = bark.map; bark.bumpScale = 2.2;
+  const group = new Group();
+  const main = tube([gl(-0.72, 0.03, zb - 0.03), gl(-0.6, 0, zb), gl(-0.3, 0, zb), gl(0.0, 0, zb), gl(0.3, 0, zb), gl(0.5, 0, zb + 0.004), gl(0.66, -0.02, zb + 0.025), gl(0.78, -0.04, zb + 0.065)],
+    t => (t < 0.08 ? 0.044 : rb) * (1 - Math.pow(Math.max(0, t - 0.7) / 0.3, 1.6) * 0.62), 80, 16, bark);
+  group.add(main);
+  // the cut end shows the wood
+  const cap = new Mesh(new CircleGeometry(0.044, 18), new MeshStandardMaterial({ color: 0xc89a66, roughness: 0.8 }));
+  const c0 = main.userData.curve.getPointAt(0), c1 = main.userData.curve.getPointAt(0.01);
+  cap.position.copy(c0); cap.lookAt(c0.clone().sub(c1).add(c0)); group.add(cap);
+  const twigA = tube([gl(0.55, 0, zb + 0.02), gl(0.63, 0.07, zb + 0.12), gl(0.7, 0.13, zb + 0.24), gl(0.74, 0.16, zb + 0.31)], t => 0.017 * (1 - t * 0.6), 24, 8, bark);
+  const twigB = tube([gl(-0.6, 0, zb + 0.02), gl(-0.68, -0.05, zb + 0.12), gl(-0.74, -0.1, zb + 0.22), gl(-0.77, -0.13, zb + 0.28)], t => 0.015 * (1 - t * 0.6), 24, 8, bark);
+  group.add(twigA, twigB);
+  const greens = [['#3f8a2e', '#8cc44c'], ['#2f7a3a', '#6fb15a'], ['#5b9a2a', '#b6d65a']];
+  const mats = greens.map(([b, l]) => new MeshStandardMaterial({ map: leafTexture(b, l), side: DoubleSide, roughness: 0.6, envMapIntensity: 0.4 }));
+  const lg = leafGeometry();
+  const place = (curve, t, yaw, pitch, roll, scale, mi) => {
+    const P = curve.getPointAt(t);
+    const holder = new Group(); holder.position.copy(P);
+    holder.rotation.set(pitch, yaw, roll, 'YXZ');
+    const leaf = new Mesh(lg, mats[mi % mats.length]); leaf.scale.setScalar(scale);
+    holder.add(leaf); group.add(holder);
+    leaves.push({ holder, base: holder.rotation.clone(), ph: Math.random() * 6.28, amp: 0.05 + Math.random() * 0.05 });
+  };
+  const A = twigA.userData.curve, B = twigB.userData.curve, M = main.userData.curve;
+  place(A, 1, 0.3, -0.25, -0.5, 1.0, 0); place(A, 0.98, -0.9, -0.1, 0.6, 0.85, 1); place(A, 0.7, 1.6, 0.5, -0.9, 0.7, 2); place(A, 0.45, -1.8, 0.4, 0.9, 0.62, 0);
+  place(B, 1, 2.6, -0.2, 0.4, 0.95, 1); place(B, 0.95, 1.2, 0.1, -0.7, 0.8, 2); place(B, 0.6, -2.2, 0.6, 0.8, 0.6, 0);
+  place(M, 1, 0.9, 1.25, 0.3, 0.7, 2); place(M, 0.96, 2.4, 1.05, -0.4, 0.55, 1); place(M, 0.04, -2.0, 1.15, 0.5, 0.6, 0);
+  return group;
 }
 
 // ---------- loading ----------
@@ -160,7 +306,6 @@ async function init() {
     if (o.isBone) bones[o.name] = o;
   });
   skin.material = skinMaterial();
-  lidMat = new MeshPhysicalMaterial({ roughness: 0.5, sheen: 0.5, sheenColor: new Color('#ffffff'), envMapIntensity: 0.7 });
   model.updateMatrixWorld(true);
   const q = new Quaternion();
   for (const [n, b] of Object.entries(bones)) {
@@ -171,14 +316,21 @@ async function init() {
   // mouth point, carried by the head
   const mouth = new Group(); mouth.position.copy(v3(META.mouth)); model.add(mouth); model.updateMatrixWorld(true); bones.head.attach(mouth);
   eyes.mouth = mouth;
-  // soft contact shadow
-  const sc = document.createElement('canvas'); sc.width = sc.height = 128;
-  const sx = sc.getContext('2d'); const rg = sx.createRadialGradient(64, 64, 4, 64, 64, 64);
-  rg.addColorStop(0, 'rgba(10,30,40,.5)'); rg.addColorStop(1, 'rgba(10,30,40,0)'); sx.fillStyle = rg; sx.fillRect(0, 0, 128, 128);
-  shadow = new Mesh(new PlaneGeometry(1.5, 0.75), new MeshBasicMaterial({ map: new CanvasTexture(sc), transparent: true, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.002; scene.add(shadow);
+  pivot.add(buildBranch());
   pivot.rotation.y = BASE_YAW;
+  fitCamera();
   ready = true;
+}
+
+// Frames Kin and his branch, whatever their shape: centre of the box, distance to fit it.
+function fitCamera() {
+  pivot.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(pivot, true), c = box.getCenter(new Vector3()), sz = box.getSize(new Vector3());
+  const half = Math.max(sz.x, sz.y * 1.0) * 0.5 * 1.1 + 0.03;
+  const d = half / Math.tan(MathUtils.degToRad(camera.fov / 2)) + sz.z * 0.5;
+  camera.position.set(c.x, c.y + d * 0.09, c.z + d);
+  camera.lookAt(c.x, c.y + 0.01, c.z);
+  plane.constant = -(c.z + sz.z * 0.5);
 }
 
 // ---------- posing ----------
@@ -260,8 +412,8 @@ function gazeTargets(k, st, t) {
   if (t - ptr.at < 2500) return { both: screenToWorld(k, ptr.x, ptr.y, wp).clone() };
   if (k._face || /happy|sad|fire/.test(st.mood) || st.phase === 'look') return { both: camera.position.clone() };
   if (t > st.gazeAt) {
-    const rnd = () => Math.random() < 0.4 ? null : [Math.random() * 1.6 - 0.8, Math.random() * 1.0 - 0.45];
-    const a = rnd(), b = Math.random() < 0.45 ? a : rnd();
+    const rnd = () => Math.random() < 0.3 ? null : [Math.random() * 2.2 - 1.1, Math.random() * 1.2 - 0.55];
+    const a = rnd(), b = Math.random() < 0.25 ? a : rnd();
     st.tg = { l: a, r: b };
     st.gazeAt = t + 900 + Math.random() * 1800;
   }
@@ -276,7 +428,7 @@ function aimEye(e, est, target, local, dt, calm) {
     e.socket.getWorldQuaternion(iq); ed.applyQuaternion(iq.invert());
     y = Math.atan2(ed.x, ed.z); p = Math.atan2(ed.y, Math.hypot(ed.x, ed.z));
   } else if (local) { y = local[0]; p = local[1]; }
-  y = MathUtils.clamp(y, -0.95, 0.95); p = MathUtils.clamp(p, -0.6, 0.6);
+  y = MathUtils.clamp(y, -1.25, 1.25); p = MathUtils.clamp(p, -0.75, 0.75);
   if (calm) { est.y = y; est.p = p; } else { spring(est, 'y', y, dt, 520, 40); spring(est, 'p', p, dt, 520, 40); }
   e.ball.rotation.set(-est.p, est.y, 0, 'YXZ');
 }
@@ -296,9 +448,7 @@ function pose(k, st, t, dt) {
   const hp = (t - st.hopAt) / 520;
   const hop = hp > 0 && hp < 1 && !calm ? Math.sin(Math.PI * hp) : 0;
   const bounce = excited && !calm ? Math.abs(Math.sin(t / 260)) * 0.25 : 0;
-  bones.root.position.y += (hop * 0.13 + bounce * 0.05) * 1;
-  shadow.scale.setScalar(1 - (hop * 0.13 + bounce * 0.05) * 1.6);
-  shadow.material.opacity = 1 - hop * 0.5;
+  bones.hips.position.y += (hop * 0.045 + bounce * 0.02);
   rot('hips', SIDE, 0.015 * br - hop * 0.08);
   rot('chest', SIDE, 0.02 * br + st.lean * 0.12);
   rot('hips', FWD, calm ? 0 : 0.02 * Math.sin(t / 1300 + s));
@@ -309,9 +459,14 @@ function pose(k, st, t, dt) {
   const gp = (t - st.gulpAt) / 450;
   if (gp > 0 && gp < 1) bones.neck.scale.setScalar(1 + 0.08 * Math.sin(Math.PI * gp));
   // tail: a slow curl and uncurl, tighter when happy
-  for (let i = 0; i < 10; i++) {
-    const a = calm ? 0 : Math.sin(t / 900 - i * 0.42 + s) * (0.025 + 0.004 * i) + (st.mood === 'happy' ? 0.03 : 0) - (st.mood === 'sad' ? 0.03 : 0);
+  // the tail holds the branch: only its first part breathes and sways
+  for (let i = 0; i < 3; i++) {
+    const a = calm ? 0 : Math.sin(t / 900 - i * 0.5 + s) * 0.018 + hop * 0.04 * (i === 0 ? 1 : -0.5);
     rot(`tail${i}`, SIDE, -a);
+  }
+  for (const l of leaves) {
+    const w = calm ? 0 : Math.sin(t / 1100 + l.ph) * l.amp + Math.sin(t / 430 + l.ph * 2) * l.amp * 0.3;
+    l.holder.rotation.set(l.base.x + w, l.base.y, l.base.z + w * 0.6, 'YXZ');
   }
   // wave hello with the front leg
   const wv = (t - st.waveAt) / 1500;
@@ -330,9 +485,6 @@ function pose(k, st, t, dt) {
   u.uKc.value.copy(st.kc); u.uHue.value = hue; u.uSat.value = st.mood === 'sad' ? 0.55 : 1;
   u.uGlow.value = cp > 0 && cp < 1 ? 0.12 * Math.sin(Math.PI * cp) : 0;
   u.uScale.value = 1;
-  // lids take the skin colour, a touch darker
-  tmpC.copy(st.kc); lidMat.color.copy(tmpC.multiplyScalar(0.9));
-  if (hue) { const h = { h: 0, s: 0, l: 0 }; lidMat.color.getHSL(h); lidMat.color.setHSL((h.h + hue / (Math.PI * 2)) % 1, h.s, h.l); }
   // blinks: now and then, sometimes twice
   if (t > st.blinkAt) { st.blinkStart = t; st.blinkAt = t + 2200 + Math.random() * 4200; if (Math.random() < 0.2) st.blinkAt = t + 260; }
   const bt = (t - (st.blinkStart || -1e9)) / 190;
@@ -342,21 +494,10 @@ function pose(k, st, t, dt) {
   for (const id of ['l', 'r']) {
     const e = eyes[id], est = st.eyes[id];
     aimEye(e, est, g.both || null, g.both ? null : g[id], dt, calm);
-    // upper lid: from open (rolled back) to closed; it follows the eyeball's pitch a little
-    const close = Math.min(1, Math.max(st.lid, blink));
-    e.up.rotation.set(MathUtils.lerp(-1.25, 1.62, close) - est.p * 0.35, 0, 0);
-    // lower lid rises into a smile when happy
-    e.lo.rotation.set(MathUtils.lerp(1.4, 0.55, st.sq) + est.p * 0.25, 0, 0);
-  }
-  pivot.updateMatrixWorld(true);
-  // catchlights stay put while the eyes move: they belong to the light, not to the eye
-  for (const id of ['l', 'r']) {
-    const e = eyes[id];
-    e.socket.getWorldPosition(ew);
-    ed.set(-0.35, 0.55, 1).normalize();
-    const R = META.eyeR;
-    e.glint.position.copy(e.socket.worldToLocal(ew.clone().addScaledVector(ed, R * 0.97)));
-    e.glint2.position.copy(e.socket.worldToLocal(ew.clone().addScaledVector(ed.set(0.3, -0.3, 1).normalize(), R * 0.99)));
+    // the opening: wide when awake, narrower when sad or smiling, shut for a blink
+    const open = 0.62 * (1 - Math.min(1, Math.max(st.lid * 0.9 + st.sq * 0.35, blink)));
+    const u2 = e.tm.userData.u;
+    u2.uAp.value = Math.max(0.001, open); u2.uKc.value.copy(st.kc); u2.uHue.value = hue;
   }
 }
 

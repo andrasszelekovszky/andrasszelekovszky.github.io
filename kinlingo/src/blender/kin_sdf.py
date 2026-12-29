@@ -60,90 +60,100 @@ def rcone(p, a, b, r1, r2):
 
 
 # ---------- the parts ----------
-CASQUE_R = rot_y(np.radians(-34))
-EYE_C = {s: v3(0.50, 0.168 * s, 0.775) for s in (1, -1)}            # eyeball centres
-EYE_N = {s: (lambda n: n / np.linalg.norm(n))(v3(0.85, 1.0 * s, 0.15)) for s in (1, -1)}  # where they look at rest
-EYE_R = 0.104
+CASQUE_R = rot_y(np.radians(-40))
+EYE_C = {s: v3(0.475, 0.15 * s, 0.78) for s in (1, -1)}             # turret centres
+EYE_N = {s: (lambda n: n / np.linalg.norm(n))(v3(0.7, 1.0 * s, 0.12)) for s in (1, -1)}
+EYE_R = 0.106                                                          # turret radius (drawn by the engine)
+ZB, RB = 0.03, 0.048                                                   # the branch: centre height, radius
+PALM_Z = ZB + RB + 0.01
 
-LEGS = {
-    'FL': (v3(0.16, 0.12, 0.36), v3(0.22, 0.225, 0.19), v3(0.2, 0.215, 0.055)),
-    'FR': (v3(0.16, -0.12, 0.36), v3(0.22, -0.225, 0.19), v3(0.2, -0.215, 0.055)),
-    'BL': (v3(-0.15, 0.12, 0.35), v3(-0.24, 0.235, 0.2), v3(-0.21, 0.215, 0.055)),
-    'BR': (v3(-0.15, -0.12, 0.35), v3(-0.24, -0.235, 0.2), v3(-0.21, -0.215, 0.055)),
+LEGS = {  # shoulder, elbow, wrist, palm on the branch
+    'FL': (v3(0.15, 0.08, 0.37), v3(0.25, 0.165, 0.23), v3(0.25, 0.035, 0.115), v3(0.26, 0, PALM_Z)),
+    'FR': (v3(0.15, -0.08, 0.37), v3(0.12, -0.165, 0.23), v3(0.12, -0.035, 0.115), v3(0.13, 0, PALM_Z)),
+    'BL': (v3(-0.15, 0.08, 0.36), v3(-0.2, 0.17, 0.25), v3(-0.25, 0.035, 0.115), v3(-0.24, 0, PALM_Z)),
+    'BR': (v3(-0.15, -0.08, 0.36), v3(-0.1, -0.17, 0.25), v3(-0.12, -0.035, 0.115), v3(-0.11, 0, PALM_Z)),
 }
 
 
-def tail_path(n=44):
+def bez(a, b, c, d, t):
+    return (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d
+
+
+def tail_path():
     pts, rad = [], []
-    # from the rump, back and down to the top of the spiral
-    a, b = v3(-0.22, 0, 0.43), v3(-0.43, 0, 0.36)
-    for i in range(8):
-        t = i / 8
-        q = a + (b - a) * t
-        q[2] += 0.035 * np.sin(np.pi * t)
-        pts.append(q)
-        rad.append(0.088 - 0.024 * t)
-    C = v3(-0.43, 0, 0.21)
-    th0, th1 = np.pi / 2, np.pi / 2 + 2 * np.pi * 1.22
-    R0, R1 = 0.15, 0.052
-    for i in range(n):
-        t = i / (n - 1)
-        th = th0 + (th1 - th0) * t
-        R = R0 + (R1 - R0) * t ** 0.9
-        pts.append(v3(C[0] + R * np.cos(th), -0.04 * t, C[2] + R * np.sin(th)))
-        rad.append(0.064 - 0.042 * t ** 0.8)
+    # from the rump, an S down to the branch...
+    a, b, c, d = v3(-0.2, 0, 0.45), v3(-0.42, 0, 0.5), v3(-0.54, 0, 0.27), v3(-0.5, 0, ZB + RB + 0.05)
+    n1 = 16
+    for i in range(n1):
+        t = i / n1
+        pts.append(bez(a, b, c, d, t)); rad.append(0.085 - 0.037 * t)
+    # ...then it wraps once and a bit around the branch
+    n2 = 30
+    for i in range(n2):
+        t = i / (n2 - 1)
+        ph = t * 2 * np.pi * 1.15
+        r = 0.048 - 0.03 * t
+        R = RB + r * 0.92
+        pts.append(v3(-0.5 - 0.075 * t, R * np.sin(ph), ZB + R * np.cos(ph)))
+        rad.append(r)
     return np.array(pts, dtype=f32), np.array(rad, dtype=f32)
 
 
 TAIL_P, TAIL_R = tail_path()
+TOP = lambda x: 0.42 + 0.215 * np.sqrt(max(0.0, 1 - (x / 0.275) ** 2))
 
 
 def parts(p):
     """Distance to each named group of parts (before carving)."""
     d = {}
-    torso = ell(p, v3(0.0, 0, 0.385), v3(0.265, 0.19, 0.2))
-    torso = smin(torso, ell(p, v3(0.04, 0, 0.32), v3(0.235, 0.195, 0.175)), 0.08)   # round belly
-    torso = smin(torso, ell(p, v3(0.17, 0, 0.47), v3(0.16, 0.16, 0.16)), 0.08)   # chest
-    ridge = None
-    for i in range(10):
-        x = -0.22 + i * 0.04
-        zt = 0.385 + 0.2 * np.sqrt(max(0.0, 1 - (x / 0.275) ** 2)) - 0.004
-        r = 0.03 - 0.008 * abs(i - 4.5) / 4.5
-        b = ball(p, v3(x, 0, zt), r)
-        ridge = b if ridge is None else np.minimum(ridge, b)
-    d['torso'] = smin(torso, ridge, 0.025)
+    torso = ell(p, v3(0.0, 0, 0.42), v3(0.27, 0.125, 0.215))                      # tall and narrow
+    torso = smin(torso, ell(p, v3(0.03, 0, 0.36), v3(0.22, 0.122, 0.16)), 0.07)   # belly
+    torso = smin(torso, ell(p, v3(0.16, 0, 0.49), v3(0.15, 0.115, 0.15)), 0.07)   # chest
+    spikes = None
+    for i in range(13):                                                           # the dorsal crest
+        x = 0.2 - i * 0.037
+        sz = 1 - abs(i - 4) / 10
+        zt = TOP(x)
+        sp = rcone(p, v3(x, 0, zt - 0.014), v3(x - 0.014, 0, zt + 0.032 * sz), 0.0135 * sz, 0.004)
+        spikes = sp if spikes is None else np.minimum(spikes, sp)
+    d['torso'] = smin(torso, spikes, 0.008)
 
-    head = ell(p, v3(0.40, 0, 0.70), v3(0.215, 0.185, 0.19))
-    head = smin(head, ell(p, v3(0.575, 0, 0.66), v3(0.125, 0.135, 0.098)), 0.06)   # snout
-    head = smin(head, ell(p, v3(0.46, 0, 0.575), v3(0.17, 0.155, 0.085)), 0.06)     # jaw and throat
-    cas = ell(p, v3(0.3, 0, 0.905), v3(0.12, 0.052, 0.125), CASQUE_R)
-    cas = smin(cas, ell(p, v3(0.235, 0, 0.995), v3(0.05, 0.035, 0.05), CASQUE_R), 0.04)
-    head = smin(head, cas, 0.06)                                                    # the helmet
+    head = ell(p, v3(0.385, 0, 0.71), v3(0.19, 0.138, 0.168))
+    head = smin(head, ell(p, v3(0.57, 0, 0.672), v3(0.145, 0.08, 0.074)), 0.06)     # snout, pointed
     for s in (1, -1):
-        head = smin(head, ell(p, v3(0.46, 0.13 * s, 0.84), v3(0.08, 0.045, 0.035)), 0.03)  # brows
-        head = smin(head, ell(p, EYE_C[s] - EYE_N[s] * 0.012, v3(0.11, 0.11, 0.112)), 0.04)  # turrets
-    d['head'] = head
+        head = smin(head, rcone(p, v3(0.47, 0.085 * s, 0.79), v3(0.69, 0.025 * s, 0.705), 0.022, 0.012), 0.03)  # ridges from eye to snout
+    head = smin(head, ell(p, v3(0.45, 0, 0.59), v3(0.17, 0.115, 0.078)), 0.06)    # jaw and throat
+    cas = ell(p, v3(0.285, 0, 0.915), v3(0.135, 0.04, 0.14), CASQUE_R)
+    cas = smin(cas, ell(p, v3(0.2, 0, 1.02), v3(0.065, 0.03, 0.055), CASQUE_R), 0.04)
+    head = smin(head, cas, 0.06)                                                   # the casque
+    for s in (1, -1):
+        head = smin(head, ell(p, v3(0.47, 0.098 * s, 0.845), v3(0.095, 0.035, 0.03)), 0.03)   # brow ridges
+        head = smin(head, ell(p, EYE_C[s] - EYE_N[s] * 0.035, v3(0.085, 0.085, 0.088)), 0.035)  # turret bases
+    gular = None
+    for i in range(8):                                                             # spikes under the chin
+        x = 0.58 - i * 0.034
+        u = (x - 0.45) / 0.165
+        zb = 0.585 - 0.08 * np.sqrt(max(0.0, 1 - u * u))
+        sz = 1 - i * 0.07
+        g = rcone(p, v3(x, 0, zb + 0.012), v3(x - 0.006, 0, zb - 0.02 * sz), 0.01 * sz, 0.0035)
+        gular = g if gular is None else np.minimum(gular, g)
+    d['head'] = smin(head, gular, 0.006)
 
-    for k, (s, e, w) in LEGS.items():
-        leg = smin(rcone(p, s, e, 0.07, 0.052), rcone(p, e, w, 0.052, 0.04), 0.03)
-        palm = v3(w[0] + 0.015, w[1], 0.034)
-        foot = ell(p, palm, v3(0.046, 0.04, 0.026))
-        side = 1 if w[1] > 0 else -1
-        for ang in (-38, 0, 38):
-            a = np.radians(ang)
-            dirn = v3(np.cos(a), np.sin(a) * side * 0.9 + 0.25 * side, 0)
-            dirn /= np.linalg.norm(dirn)
-            tip = palm + dirn * 0.072
-            tip[2] = 0.027
-            toe = smin(rcone(p, palm, tip, 0.021, 0.015), ball(p, tip, 0.027), 0.01)
-            foot = smin(foot, toe, 0.012)
-        d[k] = smin(leg, foot, 0.02)
+    for k, (s, e, w, palm) in LEGS.items():
+        leg = smin(rcone(p, s, e, 0.058, 0.042), rcone(p, e, w, 0.042, 0.032), 0.03)
+        foot = ell(p, palm, v3(0.04, 0.03, 0.022))
+        for side in (1, -1):                                                       # two mitts hug the branch
+            m1 = v3(palm[0] + 0.012 * side, side * (RB + 0.016) * np.sin(np.radians(62)), ZB + (RB + 0.016) * np.cos(np.radians(62)))
+            m2 = v3(palm[0] + 0.018 * side, side * (RB + 0.013) * np.sin(np.radians(108)), ZB + (RB + 0.013) * np.cos(np.radians(108)))
+            mitt = smin(rcone(p, palm, m1, 0.021, 0.017), rcone(p, m1, m2, 0.017, 0.014), 0.01)
+            foot = smin(foot, smin(mitt, ball(p, m2, 0.016), 0.006), 0.012)
+        d[k] = smin(leg, smin(rcone(p, w, palm, 0.032, 0.026), foot, 0.015), 0.02)
 
     tail = None
     for i in range(len(TAIL_P) - 1):
         seg = rcone(p, TAIL_P[i], TAIL_P[i + 1], TAIL_R[i], TAIL_R[i + 1])
-        tail = seg if tail is None else smin(tail, seg, 0.012)
-    tail = smin(tail, ball(p, TAIL_P[-1], TAIL_R[-1] * 1.05), 0.01)
+        tail = seg if tail is None else smin(tail, seg, 0.01)
+    tail = smin(tail, ball(p, TAIL_P[-1], TAIL_R[-1] * 1.05), 0.008)
     d['tail'] = tail
     return d
 
@@ -173,11 +183,11 @@ def surface_point(o, target, f=body):
 
 
 def smile_curve(n=31):
-    o = v3(0.44, 0, 0.63)
+    o = v3(0.42, 0, 0.64)
     pts = []
     for i in range(n):
         s = -1 + 2 * i / (n - 1)
-        g = v3(0.70 - 0.19 * s * s, 0.175 * s, 0.618 + 0.05 * s * s)
+        g = v3(0.72 - 0.28 * s * s, 0.13 * s, 0.638 + 0.04 * s * s)
         pts.append(surface_point(o, g))
     return np.array(pts, dtype=f32)
 
@@ -190,7 +200,7 @@ def carve_setup():
     global SMILE, NOSTRILS
     SMILE = smile_curve()
     o = v3(0.5, 0, 0.67)
-    NOSTRILS = np.array([surface_point(o, v3(0.68, 0.04 * s, 0.715)) for s in (1, -1)], dtype=f32)
+    NOSTRILS = np.array([surface_point(o, v3(0.7, 0.026 * s, 0.71)) for s in (1, -1)], dtype=f32)
 
 
 def dist_polyline(p, pts):
@@ -209,62 +219,61 @@ def kin(p):
     s = smax(s, -(dist_polyline(p, SMILE) - 0.0085), 0.010)          # the smile
     for c in NOSTRILS:
         s = smax(s, -ball(p, c, 0.0085), 0.006)
-    for side in (1, -1):                                               # sockets for the eyeballs
-        s = smax(s, -ball(p, EYE_C[side] + EYE_N[side] * 0.05, 0.092), 0.012)
     return s
 
 
 def masks(p, n):
     """Per-vertex paint masks, read by the skin shader:
-    R belly (lighter), G darker accents (crest, ridge, bands, spots), B ink (smile, nostrils),
-    A blush."""
+    R belly (lighter), G darker accents (bands, crest, casque rim), B ink (smile, nostrils),
+    A light stripes (the flank stripe and the lip stripe)."""
     d = parts(p)
-    head_like = d['head'] < np.minimum(d['torso'], d['tail']) + 0.03
-    # underside: the round belly, the throat and the inner side of the legs
-    belly = np.clip((-n[:, 2] - 0.05) / 0.55, 0, 1)
-    throat = np.clip((0.66 - p[:, 2]) / 0.06, 0, 1) * head_like * np.clip((p[:, 0] - 0.3) / 0.08, 0, 1)
-    belly = np.maximum(belly * (p[:, 2] < 0.5), throat)
     legs_d = np.minimum.reduce([d[k] for k in LEGS])
+    on_head = d['head'] < np.minimum(d['torso'], d['tail']) + 0.02
     on_leg = legs_d < np.minimum(d['torso'], d['tail']) - 0.005
-    belly = np.where(on_leg, belly * 0.6, belly)
-    belly = np.where(d['tail'] < np.minimum(d['torso'], legs_d) - 0.005, belly * 0.35, belly)
-    # darker accents
-    cas = ell(p, v3(0.3, 0, 0.905), v3(0.12, 0.052, 0.125), CASQUE_R)
-    crest = np.clip(1 - np.abs(p[:, 1]) / 0.03, 0, 1) * (cas < 0.02) * np.clip((p[:, 2] - 0.86) / 0.05, 0, 1)
-    ridge = np.clip(1 - np.abs(p[:, 1]) / 0.035, 0, 1) * (d['torso'] < d['head']) * (p[:, 2] > 0.55)
-    on_torso = (d['torso'] < np.minimum(d['head'], d['tail']) + 0.01) & ~on_leg
-    bands = (np.clip(np.cos((p[:, 0] + 0.06) * 2 * np.pi / 0.15) * 3.5 - 1.5, 0, 1) * on_torso
-             * np.clip((p[:, 2] - 0.36) / 0.08, 0, 1))
-    tp = TAIL_P
-    tail_bands = np.zeros(len(p), f32)
     on_tail = d['tail'] < np.minimum(d['torso'], legs_d) - 0.005
+    on_torso = ~on_head & ~on_leg & ~on_tail
+    x, y, z = p[:, 0], p[:, 1], p[:, 2]
+    # underside: belly, throat, inner legs
+    belly = np.clip((-n[:, 2] - 0.1) / 0.5, 0, 1) * (z < 0.5)
+    throat = np.clip((0.64 - z) / 0.06, 0, 1) * on_head * np.clip((x - 0.3) / 0.08, 0, 1)
+    belly = np.maximum(belly, throat)
+    belly = np.where(on_leg, belly * 0.5, belly)
+    belly = np.where(on_tail, belly * 0.3, belly)
+    belly = np.where(on_head & (z < 0.53) & (np.abs(y) < 0.025), belly * 0.15, belly)   # the throat spikes keep his colour
+    # dark: irregular vertical bands across body and tail, the spikes, the casque rim
+    warp = 0.025 * np.sin(z * 31 + 1.3) + 0.015 * np.sin(z * 57)
+    bands = np.clip(np.cos((x + warp + 0.04) * 2 * np.pi / 0.13) * 3.2 - 1.6, 0, 1) * on_torso * np.clip((z - 0.33) / 0.06, 0, 1)
+    tail_bands = np.zeros(len(p), f32)
     if on_tail.any():
-        # bands along the tail, by distance along the path
-        seg_len = np.r_[0, np.cumsum(np.linalg.norm(np.diff(tp, axis=0), axis=1))]
-        idx = np.argmin(((p[on_tail, None, :] - tp[None]) ** 2).sum(-1), axis=1)
-        tail_bands[on_tail] = np.clip(np.cos(seg_len[idx] * 2 * np.pi / 0.13) * 3 - 1.7, 0, 1)
-    spots = np.zeros(len(p), f32)
-    for c, r in ((v3(0.05, 0.18, 0.50), 0.03), (v3(-0.12, 0.17, 0.47), 0.025), (v3(0.0, -0.18, 0.50), 0.03),
-                 (v3(-0.14, -0.17, 0.46), 0.025), (v3(0.33, 0.17, 0.72), 0.02), (v3(0.33, -0.17, 0.72), 0.02)):
-        spots = np.maximum(spots, np.clip(1 - np.sqrt(((p - c) ** 2).sum(-1)) / r, 0, 1) * 1.6)
-    dark = np.clip(np.maximum.reduce([crest, ridge * 0.9, bands * 0.8, tail_bands * 0.75, np.minimum(spots, 1) * 0.75]), 0, 1)
-    dark = dark * (1 - belly)
-    # ink: the smile line and the nostrils
+        seg_len = np.r_[0, np.cumsum(np.linalg.norm(np.diff(TAIL_P, axis=0), axis=1))]
+        idx = np.argmin(((p[on_tail, None, :] - TAIL_P[None]) ** 2).sum(-1), axis=1)
+        tail_bands[on_tail] = np.clip(np.cos(seg_len[idx] * 2 * np.pi / 0.11) * 3 - 1.5, 0, 1)
+    spikes = on_torso * np.clip((z - np.array([TOP(v) for v in x]) + 0.004) / 0.012, 0, 1)
+    cas = ell(p, v3(0.285, 0, 0.915), v3(0.135, 0.04, 0.14), CASQUE_R)
+    rim = on_head * (cas < 0.02) * np.clip(1 - np.abs(y) / 0.02, 0, 1) * np.clip((z - 0.85) / 0.04, 0, 1)
+    gul = on_head * np.clip((0.535 - z) / 0.02, 0, 1) * np.clip(1 - np.abs(y) / 0.02, 0, 1)
+    dark = np.clip(np.maximum.reduce([bands * 0.85, tail_bands * 0.8, spikes, rim * 0.8, gul * 0.6]), 0, 1)
+    # light stripes: one along the flank, one from the mouth corner back along the jaw
+    zc = 0.375 + 0.012 * np.sin(x * 40)
+    flank = on_torso * np.clip(1 - np.abs(z - zc) / 0.022, 0, 1) * np.clip((np.abs(y) - 0.07) / 0.03, 0, 1) * np.clip(1 - np.abs(x - 0.0) / 0.25, 0, 1)
+    lip = np.zeros(len(p), f32)
+    for s in (1, -1):
+        c0 = SMILE[0 if s < 0 else -1]
+        seg = dist_polyline(p, np.array([c0 + v3(0.0, 0, -0.012), c0 + v3(-0.09, 0.0, -0.05), c0 + v3(-0.19, -0.02 * s, -0.11)], dtype=f32))
+        lip = np.maximum(lip, np.clip(1 - seg / 0.016, 0, 1))
+    light = np.clip(np.maximum(flank * 1.2, lip * (np.abs(y) > 0.04)), 0, 1) * (1 - belly * 0.7)
+    dark = dark * (1 - belly) * (1 - light)
+    # ink: the mouth line and the nostrils
     ink = np.clip(1.4 - dist_polyline(p, SMILE) / 0.012, 0, 1)
     for c in NOSTRILS:
         ink = np.maximum(ink, np.clip(1 - np.sqrt(((p - c) ** 2).sum(-1)) / 0.011, 0, 1))
-    # blush on the cheeks, just behind the smile corners
-    blush = np.zeros(len(p), f32)
-    for s in (1, -1):
-        c = SMILE[0 if s < 0 else -1] + v3(-0.03, 0.012 * s, 0.03)
-        blush = np.maximum(blush, np.clip(1 - np.sqrt(((p - c) ** 2).sum(-1)) / 0.045, 0, 1))
-    return np.stack([belly, dark, ink, blush], -1).astype(f32)
+    return np.stack([belly, dark, ink, light], -1).astype(f32)
 
 
 def build(step=0.0055):
     from skimage.measure import marching_cubes
     carve_setup()
-    lo, hi = v3(-0.72, -0.33, -0.02), v3(0.78, 0.33, 1.12)
+    lo, hi = v3(-0.68, -0.25, -0.05), v3(0.75, 0.25, 1.13)
     xs = np.arange(lo[0], hi[0], step, dtype=f32)
     ys = np.arange(lo[1], hi[1], step, dtype=f32)
     zs = np.arange(lo[2], hi[2], step, dtype=f32)

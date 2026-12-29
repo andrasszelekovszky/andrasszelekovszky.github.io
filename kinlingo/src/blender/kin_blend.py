@@ -118,7 +118,7 @@ def render(path, views=((50, 12), (90, 4), (0, 6), (160, 14))):
     sun.data.energy = 3.5; sun.rotation_euler = (math.radians(50), math.radians(10), math.radians(-30))
     cam_d = bpy.data.cameras.new('cam'); cam_d.lens = 95
     cam = bpy.data.objects.new('cam', cam_d); bpy.context.collection.objects.link(cam); sc.camera = cam
-    tgt = bpy.data.objects.new('tgt', None); bpy.context.collection.objects.link(tgt); tgt.location = (0.02, 0, 0.5)
+    tgt = bpy.data.objects.new('tgt', None); bpy.context.collection.objects.link(tgt); tgt.location = (0.02, 0, 0.55)
     tc = cam.constraints.new('TRACK_TO'); tc.target = tgt; tc.track_axis = 'TRACK_NEGATIVE_Z'; tc.up_axis = 'UP_Y'
     outs = []
     for i, (az, el) in enumerate(views):
@@ -166,9 +166,9 @@ def bone_list():
         a, b = tp[idx[i]].copy(), tp[idx[i + 1]].copy()
         if i == 0: a = K.v3(-0.16, 0, 0.42)
         B.append((f'tail{i}', a, b, prev)); prev = f'tail{i}'
-    for k, (s, e, w) in K.LEGS.items():
+    for k, (s, e, w, palm) in K.LEGS.items():
         B.append((f'{k}_up', s, e, 'root'))
-        B.append((f'{k}_low', e, w + K.v3(0.03, 0, -0.03), f'{k}_up'))
+        B.append((f'{k}_low', e, palm, f'{k}_up'))
     return B
 
 
@@ -250,6 +250,6 @@ if __name__ == '__main__' and 'export' in ARGS:
     import json
     to_gl = lambda q: [float(q[0]), float(q[2]), float(-q[1])]
     meta = {'eyeC': {str(s): to_gl(K.EYE_C[s]) for s in (1, -1)}, 'eyeN': {str(s): to_gl(K.EYE_N[s]) for s in (1, -1)},
-            'eyeR': K.EYE_R, 'mouth': to_gl(K.SMILE[len(K.SMILE) // 2]), 'mouthL': to_gl(K.SMILE[0]), 'mouthR': to_gl(K.SMILE[-1])}
+            'eyeR': K.EYE_R, 'mouth': to_gl(K.SMILE[len(K.SMILE) // 2]), 'mouthL': to_gl(K.SMILE[0]), 'mouthR': to_gl(K.SMILE[-1]), 'zb': K.ZB, 'rb': K.RB}
     json.dump(meta, open('/home/claude/kin3d/kin_meta.json', 'w'), indent=1)
     print('exported')
