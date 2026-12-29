@@ -694,7 +694,7 @@ main.enter > * { animation-fill-mode: backwards; }
 .wrap.center > .kin { width: 150px; margin: 10px auto 0; display: block; }
 
 /* ---------- Kin the chameleon: changes colour with every language ---------- */
-.kin { --kc: #2fcf6b; }
+:root { --kc: #2fcf6b; --kband: #0f6f78; --kstripe: #fff1b0; --kbelly: #eaf8dc; }
 .kin .skin, .kin .turrets circle { fill: var(--kc); }
 .kin .tail, .kin .leg { stroke: var(--kc); }
 .kin .crest, .kin .spots { fill: color-mix(in srgb, var(--kc) 70%, #000); }
@@ -702,7 +702,7 @@ main.enter > * { animation-fill-mode: backwards; }
 .kin .spots { opacity: .45; }
 .kin .belly { fill: color-mix(in srgb, var(--kc) 40%, #fff); }
 .kin .tongue { stroke-dasharray: 30; stroke-dashoffset: 30; }
-.kin.fire { --kc: #f26511; }
+.kin.fire { --kc: #ff8a1f; --kband: #c0341b; --kstripe: #fff0a0; --kbelly: #ffe9cc; }
 .kin.sad { --kc: #8a94a8; }
 .kin .tail { transform-box: fill-box; transform-origin: left center; }
 .kin.idle .tail, .kin.wave .tail { animation: curl 3.2s ease-in-out infinite; }
@@ -1664,3 +1664,12 @@ span.kin > svg.kart { position: absolute; inset: 0; width: 100%; height: 100%; o
 span.kin > canvas.kin3 { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .3s var(--ease); }
 span.kin[data-k3] > canvas.kin3 { opacity: 1; }
 span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display: none; }
+
+/* Kin's colour combinations */
+.kinpal { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 10px; margin-top: 8px; }
+.kinpal button { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: 0; padding: 4px 0; color: var(--mut); font: inherit; font-size: var(--t-xs); line-height: 1.2; text-align: center; cursor: pointer; min-width: 0; }
+.kinpal i { width: 46px; height: 46px; border-radius: 50%; display: block; box-shadow: 0 0 0 2px var(--line); transition: transform var(--d-fast) var(--ease); }
+.kinpal button:active i { transform: scale(.94); }
+.kinpal button[aria-pressed=true] i { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--ink); }
+.kinpal button[aria-pressed=true] { color: var(--ink); font-weight: 700; }
+.k3off { display: block; margin-top: 4px; font-size: var(--t-xs); color: var(--mut); }

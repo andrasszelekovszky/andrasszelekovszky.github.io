@@ -34,13 +34,15 @@ function spring(o, k, target, dt, stiff = 120, damp = 16) {
 
 // ---------- the skin shader: colour from paint masks, fine scales, the colour wave ----------
 const SKIN_HEAD = `
-uniform vec3 uKc; uniform float uHue; uniform float uSat; uniform float uScale; uniform float uGlow;
+uniform vec3 uKc; uniform vec3 uBand; uniform vec3 uStripe; uniform vec3 uBelly; uniform float uHue; uniform float uSat; uniform float uScale; uniform float uGlow;
 varying vec4 vMask; varying vec3 vRest;
 vec3 hue3(vec3 c, float h) {
   const vec3 k = vec3(0.57735);
   float ca = cos(h);
   return c * ca + cross(k, c) * sin(h) + k * dot(k, c) * (1.0 - ca);
 }
+const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
+vec3 tn(vec3 c) { c = max(hue3(c, uHue), vec3(0.0)); return mix(vec3(dot(c, LW)), c, uSat * 0.92); }
 vec3 hash3(vec3 p) {
   p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
   return fract(sin(p) * 43758.5453);
@@ -57,7 +59,7 @@ vec4 cell(vec3 p) {
 `;
 function skinMaterial() {
   const m = new MeshPhysicalMaterial({ roughness: 0.52, metalness: 0, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new Color('#ffffff'), clearcoat: 0.12, clearcoatRoughness: 0.5, envMapIntensity: 0.3 });
-  m.userData.u = { uKc: { value: new Color('#2fcf6b') }, uHue: { value: 0 }, uSat: { value: 1 }, uScale: { value: 1 }, uGlow: { value: 0 } };
+  m.userData.u = { uKc: { value: new Color('#2fcf6b') }, uBand: { value: new Color('#0f6f78') }, uStripe: { value: new Color('#fff1b0') }, uBelly: { value: new Color('#eaf8dc') }, uHue: { value: 0 }, uSat: { value: 1 }, uScale: { value: 1 }, uGlow: { value: 0 } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, m.userData.u);
     sh.vertexShader = sh.vertexShader
@@ -66,16 +68,12 @@ function skinMaterial() {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + SKIN_HEAD)
       .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
-        vec3 kc = max(hue3(uKc, uHue), vec3(0.0));
-        float lum = dot(kc, vec3(0.2126, 0.7152, 0.0722));
-        kc = mix(vec3(lum), kc, uSat);
-        kc = mix(vec3(dot(kc, vec3(0.2126, 0.7152, 0.0722))), kc, 0.88);
-        kc = pow(kc, vec3(1.22)) * 0.8;
+        vec3 kc = pow(tn(uKc), vec3(1.2)) * 0.82;
         // a chameleon's palette: his colour, darker and shifted towards blue in the bands,
         // cream stripes, a pale belly, and speckles
-        vec3 belly = mix(mix(kc, vec3(1.0), 0.6), vec3(1.0, 0.93, 0.7), 0.3);
-        vec3 band = max(hue3(kc, 0.7), vec3(0.0)) * 0.5;
-        vec3 cream = mix(vec3(1.0, 0.95, 0.72), kc, 0.18);
+        vec3 belly = tn(uBelly) * 0.9;
+        vec3 band = pow(tn(uBand), vec3(1.1)) * 0.85;
+        vec3 cream = tn(uStripe) * 0.93;
         vec3 col = kc * (0.92 + 0.16 * smoothstep(0.3, 0.7, vRest.z * 0.0 + vRest.y));
         col = mix(col, belly, vMask.r);
         col = mix(col, band, vMask.g);
@@ -129,11 +127,11 @@ function eyeTexture() {
 }
 // A chameleon's eye is a turret: a ball of skin that swivels on its own, with a small opening
 // for the pupil. The opening closes to blink.
-const TUR_HEAD = `uniform vec3 uKc; uniform float uHue; uniform float uAp; varying vec3 vP;
+const TUR_HEAD = `uniform vec3 uKc; uniform vec3 uBand; uniform vec3 uStripe; uniform float uHue; uniform float uSat; uniform float uAp; varying vec3 vP;
 vec3 hue3(vec3 c, float h) { const vec3 k = vec3(0.57735); float ca = cos(h); return c * ca + cross(k, c) * sin(h) + k * dot(k, c) * (1.0 - ca); }`;
 function turretMaterial() {
   const m = new MeshPhysicalMaterial({ roughness: 0.5, sheen: 0.3, sheenColor: new Color('#ffffff'), clearcoat: 0.15, side: DoubleSide, envMapIntensity: 0.35 });
-  m.userData.u = { uKc: { value: new Color('#2fcf6b') }, uHue: { value: 0 }, uAp: { value: 0.62 } };
+  m.userData.u = { uKc: { value: new Color('#2fcf6b') }, uBand: { value: new Color('#0f6f78') }, uStripe: { value: new Color('#fff1b0') }, uHue: { value: 0 }, uSat: { value: 1 }, uAp: { value: 0.62 } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, m.userData.u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;')
@@ -143,14 +141,15 @@ function turretMaterial() {
         vec3 q = normalize(vP);
         float ang = acos(clamp(q.z, -1.0, 1.0));
         if (ang < uAp) discard;
-        vec3 kc = max(hue3(uKc, uHue), vec3(0.0));
-        kc = mix(vec3(dot(kc, vec3(0.2126, 0.7152, 0.0722))), kc, 0.88);
-        kc = pow(kc, vec3(1.22)) * 0.8;
+        const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
+        vec3 kc = max(hue3(uKc, uHue), vec3(0.0)); kc = pow(mix(vec3(dot(kc, LW)), kc, uSat * 0.92), vec3(1.2)) * 0.82;
+        vec3 bd = max(hue3(uBand, uHue), vec3(0.0)); bd = pow(mix(vec3(dot(bd, LW)), bd, uSat * 0.92), vec3(1.1)) * 0.85;
+        vec3 cr = max(hue3(uStripe, uHue), vec3(0.0)); cr = mix(vec3(dot(cr, LW)), cr, uSat * 0.92) * 0.93;
         // rings of granules around the opening, a darker lid rim, a pale band
         float rings = 0.5 + 0.5 * cos(ang * 26.0);
         vec3 col = kc * (0.86 + 0.14 * rings);
-        col = mix(col, max(hue3(kc, 0.7), vec3(0.0)) * 0.5, smoothstep(0.85, 1.3, ang) * (1.0 - smoothstep(1.3, 1.6, ang)) * 0.55);
-        col = mix(col, mix(vec3(1.0, 0.95, 0.72), kc, 0.25), smoothstep(1.7, 2.0, ang) * 0.5);
+        col = mix(col, bd, smoothstep(0.85, 1.3, ang) * (1.0 - smoothstep(1.3, 1.6, ang)) * 0.55);
+        col = mix(col, cr, smoothstep(1.7, 2.0, ang) * 0.5);
         col *= mix(0.55, 1.0, smoothstep(uAp, uAp + 0.09, ang));
         if (!gl_FrontFacing) col = kc * 0.15;
         vec4 diffuseColor = vec4(col, opacity);`);
@@ -283,7 +282,8 @@ function buildBranch() {
 // ---------- loading ----------
 async function init() {
   const cv = document.createElement('canvas'); cv.width = BUF; cv.height = BUF;
-  renderer = new WebGLRenderer({ canvas: cv, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+  renderer = new WebGLRenderer({ canvas: cv, alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'default' });
+  renderer.debug.onShaderError = (g, prog, vs, fs) => fail('shader ' + ((g.getShaderInfoLog(fs) || g.getShaderInfoLog(vs) || g.getProgramInfoLog(prog) || '').slice(0, 160)));
   renderer.setPixelRatio(1); renderer.setSize(BUF, BUF, false);
   renderer.toneMapping = NeutralToneMapping; renderer.toneMappingExposure = 0.88;
   renderer.outputColorSpace = SRGBColorSpace;
@@ -331,6 +331,21 @@ function fitCamera() {
   camera.position.set(c.x, c.y + d * 0.09, c.z + d);
   camera.lookAt(c.x, c.y + 0.01, c.z);
   plane.constant = -(c.z + sz.z * 0.5);
+}
+
+// ---------- colours ----------
+const DEF = ['#2fcf6b', '#0f6f78', '#fff1b0', '#eaf8dc'];
+function palette(arr) {
+  const c = (v, d) => { try { return new Color(v || d); } catch { return new Color(d); } };
+  return { kc: c(arr[0], DEF[0]), band: c(arr[1], DEF[1]), stripe: c(arr[2], DEF[2]), belly: c(arr[3], DEF[3]) };
+}
+const mixPal = (a, b, w) => ({ kc: a.kc.clone().lerp(b.kc, w), band: a.band.clone().lerp(b.band, w), stripe: a.stripe.clone().lerp(b.stripe, w), belly: a.belly.clone().lerp(b.belly, w) });
+function pickShow(curKey) {
+  const all = (window.KIN_SCHEMES || []).filter(k => !curKey.startsWith(k.kc));
+  if (all.length < 2) return [palette(['#1a7fe8', '#0d3b8c', '#c8ecff', '#e2f2ff']), palette(['#ff5fa2', '#8c1f6c', '#ffe1f1', '#ffe9f3'])];
+  const a = all[Math.floor(Math.random() * all.length)];
+  let b = all[Math.floor(Math.random() * all.length)]; if (b === a) b = all[(all.indexOf(a) + 3) % all.length];
+  return [a, b].map(k => palette([k.kc, k.band, k.stripe, k.belly]));
 }
 
 // ---------- posing ----------
@@ -475,16 +490,26 @@ function pose(k, st, t, dt) {
     rot('FL_up', FWD, -1.25 * env); rot('FL_up', SIDE, 0.5 * env);
     rot('FL_low', SIDE, (0.6 + 0.45 * Math.sin(wv * Math.PI * 8)) * env);
   }
-  // colour: his language colour, a rainbow wave when happy, grey and quiet when sad
-  if (!st.kcAt || t - st.kcAt > 500) { st.kcAt = t; st.kcRead = getComputedStyle(k).getPropertyValue('--kc').trim() || '#2fcf6b'; }
-  const cv = st.kcRead;
-  if (cv !== st.kcCss) { st.kcCss = cv; try { st.kc = new Color(cv); } catch { st.kc = new Color('#2fcf6b'); } }
-  const cp = (t - st.chromaAt) / 1800;
-  const hue = cp > 0 && cp < 1 && !calm ? Math.sin(Math.PI * cp) * Math.PI * 2 * smooth(cp) : 0;
+  // colour: his language's combination; when happy he runs through two others and comes back
+  if (!st.kcAt || t - st.kcAt > 500) {
+    st.kcAt = t;
+    const cs = getComputedStyle(k), g = n => cs.getPropertyValue(n).trim();
+    const key = [g('--kc'), g('--kband'), g('--kstripe'), g('--kbelly')].join('|');
+    if (key !== st.palKey) { st.palKey = key; st.pal = palette(key.split('|')); }
+  }
+  const cp = (t - st.chromaAt) / 2000;
+  let P = st.pal;
+  if (cp > 0 && cp < 1 && !calm) {
+    if (!st.show || st.showAt !== st.chromaAt) { st.showAt = st.chromaAt; st.show = pickShow(st.palKey); }
+    const seq = [st.pal, st.show[0], st.show[1], st.pal], f = cp * 3, i = Math.min(2, Math.floor(f)), w = smooth(f - i);
+    P = mixPal(seq[i], seq[i + 1], w);
+  }
   const u = skin.material.userData.u;
-  u.uKc.value.copy(st.kc); u.uHue.value = hue; u.uSat.value = st.mood === 'sad' ? 0.55 : 1;
-  u.uGlow.value = cp > 0 && cp < 1 ? 0.12 * Math.sin(Math.PI * cp) : 0;
+  u.uKc.value.copy(P.kc); u.uBand.value.copy(P.band); u.uStripe.value.copy(P.stripe); u.uBelly.value.copy(P.belly);
+  u.uHue.value = 0; u.uSat.value = st.mood === 'sad' ? 0.5 : 1;
+  u.uGlow.value = cp > 0 && cp < 1 ? 0.1 * Math.sin(Math.PI * cp) : 0;
   u.uScale.value = 1;
+  const hue = 0;
   // blinks: now and then, sometimes twice
   if (t > st.blinkAt) { st.blinkStart = t; st.blinkAt = t + 2200 + Math.random() * 4200; if (Math.random() < 0.2) st.blinkAt = t + 260; }
   const bt = (t - (st.blinkStart || -1e9)) / 190;
@@ -497,7 +522,7 @@ function pose(k, st, t, dt) {
     // the opening: wide when awake, narrower when sad or smiling, shut for a blink
     const open = 0.62 * (1 - Math.min(1, Math.max(st.lid * 0.9 + st.sq * 0.35, blink)));
     const u2 = e.tm.userData.u;
-    u2.uAp.value = Math.max(0.001, open); u2.uKc.value.copy(st.kc); u2.uHue.value = hue;
+    u2.uAp.value = Math.max(0.001, open); u2.uKc.value.copy(P.kc); u2.uBand.value.copy(P.band); u2.uStripe.value.copy(P.stripe); u2.uHue.value = hue; u2.uSat.value = u.uSat.value;
   }
 }
 
@@ -533,10 +558,21 @@ function mouthOnScreen(k) {
   return { x: r.left + (mp.x + 1) / 2 * r.width, y: r.top + (1 - mp.y) / 2 * r.height };
 }
 
-let last = 0, frameN = 0;
+let last = 0, frameN = 0, dead = false, seen = 0, blanks = 0;
 function frame(t) {
+  if (dead) return;
   requestAnimationFrame(frame);
   if (!ready || document.hidden) { last = t; return; }
+  try { draw(t); } catch (e) { fail('frame ' + (e?.message || e)); }
+}
+function drawn(x, size) {
+  // a quick look at the pixels: did anything land on the canvas?
+  const d = x.getImageData(0, 0, size, size).data;
+  let n = 0;
+  for (let i = 3; i < d.length; i += 64) if (d[i] > 8) n++;
+  return n > 20;
+}
+function draw(t) {
   const dt = Math.min(1 / 30, (t - (last || t)) / 1000); last = t; frameN++;
   const dpr = Math.min(2, devicePixelRatio || 1);
   const vis = [];
@@ -550,6 +586,7 @@ function frame(t) {
   for (const [k, r] of vis) {
     const st = stateOf(k);
     const size = Math.min(BUF, Math.round(r.width * dpr));
+    if (size < 8) continue;
     if (busy && r.width < 80 && (frameN + (st.seed | 0)) % 2) continue;
     const cv = k._cv;
     if (cv.width !== size) { cv.width = cv.height = size; }
@@ -557,11 +594,33 @@ function frame(t) {
     renderer.setViewport(0, 0, size, size); renderer.setScissor(0, 0, size, size); renderer.setScissorTest(true);
     renderer.clear();
     renderer.render(scene, camera);
-    const x = cv._ctx || (cv._ctx = cv.getContext('2d'));
+    const x = cv._ctx || (cv._ctx = cv.getContext('2d', { willReadFrequently: false }));
     x.clearRect(0, 0, size, size);
     x.drawImage(renderer.domElement, 0, BUF - size, size, size, 0, 0, size, size);
-    if (!k.dataset.k3) k.dataset.k3 = '1';
+    if (!k.dataset.k3) {
+      if (drawn(x, size)) {
+        k.dataset.k3 = '1';
+        if (!seen++) report(true);
+      } else if (++blanks > 12 && !seen) return fail('blank canvas');
+    }
   }
+}
+function report(ok, reason = '') {
+  let gpu = '';
+  try { const g = renderer?.getContext(), e = g?.getExtension('WEBGL_debug_renderer_info'); gpu = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g?.getParameter(g.RENDERER) || ''; } catch { /* no gpu name */ }
+  try { localStorage.setItem('kl.k3', ok ? 'on' : `off: ${reason}`.slice(0, 120)); } catch { /* private mode */ }
+  dispatchEvent(new CustomEvent('kin3d', { detail: { ok, reason: String(reason).slice(0, 300), gpu: String(gpu).slice(0, 80), webgl2: !!renderer?.capabilities?.isWebGL2 } }));
+}
+let mo = null;
+function fail(reason) {
+  if (dead) return;
+  dead = true;
+  console.warn('Kin 3D off:', reason);
+  mo?.disconnect();
+  // give the 2D Kins back
+  for (const k of kins) { const svg = k.querySelector('svg.kart'); if (svg) { svg.setAttribute('class', k.getAttribute('class')); svg._k3done = true; k.replaceWith(svg); } }
+  kins.clear();
+  report(false, reason);
 }
 
 function webglOk() {
@@ -569,17 +628,12 @@ function webglOk() {
 }
 
 export function start() {
-  if (start.done || !webglOk()) return;
+  if (start.done) return;
+  if (!webglOk()) { start.done = true; try { localStorage.setItem('kl.k3', 'off: no WebGL'); } catch {} dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: 'no WebGL' } })); return; }
   start.done = true;
   scan();
-  const mo = new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches?.('svg.kin')) upgrade(n); else scan(n); } });
+  mo = new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches?.('svg.kin')) upgrade(n); else scan(n); } });
   mo.observe(document.body, { childList: true, subtree: true });
-  init().then(() => requestAnimationFrame(frame)).catch(e => {
-    console.warn('Kin 3D unavailable', e);
-    // give the 2D Kins back
-    mo.disconnect();
-    for (const k of kins) { const svg = k.querySelector('svg.kart'); if (svg) { svg.setAttribute('class', k.getAttribute('class')); k.replaceWith(svg); } }
-    kins.clear();
-  });
+  init().then(() => requestAnimationFrame(frame)).catch(e => fail('init ' + (e?.message || e)));
 }
 start();

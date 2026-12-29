@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292322';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292322';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292322';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292322';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612292322';
-import { figure, dropFigures } from './figs.js?v=202612292322';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292322';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292322';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292322';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292330';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292330';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292330';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292330';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292330';
+import { figure, dropFigures } from './figs.js?v=202612292330';
+import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292330';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292330';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292330';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -295,6 +295,7 @@ document.addEventListener('submit', e => {
 });
 
 function view(html, tab) {
+  applyKinScheme(course()?.target_lang);
   dropFigures();
   stopCafe();
   actions = {};
@@ -707,8 +708,10 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 initEyes();
+// The 3D Kin tells us if it works on this phone, so a failure can be fixed without guessing.
+addEventListener('kin3d', e => { try { if (S.user) Promise.resolve(sb.from('kl_client_log').insert({ kind: 'kin3d', detail: { ...e.detail, ua: navigator.userAgent.slice(0, 200) } })).catch(() => {}); } catch { /* logging is best effort */ } });
 // Kin in 3D, once the app is up; the 2D Kin stays if the phone can't draw 3D.
-if (!matchMedia('(prefers-reduced-data: reduce)').matches) setTimeout(() => import('./kin3d.js?v=202612292322').catch(() => {}), 400);
+if (!matchMedia('(prefers-reduced-data: reduce)').matches) setTimeout(() => import('./kin3d.js?v=202612292330').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
 const go = h => (location.hash === h ? route() : (location.hash = h));
 
 /* ---------- first lesson before an account ---------- */
@@ -3327,11 +3330,19 @@ async function renderProgress() {
 }
 
 /* ---------- you ---------- */
+const swatch = k => `linear-gradient(160deg, ${k.kc} 0 36%, ${k.band} 36% 47%, ${k.kc} 47% 60%, ${k.band} 60% 68%, ${k.kc} 68% 80%, ${k.stripe} 80% 88%, ${k.belly} 88%)`;
+function kinPalette(c) {
+  const cur = kinSchemeFor(c?.target_lang);
+  return `<div class="plan stack"><h3>Kin's colours${c ? ` in ${esc(c.target_name)}` : ''}</h3>
+    <p class="mut small">Every language has its own Kin. Pick the colours you like.</p>
+    <div class="kinpal">${KIN_SCHEMES.map(k => `<button type="button" data-act="kinpal" data-id="${k.id}" aria-pressed="${k.id === cur.id}"><i style="background:${swatch(k)}"></i>${esc(k.name)}</button>`).join('')}</div></div>`;
+}
 function renderMe() {
   const c = course();
   view(`<header class="top slim"><div class="wrap"><div class="phead">${avatar(S.profile, 'lg')}<div><h1>${esc(S.profile.display_name)}</h1><p>${esc(S.user.email)}</p></div></div></div></header>
   <div class="wrap pad">
-    <div class="mehero">${kin(streakOf(S.stats) >= 3 ? 'fire' : 'wave')}<small>Tap Kin: he looks at you, then catches one of your words</small></div>
+    <div class="mehero">${kin(streakOf(S.stats) >= 3 ? 'fire' : 'wave')}<small>Tap Kin: he looks at you, then catches one of your words</small>${(localStorage.getItem('kl.k3') || '').startsWith('off') ? `<small class="k3off">3D Kin is off on this phone (${esc(localStorage.getItem('kl.k3').slice(5, 80))})</small>` : ''}</div>
+    ${kinPalette(c)}
     ${planCard()}
     <form data-form="me" class="plan stack"><h3>You</h3>
       <label>Name<input name="display_name" value="${esc(S.profile.display_name)}" required></label>
@@ -3359,6 +3370,11 @@ function renderMe() {
   forms.me = async f => { S.profile = await q(sb.from('kl_profiles').update({ display_name: f.display_name.trim(), color: f.color }).eq('id', me()).select().single()); sfx('coin'); toast('Saved.'); renderMe(); };
   forms.life = async f => { Object.assign(c, await q(sb.from('kl_courses').update({ context: f.context.trim(), level: f.level }).eq('id', c.id).select().single())); toast('Saved. New phrases will follow it.'); };
   actions.goal = async d => { S.stats.goal = Number(d.n); localStorage.setItem('kl.goal', d.n); sfx('tap'); renderMe(); await saveStats(); };
+  actions.kinpal = d => {
+    setKinScheme(c?.target_lang, d.id);
+    document.querySelectorAll('.kinpal button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === d.id)));
+    sfx('tap'); cheer(document.querySelector('.mehero .kin'));
+  };
   bindReminders();
   bindSpeaks(renderMe);
   actions.snd = () => { prefs.fx = !prefs.fx; sfx('tap'); renderMe(); };

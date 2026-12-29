@@ -75,6 +75,45 @@ function tick() {
   if (!raf) cx.clearRect(0, 0, cv.width, cv.height);
 }
 
+// Kin's colours: combinations inspired by real chameleon varieties. Each language gets its own
+// by default; the learner can pick another on the You page. kc is his body, band the stripes
+// across him, stripe the light line along his side and lips, belly his underside.
+export const KIN_SCHEMES = [
+  { id: 'jade', name: 'Jade', kc: '#2fcf6b', band: '#0f6f78', stripe: '#fff1b0', belly: '#eaf8dc' },
+  { id: 'nosybe', name: 'Nosy Be blue', kc: '#2f8fe6', band: '#0d3b8c', stripe: '#c8ecff', belly: '#e2f2ff' },
+  { id: 'ambilobe', name: 'Ambilobe red', kc: '#e8473a', band: '#2752c4', stripe: '#ffd84a', belly: '#ffe4cc' },
+  { id: 'ambanja', name: 'Ambanja turquoise', kc: '#18b6ae', band: '#0b4a78', stripe: '#ffe25c', belly: '#d9f6f1' },
+  { id: 'panther', name: 'Panther', kc: '#2fbf8f', band: '#e83a7a', stripe: '#ffd23a', belly: '#eafff5' },
+  { id: 'lagoon', name: 'Lagoon and mango', kc: '#14b4c9', band: '#f07a1a', stripe: '#ffe27a', belly: '#fff0d4' },
+  { id: 'sunset', name: 'Sunset', kc: '#ff8a1f', band: '#c0341b', stripe: '#fff0a0', belly: '#ffe9cc' },
+  { id: 'violet', name: 'Violet', kc: '#8b5cf0', band: '#36288c', stripe: '#f7c6ff', belly: '#efe7ff' },
+  { id: 'rose', name: 'Rose', kc: '#ff5fa2', band: '#8c1f6c', stripe: '#ffe1f1', belly: '#ffe9f3' },
+  { id: 'lime', name: 'Lime', kc: '#9bd71f', band: '#19897a', stripe: '#f4ff9c', belly: '#f4ffd9' },
+  { id: 'gold', name: 'Gold', kc: '#f2c11f', band: '#b5560f', stripe: '#fff7c2', belly: '#fff7de' },
+  { id: 'emerald', name: 'Emerald night', kc: '#1e9a5b', band: '#0a3b3b', stripe: '#7ff0c2', belly: '#daf3e6' },
+  { id: 'coral', name: 'Coral reef', kc: '#ff7a5c', band: '#189ab0', stripe: '#ffe7a2', belly: '#ffeae2' },
+  { id: 'sky', name: 'Sky', kc: '#5cc6ff', band: '#2a69d8', stripe: '#ffffff', belly: '#e7f7ff' },
+  { id: 'forest', name: 'Forest', kc: '#4b8b2a', band: '#23441a', stripe: '#dbe96c', belly: '#e9f1d2' },
+  { id: 'ruby', name: 'Ruby and emerald', kc: '#d81f4a', band: '#1f9a5a', stripe: '#ffd1a2', belly: '#ffe1e5' },
+  { id: 'midnight', name: 'Midnight', kc: '#3b4bd8', band: '#121a5c', stripe: '#8be1ff', belly: '#e1e7ff' },
+  { id: 'peach', name: 'Peach', kc: '#ffb18a', band: '#e05a6b', stripe: '#fff1d9', belly: '#fff3eb' },
+  { id: 'mint', name: 'Mint candy', kc: '#5be0b8', band: '#ff6fa1', stripe: '#ffffff', belly: '#e9fff7' },
+  { id: 'lava', name: 'Lava', kc: '#3a3a46', band: '#ff5a1f', stripe: '#ffb02e', belly: '#d9d9e0' },
+];
+if (typeof window !== 'undefined') window.KIN_SCHEMES = KIN_SCHEMES;
+const hashOf = s => [...String(s || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+export function kinSchemeFor(lang) {
+  const id = localStorage.getItem(`kl.kin.${lang || 'any'}`);
+  return KIN_SCHEMES.find(k => k.id === id) || (lang ? KIN_SCHEMES[hashOf(lang) % KIN_SCHEMES.length] : KIN_SCHEMES[0]);
+}
+export function setKinScheme(lang, id) { localStorage.setItem(`kl.kin.${lang || 'any'}`, id); applyKinScheme(lang); }
+export function applyKinScheme(lang) {
+  const k = kinSchemeFor(lang), st = document.documentElement.style;
+  if (st.getPropertyValue('--kc') === k.kc && st.getPropertyValue('--kband') === k.band) return k;
+  st.setProperty('--kc', k.kc); st.setProperty('--kband', k.band); st.setProperty('--kstripe', k.stripe); st.setProperty('--kbelly', k.belly);
+  return k;
+}
+
 // Kin: a chameleon. Like the learner, it changes colour with every language.
 // Moods: idle, happy, sad, fire, wave, think, hear.
 export function kin(cls = 'idle') {
