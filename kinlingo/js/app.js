@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291021';
-import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291021';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291021';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291021';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612291021';
-import { figure, dropFigures } from './figs.js?v=202612291021';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612291021';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291021';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291021';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291854';
+import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291854';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291854';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291854';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612291854';
+import { figure, dropFigures } from './figs.js?v=202612291854';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612291854';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291854';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291854';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -518,6 +518,7 @@ const routes = [
   [/^#\/p\/([\w-]+)$/, renderPerson],
   [/^#\/record$/, renderRecordInbox],
   [/^#\/progress$/, renderProgress],
+  [/^#\/mistakes$/, renderMistakes],
   [/^#\/me$/, renderMe],
   [/^#\/story\/([\w-]+)$/, renderStory],
   [/^#\/k\/([\w-]+)$/, renderKey],
@@ -938,8 +939,49 @@ function startEar() {
   runRound('ear', 'Ear training', buildEar(pool, cd.cards));
 }
 
+/* ---------- mistakes: every miss is logged, and a missed phrase stays "to fix" until it is right 3 rounds in a row ---------- */
+const FIX_ROUNDS = 3;
+function mistakeState(prev, ok) {
+  if (ok) return { misses: prev?.misses || 0, fix_left: Math.max(0, (prev?.fix_left || 0) - 1), last_miss_at: prev?.last_miss_at ?? null };
+  return { misses: (prev?.misses || 0) + 1, fix_left: FIX_ROUNDS, last_miss_at: new Date().toISOString() };
+}
+function logMistake(courseId, card, info) {
+  if (S.cd) S.cd.mistakes = null; // reload the list next time it is shown
+  sb.from('kl_mistakes').insert({ user_id: me(), course_id: courseId, card_id: card.id, kind: info.kind || null, given: (info.given || '').slice(0, 200) || null, expected: (info.expected || card.front || '').slice(0, 200) })
+    .then(({ error }) => error && console.error(error));
+}
+// Phrases still to fix, the most recent miss first.
+const toFix = cd => cd.cards.filter(x => x.status === 'active' && x.front.trim() && (cd.states.get(x.id)?.fix_left || 0) > 0)
+  .sort((a, b) => Date.parse(cd.states.get(b.id).last_miss_at || 0) - Date.parse(cd.states.get(a.id).last_miss_at || 0));
+async function loadMistakes(cd) {
+  if (cd.mistakes) return cd.mistakes;
+  const { data } = await sb.from('kl_mistakes').select('card_id,kind,given,expected,at').eq('course_id', cd.courseId).eq('user_id', me()).order('at', { ascending: false }).limit(300);
+  cd.mistakes = data || [];
+  return cd.mistakes;
+}
+// Where the misses gather: by grammar step when the phrase has one, else by situation.
+function mistakeGroups(cd, cards) {
+  const g = new Map();
+  for (const x of cards) {
+    const label = x.gtitle ? `Grammar · ${x.gtitle}` : situations(cd).find(s2 => s2.id === x.scenario_id)?.title || 'Other phrases';
+    const e = g.get(label) || { label, n: 0, gram: !!x.gtitle };
+    e.n += cd.states.get(x.id)?.misses || 1;
+    g.set(label, e);
+  }
+  return [...g.values()].sort((a, b) => b.n - a.n);
+}
+function startFix() {
+  const cd = S.cd;
+  const list = toFix(cd).slice(0, 8);
+  if (!list.length) return toast('Nothing to fix right now.');
+  // Each phrase comes twice, in two different exercises.
+  const qs = [...buildReview(list, cd.cards), ...buildReview(shuffle(list).slice(0, 5), cd.cards)];
+  runRound('review', 'Fix your mistakes', qs);
+}
+
 function sessionPlan(cd) {
-  const due = dueCards(cd).slice(0, 6);
+  const fix = toFix(cd).slice(0, 4);
+  const due = [...fix, ...dueCards(cd).filter(x => !fix.includes(x))].slice(0, Math.max(6, fix.length + 3));
   const sits = situations(cd).map((s, i) => ({ s, i, ...situationStats(s, cd) }));
   // Every situation moves forward at the same pace: the two least advanced (then least recently practised) share the new phrases.
   const progress = x => x.seen / Math.max(1, x.cards.length);
@@ -960,7 +1002,7 @@ function sessionPlan(cd) {
   const key = keys.find(k => !cd.keyStates.has(k.id)) || keys.sort((a, b) => (cd.keyStates.get(a.id)?.best || 0) - (cd.keyStates.get(b.id)?.best || 0))[0] || null;
   const ear = learnedCount() >= 5;
   const n = due.length + fresh.length * 2 + (gram ? 2 : 0) + (key ? 2 : 0) + (ear ? 2 : 0);
-  return { due, fresh, heard, sit, newFrom, gram, key: isOpen('keys') ? key : null, ear, n, mins: Math.max(2, Math.round(n * 0.35)) };
+  return { fix, due, fresh, heard, sit, newFrom, gram, key: isOpen('keys') ? key : null, ear, n, mins: Math.max(2, Math.round(n * 0.35)) };
 }
 function startSession() {
   const cd = S.cd;
@@ -999,6 +1041,17 @@ function ritualCard(r) {
     <textarea name="lines" rows="3" placeholder="e.g. Hend Sie no en Wunsch?" required></textarea>
     <button class="btn big cta" type="submit">Turn it into phrases</button>
     <button class="link" type="button" data-act="nodebrief">I understood everything today</button></form>`;
+}
+// Learn: the mistakes card. It stays until every missed phrase has been right 3 rounds in a row.
+function fixCard(cd) {
+  const list = toFix(cd);
+  if (!list.length) return '';
+  const top = list.slice(0, 2);
+  return `<section class="fixc">
+    <div class="fixh"><span class="fixn">${list.length}</span><div><b>${list.length === 1 ? 'Mistake to fix' : 'Mistakes to fix'}</b><small>Each one comes back until you get it right ${FIX_ROUNDS} times</small></div></div>
+    <ul>${top.map(x => `<li><b>${esc(x.front)}</b><span>${esc(x.back || '')}</span></li>`).join('')}</ul>
+    <div class="fixa"><button class="btn bad" data-act="fixnow">Fix them now</button><a href="#/mistakes">See all</a></div>
+  </section>`;
 }
 async function renderHome(fresh) {
   const c = course();
@@ -1050,7 +1103,8 @@ async function renderHome(fresh) {
       <span class="lbl">Today · about ${pl.mins} min</span>
       <h2>${esc(todayTitle(pl))}</h2>
       <ul>
-        ${pl.due.length ? row(IC.repeat, `Repeat ${plural(pl.due.length, 'phrase')}`) : ''}
+        ${pl.fix.length ? row(IC.target || IC.repeat, `Fix ${plural(pl.fix.length, 'mistake')} first`) : ''}
+        ${pl.due.length > pl.fix.length ? row(IC.repeat, `Repeat ${plural(pl.due.length - pl.fix.length, 'phrase')}`) : ''}
         ${pl.heard.length ? row(IC.pen, `${plural(pl.heard.length, 'phrase')} you heard at work`) : ''}
         ${pl.fresh.length > pl.heard.length ? row(IC.sparkle, `${pl.fresh.length - pl.heard.length} new · ${pl.newFrom.map(esc).join(' & ')}`) : ''}
         ${pl.gram ? row(IC.link, `Grammar · ${esc(pl.gram.title)}`) : ''}
@@ -1062,6 +1116,7 @@ async function renderHome(fresh) {
       </div>
     </section>`}`}
 
+    ${fixCard(cd)}
     ${openCh.map(ch => { const p = personById(ch.from_user); const h = Math.max(1, Math.round((Date.parse(ch.deadline) - Date.now()) / 36e5)); return `<div class="mission challenge"><span class="lbl">${esc(firstName(p))} challenges you · ${h} h left</span><p>Get <b>${ch.target}</b> right in one Blitz.</p><button class="did" data-act="blitz">Accept: start Blitz</button></div>`; }).join('')}
 
     ${x.requests ? `<a class="invite rec" href="#/record"><h3>${IC.mic} ${plural(x.requests, 'phrase')} waiting for your voice</h3><p>Someone asked you to record. It takes two seconds each.</p></a>` : ''}
@@ -1091,6 +1146,7 @@ async function renderHome(fresh) {
   actions.switch = switchCourse;
   if (!empty && !fresh && !localStorage.getItem(`kl.welcome.${c.id}`)) welcome(c, situations(cd).map((s2, i) => ({ s: s2, i, ...situationStats(s2, cd) })));
   actions.session = () => startSession();
+  actions.fixnow = () => startFix();
   actions.brief = () => startBriefing();
   actions.nodebrief = () => { localStorage.setItem(`kl.debrief.${ymd()}`, '1'); renderHome(true); };
   forms.debrief = async f => {
@@ -1416,7 +1472,7 @@ let snapT = null;
 function runRound(mode, title, questions, scenarioId, keyId) {
   const c = course();
   const cd = S.cd;
-  const graded = new Set();
+  const graded = new Set(), logged = new Set();
   const L0 = level();
   tabs.hidden = true;
   const idx = cd.scenarios.findIndex(x => x.id === scenarioId);
@@ -1427,11 +1483,13 @@ function runRound(mode, title, questions, scenarioId, keyId) {
     color: idx >= 0 ? PATH_COLORS[idx % PATH_COLORS.length] : 'var(--brand)',
     speak, voiceName,
     srLang: (() => { const t = langByCode(c.target_lang).tts; return t === 'de-CH' ? 'de-CH' : t; })(),
-    onAnswer: (card, ok) => {
-      if (graded.has(card.id) || mode === 'blitz' || isKeyCard(card)) return;
+    onAnswer: (card, ok, info = {}) => {
+      if (mode === 'blitz' || isKeyCard(card)) return;
+      if (!ok && !info.retry && !logged.has(card.id)) { logged.add(card.id); logMistake(c.id, card, info); }
+      if (info.retry || graded.has(card.id)) return;
       graded.add(card.id);
       const prev = cd.states.get(card.id);
-      const row = { card_id: card.id, user_id: me(), ...schedule(prev, ok ? 3 : 1) };
+      const row = { card_id: card.id, user_id: me(), ...schedule(prev, ok ? 3 : 1), ...mistakeState(prev, ok) };
       cd.states.set(card.id, row);
       sb.from('kl_card_state').upsert(row).then(({ error }) => error && console.error(error));
       clearTimeout(snapT); snapT = setTimeout(saveSnapshot, 800);
@@ -1489,6 +1547,7 @@ function done(mode, res, cont) {
   sfx(res.perfect ? 'lvl' : 'coin');
   if (res.perfect) confetti(60);
   const acc = res.n ? Math.round((res.ok / res.n) * 100) : 0;
+  const fixN = [...(res.wrong || [])].filter(id => (S.cd?.states.get(id)?.fix_left || 0) > 0).length;
   view(`<div class="wrap done">
     ${res.ok ? bridgeScene(res.ok) : `<div class="bigi">${kin('sad')}</div>`}
     <p class="kick">${mode === 'blitz' ? 'Time is up' : res.perfect ? 'Perfect round' : 'Round complete'}</p>
@@ -1499,6 +1558,7 @@ function done(mode, res, cont) {
       <div><b>${res.best}</b><span>best combo</span></div>
       <div><b>${Math.max(1, Math.round(res.secs / 60))}′</b><span>minutes</span></div>
     </div>
+    ${fixN && mode !== 'blitz' ? `<p class="fixnote">${IC.target} ${plural(fixN, 'phrase')} to fix. ${fixN === 1 ? 'It comes' : 'They come'} back in your next sessions until you get ${fixN === 1 ? 'it' : 'them'} right ${FIX_ROUNDS} times.</p>` : ''}
     <div class="ringbar" ${S.user ? '' : 'hidden'}><span>Today</span><span class="pb"><i style="width:${Math.min(100, (todayXp() / goal()) * 100)}%"></i></span><span>${todayXp()}/${goal()} XP</span></div>
     <button class="btn big" id="cont">Continue</button>
   </div>`, null);
@@ -2422,6 +2482,43 @@ async function renderPerson(id) {
 }
 
 /* ---------- progress ---------- */
+// Your mistakes: what is still to fix, what you answered, and where the mistakes gather.
+const KIND_LABEL = { mean: 'Meaning', rev: 'Choose the phrase', listen: 'Listening', build: 'Word order', dict: 'Dictation', hear: 'Listening', say: 'Speaking', spot: 'Grammar' };
+async function renderMistakes() {
+  loading();
+  const cd = await ensureCourseData();
+  const log = await loadMistakes(cd).catch(() => []);
+  const byCard = new Map();
+  for (const m of log) { if (!byCard.has(m.card_id)) byCard.set(m.card_id, m); }
+  const open = toFix(cd);
+  const fixed = cd.cards.filter(x => (cd.states.get(x.id)?.misses || 0) > 0 && !(cd.states.get(x.id)?.fix_left > 0))
+    .sort((a, b) => Date.parse(cd.states.get(b.id).last_reviewed_at || 0) - Date.parse(cd.states.get(a.id).last_reviewed_at || 0)).slice(0, 12);
+  const groups = mistakeGroups(cd, open).slice(0, 3);
+  const kinds = new Map();
+  for (const m of log.slice(0, 60)) if (m.kind) kinds.set(m.kind, (kinds.get(m.kind) || 0) + 1);
+  const weakKind = [...kinds.entries()].sort((a, b) => b[1] - a[1])[0];
+  const item = (x, done) => {
+    const st = cd.states.get(x.id) || {}, m = byCard.get(x.id);
+    const left = st.fix_left || 0;
+    return `<li class="mk ${done ? 'fixed' : ''}">
+      <div class="mkt"><b>${esc(x.front)}</b><button class="ib" data-act="say" data-id="${x.id}" aria-label="Listen">${IC.spk}</button></div>
+      <p class="mut">${esc(x.back || '')}</p>
+      ${!done && m?.given ? `<p class="mkg"><span>You answered</span> <s>${esc(m.given)}</s></p>` : ''}
+      <p class="mkm">${done ? `${IC.check} Fixed` : `<span class="dots">${Array.from({ length: FIX_ROUNDS }, (_, i) => `<i class="${i < FIX_ROUNDS - left ? 'on' : ''}"></i>`).join('')}</span> ${left} more right ${left === 1 ? 'answer' : 'answers'} to fix it`}${st.misses > 1 ? ` · missed ${st.misses} times` : ''}${m?.kind && !done ? ` · ${KIND_LABEL[m.kind] || ''}` : ''}</p>
+    </li>`;
+  };
+  view(`<header class="top slim"><div class="wrap"><h1>Your mistakes</h1><p>Every phrase you miss comes back until you get it right ${FIX_ROUNDS} rounds in a row.</p></div></header>
+  <div class="wrap pad">
+    ${open.length ? `<button class="btn big bad" data-act="fixnow">${IC.target} Fix ${plural(Math.min(8, open.length), 'phrase')} now</button>` : `<div class="empty">${kin('happy')}<p>Nothing to fix. Every phrase you missed is now right.</p></div>`}
+    ${groups.length && open.length > 1 ? `<h2 class="sec">Where your mistakes gather</h2><div class="mkgroups">${groups.map(g => `<div class="mkgr"><b>${g.n}</b><span>${esc(g.label)}</span></div>`).join('')}</div>
+      ${weakKind && weakKind[1] >= 3 ? `<p class="mut small">Most misses happen in <b>${esc((KIND_LABEL[weakKind[0]] || weakKind[0]).toLowerCase())}</b> exercises.</p>` : ''}
+      ${groups[0]?.gram ? `<a class="link" href="#/grammar">Review the grammar lesson</a>` : ''}` : ''}
+    ${open.length ? `<h2 class="sec">To fix · ${open.length}</h2><ul class="mklist">${open.map(x => item(x, false)).join('')}</ul>` : ''}
+    ${fixed.length ? `<h2 class="sec">Fixed lately</h2><ul class="mklist">${fixed.map(x => item(x, true)).join('')}</ul>` : ''}
+  </div>`, 'progress');
+  actions.fixnow = () => startFix();
+  actions.say = d => { const x = cd.cards.find(c2 => c2.id === d.id); if (x) speak(x); };
+}
 async function renderProgress() {
   loading();
   await ensureCourseData();
@@ -2438,6 +2535,7 @@ async function renderProgress() {
       <div><b>${learnedCount()}</b><span>phrases learned</span></div><div><b>${knownCount()}</b><span>known for good</span></div><div><b>${st.rounds}</b><span>rounds</span></div>
       <div><b>${st.best_combo}</b><span>best combo</span></div><div><b>${st.perfect}</b><span>perfect rounds</span></div><div><b>${st.blitz_best}</b><span>Blitz record</span></div>
     </div>
+    <a class="fixlink" href="#/mistakes">${IC.target}<span><b>Your mistakes</b><small>${toFix(S.cd).length ? `${plural(toFix(S.cd).length, 'phrase')} to fix` : 'Nothing to fix right now'}</small></span>${IC.arrow}</a>
     <h2 class="sec">Last 7 days</h2>
     <div class="week plan">${days.map(d => { const v = S.days[d] || 0; return `<div class="wd"><span class="wv">${v || ''}</span><span class="wb"><i class="${v >= goal() ? 'hit' : ''}" style="height:${(v / max) * 100}%"></i></span><span class="wl">${wk[new Date(d + 'T12:00').getDay()]}</span></div>`; }).join('')}
       <span class="goal" style="bottom:calc(28px + ${(goal() / max) * 110}px)">goal</span></div>

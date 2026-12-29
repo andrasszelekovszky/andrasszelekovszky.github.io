@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612291021';
-import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612291021';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612291854';
+import { sfx, confetti, kin, IC, countUp } from './fx.js?v=202612291854';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -208,7 +208,7 @@ export function buildBlitz(cards, all) {
 /* ---------- the player ---------- */
 // opts: { mode: 'lesson'|'review'|'blitz', title, color, questions, speak(card), hasVoice(card), onAnswer(card, ok), onDone(result), onQuit() }
 export function play(root, opts) {
-  const R = { qs: [...opts.questions], i: 0, combo: 0, best: 0, ok: 0, n: 0, xp: 0, wrong: new Set(), retried: new Set(), done: false, t0: Date.now(), qt: 0, sel: [] };
+  const R = { qs: [...opts.questions], i: 0, combo: 0, best: 0, ok: 0, n: 0, xp: 0, wrong: new Set(), retries: new Map(), done: false, t0: Date.now(), qt: 0, sel: [] };
   const blitz = opts.mode === 'blitz';
   const rush = opts.mode === 'rush';
   let timer = null, qTimer = null, recog = null;
@@ -474,14 +474,24 @@ export function play(root, opts) {
     } else {
       R.combo = 0; R.wrong.add(x.card.id);
       sfx('bad');
-      if (!blitz && !rush && !R.retried.has(x.card.id)) { R.retried.add(x.card.id); R.qs.push({ ...x, retry: true, gold: false }); }
+      // A missed phrase comes back: three questions later, then once more at the end if it is missed again.
+      const n = R.retries.get(x.card.id) || 0;
+      if (!blitz && !rush && n < 2) {
+        R.retries.set(x.card.id, n + 1);
+        R.qs.splice(n === 0 ? Math.min(R.qs.length, R.i + 4) : R.qs.length, 0, { ...x, retry: true, gold: false });
+      }
     }
     comboUI();
     setKin(ok ? (R.combo >= 3 ? 'fire happy' : 'happy') : 'sad');
     const picked = x.kind === 'spot' ? $$('.spot .sw')[i] : i >= 0 ? $$('.opt')[i] : x.kind === 'build' ? $('#ans') : null;
     if (picked) { picked.classList.add(ok ? 'pop' : 'shake'); }
     if (ok && blitz) flyXp(picked || $('#pk'), pts);
-    if (!x.retry) opts.onAnswer(x.card, ok);
+    const given = x.kind === 'build' ? R.sel.map(k => x.tiles[k]).join(' ')
+      : x.kind === 'dict' ? ($('#dict')?.value || '').trim()
+      : x.kind === 'say' ? (x.said || '')
+      : x.kind === 'spot' ? (i >= 0 ? String(x.words?.[i]?.w ?? x.words?.[i] ?? '') : '')
+      : x.options && i >= 0 ? x.options[i] : '';
+    opts.onAnswer(x.card, ok, { kind: x.kind, given, expected: x.kind === 'spot' ? (x.hit || []).map(j => x.words?.[j]?.w ?? x.words?.[j]).join(' ') : x.answer || x.card.front, retry: !!x.retry });
     if (blitz) { setTimeout(() => { R.i++; ask(); }, ok ? 260 : 700); return; }
     if (x.kind === 'dict') { const d = $('#dict'); d.disabled = true; d.classList.add(ok ? 'ok' : 'no'); $('#chk').hidden = true; }
     if (x.kind !== 'mean' && x.kind !== 'hear') opts.speak(x.card, x.ear ? { ...(x.ear.noise ? { noise: true } : {}), ...(ok ? {} : { rate: 0.85 }) } : null);
