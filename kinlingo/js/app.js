@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292000';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292000';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292000';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292000';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612292000';
-import { figure, dropFigures } from './figs.js?v=202612292000';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292000';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292000';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292000';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292007';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292007';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292007';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292007';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292007';
+import { figure, dropFigures } from './figs.js?v=202612292007';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292007';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292007';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292007';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -82,6 +82,19 @@ function paintJobs() {
   if (!el) { el = document.createElement('div'); el.id = 'jobs'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   const list = [...JOBS.values()];
   el.innerHTML = `<span class="jspin"></span><span>${list.length === 1 ? `Writing ${esc(list[0].label)}…` : `Writing ${list.length} things…`}</span>`;
+}
+// A banner at the top that opens something: ready writing, a game result.
+function infoBanner(title, text, url, icon = IC.check, tone = 'ok') {
+  document.getElementById('ready')?.remove();
+  const el = document.createElement(url ? 'a' : 'div');
+  el.id = 'ready';
+  el.className = tone === 'ok' ? '' : tone;
+  if (url) el.href = url;
+  el.innerHTML = `${icon}<span><b>${esc(title)}</b><small>${esc(text)}</small></span>${url ? '<em>Open</em>' : ''}`;
+  el.onclick = () => el.remove();
+  document.body.appendChild(el);
+  setTimeout(() => el.classList.add('show'), 10);
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, 9000);
 }
 function readyBanner(text, url, ok = true) {
   document.getElementById('ready')?.remove();
@@ -636,6 +649,7 @@ const routes = [
   [/^#\/progress$/, renderProgress],
   [/^#\/mistakes$/, renderMistakes],
   [/^#\/new$/, renderNewSituation],
+  [/^#\/g\/([\w-]+)$/, showGame],
   [/^#\/me$/, renderMe],
   [/^#\/story\/([\w-]+)$/, renderStory],
   [/^#\/k\/([\w-]+)$/, renderKey],
@@ -1025,7 +1039,10 @@ function listenLive() {
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'kl_games', filter: `from_user=eq.${me()}` }, ({ new: g }) => {
       if (g.status !== 'done' || g.from_seen) return;
       const p = personById(g.to_user);
-      sfx(g.winner === me() ? 'lvl' : 'coin'); toast(gameLine(g, p));
+      sfx(g.winner === me() ? 'lvl' : 'coin');
+      const t = gameNews(g, p);
+      if (!document.body.classList.contains('playing') && g.kind === 'voice' && g.result?.rating !== 'perfect' && location.hash !== `#/g/${g.id}`) go(`#/g/${g.id}`);
+      else infoBanner(t.title, t.text, `#/g/${g.id}`, IC[GAMES[g.kind].icon], g.winner === me() ? 'ok' : 'neutral');
       afterGame(g.to_user);
       if (onHome() && !document.body.classList.contains('playing')) renderHome();
     })
@@ -2643,6 +2660,22 @@ function scoreOf(list, id) {
   return { me: done.filter(g => g.winner === me()).length, them: done.filter(g => g.winner === id).length, played: done.length };
 }
 // One line that says what happened, from my side.
+const VERDICT = { perfect: 'Perfect', almost: 'Almost', again: 'Say it again', skip: "Couldn't judge" };
+// The words the listener marked as off, quoted: «Hunger» and «Durscht».
+function flagged(g) {
+  const w = String(g.payload?.front || '').split(/\s+/), idx = g.result?.words || [];
+  const list = idx.map(i => w[i]).filter(Boolean).map(x => `«${x.replace(/[.,!?;:]+$/, '')}»`);
+  return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.slice(-1)}` : list[0] || '';
+}
+// What a finished game says, for a banner or a notification, from my side.
+function gameNews(g, k) {
+  const n = firstName(k), r = g.result || {}, p = g.payload || {}, mine = g.from_user === me();
+  if (g.kind === 'voice' && mine) {
+    const off = flagged(g);
+    return { title: `${n}: ${VERDICT[r.rating] || 'listened'}`, text: [off ? `Work on ${off}.` : '', r.tip ? `“${r.tip}”` : '', r.path ? `Hear how ${n} says it.` : ''].filter(Boolean).join(' ') || `"${p.front}"` };
+  }
+  return { title: gameLine(g, k).split(': ')[0], text: gameLine(g, k).split(': ').slice(1).join(': ') };
+}
 function gameLine(g, k) {
   const n = firstName(k), mine = g.from_user === me(), r = g.result || {}, p = g.payload || {};
   if (g.status === 'open') return gameOpen(g) ? (mine ? `${GAMES[g.kind].name}: waiting for ${n}` : `${GAMES[g.kind].name}: your turn`) : `${GAMES[g.kind].name}: time ran out`;
@@ -2652,7 +2685,8 @@ function gameLine(g, k) {
   }
   if (g.kind === 'voice') {
     const verdict = { perfect: 'perfect', almost: 'almost', again: 'say it again', skip: 'could not judge' }[r.rating] || 'heard';
-    return mine ? `Say it to me: ${n} says "${verdict}"` : `Say it to me: you said "${verdict}"`;
+    const off = flagged(g);
+    return mine ? `Say it to me: ${n} says "${verdict}"${off ? ` · work on ${off}` : ''}` : `Say it to me: you said "${verdict}"`;
   }
   return mine ? (r.ok ? `Mystery phrase: ${n} guessed it` : `Mystery phrase: ${n} was stumped`) : (r.ok ? 'Mystery phrase: you guessed it' : 'Mystery phrase: it stumped you');
 }
@@ -2668,7 +2702,7 @@ function playHtml(k, list) {
     </div>
     ${waiting.map(g => `<button class="gturn" data-act="gplay" data-id="${g.id}" style="--gc:${GAMES[g.kind].c}">${IC[GAMES[g.kind].icon]}<span><b>Your turn · ${GAMES[g.kind].name}</b><small>${g.kind === 'duel' ? `Beat ${esc(firstName(k))}'s ${g.payload.score}` : g.kind === 'voice' ? `Listen to ${esc(firstName(k))} and judge` : 'Guess what it means'} · ${Math.max(1, Math.round((Date.parse(g.deadline) - Date.now()) / 36e5))} h left</small></span><em>Play</em></button>`).join('')}
     <div class="gstart">${Object.entries(GAMES).map(([kind, G]) => `<button class="gtile" data-act="gstart" data-kind="${kind}" style="--gc:${G.c}"><span class="gi">${IC[G.icon]}</span><b>${G.name}</b><small>${esc(G.line(k))}</small></button>`).join('')}</div>
-    ${list.length ? `<ul class="ghist">${list.slice(0, 6).map(g => `<li class="${g.winner === me() ? 'won' : g.winner ? 'lost' : ''}"><span>${esc(gameLine(g, k))}</span><time>${ago(g.done_at || g.created_at)}</time></li>`).join('')}</ul>` : ''}`;
+    ${list.length ? `<ul class="ghist">${list.slice(0, 6).map(g => `<li class="${g.winner === me() ? 'won' : g.winner ? 'lost' : ''}"><a href="#/g/${g.id}"><span>${esc(gameLine(g, k))}</span><time>${ago(g.done_at || g.created_at)}</time></a></li>`).join('')}</ul>` : ''}`;
 }
 // After a game changes, the person page and Learn show it straight away.
 const afterGame = id => { Object.values(homeCache).forEach(hc => { hc.games = null; }); refreshBadge(); if (location.hash === `#/p/${id}`) renderPerson(id); };
@@ -2724,9 +2758,11 @@ async function uploadClip(blob) {
 }
 
 // Say it to me: pick a phrase you learned, record it, your person judges.
-function startVoice(k) {
+function startVoice(k, presetId) {
   const cd = S.cd;
-  const pool = cd.cards.filter(x => x.status === 'active' && x.back && cd.states.get(x.id)).sort((a, b) => Date.parse(cd.states.get(b.id).last_reviewed_at || 0) - Date.parse(cd.states.get(a.id).last_reviewed_at || 0)).slice(0, 8);
+  let pool = cd.cards.filter(x => x.status === 'active' && x.back && cd.states.get(x.id)).sort((a, b) => Date.parse(cd.states.get(b.id).last_reviewed_at || 0) - Date.parse(cd.states.get(a.id).last_reviewed_at || 0)).slice(0, 8);
+  const preset = presetId && cd.cards.find(x => x.id === presetId);
+  if (preset) pool = [preset, ...pool.filter(x => x.id !== preset.id)].slice(0, 8);
   if (!pool.length) return toast('Learn a few phrases first.');
   let pick = pool[0], blob = null;
   const { el, close } = sheet(`<div class="stack gsheet"><h2>Say it to ${esc(firstName(k))}</h2>
@@ -2746,32 +2782,92 @@ function startVoice(k) {
   };
 }
 async function answerVoice(g) {
-  const p = personById(g.from_user), pl = g.payload;
+  const p = personById(g.from_user), pl = g.payload, n = firstName(p);
   const url = await signed(pl.path).catch(() => null);
-  let blob = null;
-  const { el, close } = sheet(`<div class="stack gsheet"><h2>${esc(firstName(p))} says</h2>
+  const words = String(pl.front).split(/\s+/);
+  let rating = null, blob = null;
+  const marked = new Set();
+  const { el, close } = sheet(`<div class="stack gsheet"><h2>${esc(n)} says</h2>
     <div class="gphrase"><b>${esc(pl.front)}</b><small>${esc(pl.back)}</small></div>
     ${url ? `<audio controls autoplay src="${url}"></audio>` : '<p class="mut">The recording could not be loaded.</p>'}
     <p class="glabel">How does it sound?</p>
     <div class="grate">${[['perfect', 'Perfect'], ['almost', 'Almost'], ['again', 'Say it again']].map(([v, l]) => `<button class="pick" data-r="${v}">${l}</button>`).join('')}</div>
-    <details class="gmore"><summary>Record how you say it</summary><button class="btn alt crec">${IC.mic} Tap and say it</button><div class="cout"></div><p class="mut small">It becomes ${esc(firstName(p))}'s voice for this phrase.</p></details>
-    <button class="link" data-r="skip">I can't judge this one</button></div>`);
-  clipRecorder(el, b => { blob = b; });
-  $$('[data-r]', el).forEach(b => (b.onclick = async () => {
-    const rating = b.dataset.r;
-    $$('[data-r]', el).forEach(x => (x.disabled = true));
+    <div class="gfix" hidden>
+      <p class="glabel">Show ${esc(n)} how</p>
+      <p class="mut small">1. Tap the words that sounded off</p>
+      <div class="gwords">${words.map((w, i) => `<button class="gw" data-w="${i}">${esc(w)}</button>`).join('')}</div>
+      <p class="mut small">2. Say it the right way: your recording becomes ${esc(n)}'s voice for this phrase</p>
+      <button class="btn alt crec">${IC.mic} Say it the right way</button><div class="cout"></div>
+      <label class="small">3. A tip, if it helps<input name="tip" maxlength="140" placeholder="e.g. the ch comes from the back of the throat"></label>
+    </div>
+    <button class="btn cta" id="gdone" disabled>Send to ${esc(n)}</button>
+    <button class="link" data-skip>I can't judge this one</button></div>`);
+  const fix = $('.gfix', el), done = $('#gdone', el);
+  const label = () => { done.textContent = rating === 'perfect' ? `Send "Perfect" to ${n}` : blob || marked.size || $('input[name=tip]', el).value.trim() ? `Send the correction to ${n}` : `Send to ${n}`; };
+  $$('[data-r]', el).forEach(b => (b.onclick = () => {
+    rating = b.dataset.r;
+    $$('[data-r]', el).forEach(x => x.classList.toggle('on', x === b));
+    fix.hidden = rating === 'perfect';
+    done.disabled = false; label(); sfx('tap');
+    if (!fix.hidden) fix.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+  $$('.gw', el).forEach(b => (b.onclick = () => { const i = +b.dataset.w; marked.has(i) ? marked.delete(i) : marked.add(i); b.classList.toggle('on', marked.has(i)); label(); }));
+  $('input[name=tip]', el).oninput = label;
+  clipRecorder(el, b => { blob = b; label(); });
+  const send = async r => {
+    done.disabled = true; done.textContent = 'Sending…';
     try {
       let path = null;
-      if (blob) {
+      if (blob && r !== 'skip') {
         path = await uploadClip(blob);
         if (pl.card_id) await q(sb.from('kl_recordings').insert({ card_id: pl.card_id, recorder: me(), path, duration_ms: 0 })).catch(() => {});
       }
-      await q(sb.from('kl_games').update({ status: 'done', done_at: new Date().toISOString(), result: { rating, ...(path ? { path } : {}) }, winner: rating === 'perfect' ? g.from_user : null }).eq('id', g.id));
-      close(); sfx(rating === 'perfect' ? 'lvl' : 'coin');
-      toast(rating === 'perfect' ? `One point for ${firstName(p)}.` : 'Sent. Thanks for listening.');
+      const tip = r === 'skip' ? '' : $('input[name=tip]', el).value.trim();
+      const result = { rating: r, ...(path ? { path } : {}), ...(tip ? { tip } : {}), ...(marked.size && r !== 'perfect' && r !== 'skip' ? { words: [...marked].sort((a, b) => a - b) } : {}) };
+      await q(sb.from('kl_games').update({ status: 'done', done_at: new Date().toISOString(), result, winner: r === 'perfect' ? g.from_user : null }).eq('id', g.id));
+      close(); sfx(r === 'perfect' ? 'lvl' : 'coin');
+      toast(r === 'perfect' ? `One point for ${n}.` : r === 'skip' ? 'Thanks.' : path ? `${n} will hear your version.` : `${n} will see your correction.`);
       gain(5); afterGame(g.from_user);
-    } catch (e) { $$('[data-r]', el).forEach(x => (x.disabled = false)); fail(e); }
-  }));
+    } catch (e) { done.disabled = false; label(); fail(e); }
+  };
+  done.onclick = () => rating && send(rating);
+  $('[data-skip]', el).onclick = () => send('skip');
+}
+
+// A finished game, in full: for the voice game the correction, both recordings, and a way to try again.
+async function showGame(id) {
+  const g = await q(sb.from('kl_games').select('*').eq('id', id).single()).catch(() => null);
+  if (!g) { toast('This game is gone.'); return go('#/people'); }
+  const otherId = g.from_user === me() ? g.to_user : g.from_user;
+  if (g.status === 'open' && g.to_user === me() && gameOpen(g)) { go(`#/p/${otherId}`); return setTimeout(() => playGame(id), 600); }
+  if (location.hash !== `#/p/${otherId}`) { history.replaceState(null, '', `#/p/${otherId}`); await renderPerson(otherId); }
+  if (g.from_user === me() && !g.from_seen && g.status === 'done') q(sb.from('kl_games').update({ from_seen: true }).eq('id', id)).catch(() => {});
+  const k = personById(otherId), n = firstName(k), r = g.result || {}, pl = g.payload || {}, mine = g.from_user === me();
+  let body = '';
+  if (g.kind === 'voice') {
+    const ws = String(pl.front).split(/\s+/), off = new Set(r.words || []);
+    const [mineUrl, theirUrl] = await Promise.all([pl.path ? signed(pl.path).catch(() => null) : null, r.path ? signed(r.path).catch(() => null) : null]);
+    body = `<p class="gverdict v-${esc(r.rating || 'open')}">${g.status === 'done' ? esc(VERDICT[r.rating] || 'Heard') : `Waiting for ${esc(n)}`}</p>
+      <div class="gphrase"><b>${ws.map((w, i) => off.has(i) ? `<mark class="gflag">${esc(w)}</mark>` : esc(w)).join(' ')}</b><small>${esc(pl.back)}</small></div>
+      ${off.size ? `<p class="mut small">${mine ? `${esc(n)} marked` : 'You marked'} the words to work on.</p>` : ''}
+      ${r.tip ? `<blockquote class="gtip2">${esc(r.tip)}<cite>${mine ? esc(n) : 'You'}</cite></blockquote>` : ''}
+      ${theirUrl ? `<p class="glabel">${mine ? `How ${esc(n)} says it` : 'How you said it'}</p><audio controls ${mine ? 'autoplay' : ''} src="${theirUrl}"></audio>` : ''}
+      ${mineUrl ? `<p class="glabel">${mine ? 'How you said it' : `How ${esc(n)} said it`}</p><audio controls src="${mineUrl}"></audio>` : ''}
+      ${mine && g.status === 'done' ? `<button class="btn cta" data-g="again">${IC.mic} Try it again for ${esc(n)}</button>${pl.card_id && S.cd?.cards.some(x => x.id === pl.card_id) ? `<button class="btn alt" data-g="practise">Practise this phrase</button>` : ''}` : ''}`;
+  } else if (g.kind === 'duel') {
+    const a = mine ? pl.score : r.score, b = mine ? r.score : pl.score;
+    body = `<p class="gverdict ${g.winner === me() ? 'v-perfect' : g.winner ? 'v-again' : ''}">${g.status !== 'done' ? `Waiting for ${esc(n)}` : g.winner === me() ? 'You won' : g.winner ? `${esc(n)} won` : 'Draw'}</p>
+      <div class="board"><div class="bside">${avatar(S.profile)}<b>${a ?? '–'}</b><small>You</small></div><div class="bmid"><span>Blitz duel</span><small>right answers in 60 s</small></div><div class="bside">${avatar(k)}<b>${b ?? '–'}</b><small>${esc(n)}</small></div></div>
+      ${g.status === 'done' ? `<button class="btn cta" data-g="rematch">${IC.bolt} Rematch</button>` : ''}`;
+  } else {
+    body = `<p class="gverdict ${g.winner === me() ? 'v-perfect' : g.winner ? 'v-again' : ''}">${g.status !== 'done' ? `Waiting for ${esc(n)}` : r.ok ? (mine ? `${esc(n)} guessed it` : 'You guessed it') : (mine ? `${esc(n)} was stumped` : 'It stumped you')}</p>
+      <div class="gphrase"><b>${esc(pl.front)}</b><small>${esc(pl.back)}</small></div>
+      ${r.picked && !r.ok ? `<p class="mut">${mine ? esc(n) : 'You'} picked “${esc(r.picked)}”.</p>` : ''}`;
+  }
+  const { el, close } = sheet(`<div class="stack gsheet"><h2>${GAMES[g.kind].name} with ${esc(n)}</h2>${body}<button class="btn alt" data-close>Close</button></div>`);
+  $('[data-g=again]', el)?.addEventListener('click', () => { close(); startVoice(k, pl.card_id); });
+  $('[data-g=practise]', el)?.addEventListener('click', () => { close(); const c2 = S.cd.cards.find(x => x.id === pl.card_id); runRound('review', 'One phrase', [buildEar([c2], S.cd.cards)[0], ...buildReview([c2], S.cd.cards)].filter(Boolean)); });
+  $('[data-g=rematch]', el)?.addEventListener('click', () => { close(); startDuel(k); });
 }
 
 // Mystery phrase: write a phrase in their language; they guess the meaning from four.
@@ -2830,7 +2926,7 @@ function gamesHome(list) {
   return list.map(g => {
     const p = personById(g.from_user === me() ? g.to_user : g.from_user);
     if (g.to_user === me()) return `<button class="gturn" data-act="gplay" data-id="${g.id}" style="--gc:${GAMES[g.kind].c}">${IC[GAMES[g.kind].icon]}<span><b>${esc(firstName(p))} · ${GAMES[g.kind].name}</b><small>${g.kind === 'duel' ? `Scored ${g.payload.score}. Beat it.` : g.kind === 'voice' ? 'Listen and say if it sounds right' : 'Guess what it means'}</small></span><em>Play</em></button>`;
-    return `<div class="gres ${g.winner === me() ? 'won' : g.winner ? 'lost' : ''}">${IC[GAMES[g.kind].icon]}<span>${esc(gameLine(g, p))}</span><a href="#/p/${p?.id}">Rematch</a><button class="ib" data-act="gseen" data-id="${g.id}" aria-label="Dismiss">${IC.x}</button></div>`;
+    return `<div class="gres ${g.winner === me() ? 'won' : g.winner ? 'lost' : ''}">${IC[GAMES[g.kind].icon]}<span>${esc(gameLine(g, p))}</span><a href="#/g/${g.id}">See</a><button class="ib" data-act="gseen" data-id="${g.id}" aria-label="Dismiss">${IC.x}</button></div>`;
   }).join('');
 }
 
