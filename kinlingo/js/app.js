@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291957';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291957';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291957';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291957';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612291957';
-import { figure, dropFigures } from './figs.js?v=202612291957';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612291957';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291957';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291957';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612292000';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612292000';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612292000';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612292000';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612292000';
+import { figure, dropFigures } from './figs.js?v=202612292000';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612292000';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612292000';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612292000';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -1043,6 +1043,12 @@ async function homeExtras(c) {
     q(sb.from('kl_challenges').select('*').or(`to_user.eq.${me()},from_user.eq.${me()}`).gte('created_at', new Date(Date.now() - 3 * 864e5).toISOString()).order('created_at', { ascending: false })),
     partner ? duoStreak(partner.id) : null,
   ]);
+  // voices recorded for you since the app opened: picked up here, so they show on Learn without a reload
+  const cd0 = S.cd;
+  if (cd0?.recs) {
+    const fresh = await q(sb.from('kl_recordings').select('id,card_id,recorder,path,created_at,kl_cards!inner(course_id)').eq('kl_cards.course_id', cd0.courseId).neq('recorder', me()).order('created_at', { ascending: false }).limit(60)).catch(() => []);
+    fresh.forEach(r => { const l = cd0.recs.get(r.card_id) || []; if (!l.some(x => x.id === r.id)) { l.push(r); cd0.recs.set(r.card_id, l); } });
+  }
   const games = await q(sb.from('kl_games').select('*').or(`and(to_user.eq.${me()},status.eq.open),and(from_user.eq.${me()},status.eq.done,from_seen.eq.false)`).order('created_at', { ascending: false }).limit(8)).catch(() => []);
   return { soc, nudges, requests, challenges, duo, partner, games: games.filter(g => g.from_user === me() || gameOpen(g)) };
 }
