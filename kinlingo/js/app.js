@@ -1,12 +1,12 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612171401';
-import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612171401';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612171401';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612171401';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612171401';
-import { figure, dropFigures } from './figs.js?v=202612171401';
-import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612171401';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612171401';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612171401';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612291007';
+import { sb, q, ai, naturalVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612291007';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612291007';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612291007';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612291007';
+import { figure, dropFigures } from './figs.js?v=202612291007';
+import { sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe } from './fx.js?v=202612291007';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612291007';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612291007';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -829,27 +829,32 @@ function mission(cd) {
   return { ...m, card: cd.cards.find(x => x.id === m.id), key };
 }
 
-function header(c, cd) {
-  const learned = learnedCount(), total = cd.cards.filter(x => x.status === 'active').length;
+function header(c, cd, greet = '') {
+  const learned = learnedCount();
   const pct = Math.min(1, todayXp() / goal());
-  const L = level(), st = streakOf(S.stats), due = dueCards(cd).length;
-  return `<header class="top"><div class="wrap">
-    <div class="bar">
-      <button class="brand" data-act="switch">${logo()} ${esc(c.target_name)}${c.dialect ? ` · ${esc(c.dialect)}` : ''}${S.courses.length > 1 ? ' ⇄' : ''}</button>
+  const st = streakOf(S.stats);
+  return `<header class="top home"><div class="wrap">
+    <div class="hstats">
+      <button class="langchip" data-act="switch" aria-label="Change language">${logo()}<span>${esc(c.target_name)}${S.courses.length > 1 ? ' ⇄' : ''}</span></button>
+      <span class="hstat fire ${st ? 'on' : ''}" title="Day streak">${IC.fire}<b>${st}</b></span>
+      <span class="hstat words" title="Phrases learned">${IC.book || IC.repeat}<b id="hcount" data-to="${learned}">${S.lastLearned ?? learned}</b></span>
+      <span class="xp" title="${todayXp()} of ${goal()} XP today"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="var(--soft)" stroke-width="6"/><circle cx="20" cy="20" r="15" fill="none" stroke="var(--c-lagoon)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(pct * 94.2).toFixed(1)} 94.2" transform="rotate(-90 20 20)"/></svg><b>${todayXp()}</b></span>
       <button class="ib" data-act="snd" aria-label="Sound">${prefs.fx ? IC.spk : IC.mute}</button>
     </div>
-    <div class="hero">
-      <div class="count"><span id="hcount" data-to="${learned}">${S.lastLearned ?? learned}</span><small>phrases learned · ${Math.max(0, total - learned)} to discover</small></div>
-      <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="10"/>
-        <circle cx="50" cy="50" r="42" fill="none" stroke="var(--yel)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(pct * 264).toFixed(1)} 264"/></svg>
-        <b><span>${todayXp()}</span>/ ${goal()} XP</b></div>
-    </div>
-    <div class="chips">
-      <span class="chip">${IC.fire} ${st} day streak${S.stats.shield ? ` · ${IC.shield} ${S.stats.shield} saved` : ''}</span>
-      <span class="chip">${IC.bolt} Level ${L.l} · ${L.t}</span>
-      <span class="chip">${IC.repeat} ${due} to repeat</span>
-    </div>
+    ${greet}
   </div></header>`;
+}
+
+// The situation cards on Learn: one postcard per part of life, with a stamp for progress.
+function postcards(cd, max = 4) {
+  const list = situations(cd).map((s2, i) => ({ s: s2, i, ...situationStats(s2, cd) })).filter(x => x.cards.length);
+  const order = list.filter(x => !x.mastered && x.seen).concat(list.filter(x => !x.seen), list.filter(x => x.mastered));
+  return order.slice(0, max).map((x, n) => {
+    const sample = x.next || x.cards[0];
+    return `<a class="pcd" href="#/s/${x.s.id}" style="--c:${PATH_COLORS[x.i % PATH_COLORS.length]};--r:${[-1.6, 1.2, -.8, 1.6][n % 4]}deg">
+      <span class="pci">${sitIcon(x.s)}</span><span class="stamp ${x.mastered ? 'ok' : ''}">${x.mastered ? IC.check : `${x.known}/${x.cards.length}`}</span>
+      <b>${esc(x.s.title)}</b>${sample ? `<em>${esc(sample.front)}</em>` : ''}</a>`;
+  }).join('');
 }
 
 // Learn: one session to start, the rest in Explore. Drawn at once from what is on the
@@ -866,6 +871,22 @@ async function homeExtras(c) {
     partner ? duoStreak(partner.id) : null,
   ]);
   return { soc, nudges, requests, challenges, duo, partner };
+}
+// The "today" card takes the colour and icon of the situation it brings new phrases from.
+function todaySit(cd, pl) {
+  const name = pl?.newFrom?.[0];
+  const list = situations(cd);
+  const i = name ? list.findIndex(x => x.title === name) : -1;
+  return i < 0 ? null : { s: list[i], i };
+}
+const todayColor = (cd, pl) => { const t = todaySit(cd, pl); return t ? PATH_COLORS[t.i % PATH_COLORS.length] : 'var(--c-lagoon)'; };
+const todayIcon = (cd, pl) => { const t = todaySit(cd, pl); return t ? sitIcon(t.s) : IC.repeat; };
+function todayTitle(pl) {
+  const fresh = pl.fresh.length, due = pl.due.length;
+  if (fresh && pl.newFrom?.length) return `${plural(fresh, 'new phrase')} for ${pl.newFrom[0].replace(/^./, ch => ch.toLowerCase())}`;
+  if (fresh) return `${plural(fresh, 'new phrase')} for today`;
+  if (due) return `Repeat ${plural(due, 'phrase')} before they fade`;
+  return 'A mixed review of everything you know';
 }
 const onHome = () => !location.hash || location.hash === '#/today';
 const sessionsToday = () => Number(localStorage.getItem(`kl.sess.${ymd()}`) || 0);
@@ -1009,9 +1030,8 @@ async function renderHome(fresh) {
   const maxWeek = Math.max(1, ...week.map(w => w.week || 0));
   const row = (ic, t) => `<li>${ic}<span>${t}</span></li>`;
 
-  view(`${header(c, cd)}
+  view(`${header(c, cd, `<div class="hi"><div><h1>${esc(hello)},<br>${esc(firstName(S.profile))}.</h1><p>${esc(tip)}</p></div>${kin(mood)}</div>`)}
   <div class="wrap" id="home">
-    <div class="greet">${kin(mood)}<div class="bub">${esc(hello)} ${esc(firstName(S.profile))}! ${esc(tip)}</div></div>
 
     ${planNudge()}
     ${(x.nudges || []).map(n => { const p = personById(n.from_user); return `<div class="dlg">${avatar(p)}<div class="b2"><small>${esc(firstName(p))} ${n.kind === 'cheer' ? 'cheers you on' : 'nudges you'}</small><b class="msg">${esc(n.message || (n.kind === 'cheer' ? 'Proud of you.' : 'Time for your phrases?'))}</b><button class="ib" data-act="seen" data-id="${n.id}" aria-label="Dismiss">${IC.x}</button></div></div>`; }).join('')}
@@ -1024,8 +1044,11 @@ async function renderHome(fresh) {
       <button class="btn" type="submit">Write my course</button></form>` : `
     ${ritual ? ritualCard(ritual) : ''}
     ${done && !ritual ? `<section class="session did compact"><span class="donehead">${IC.check}<b>Today's session is done</b></span><p>${pl.due.length || pl.fresh.length ? `${plural(pl.due.length + pl.fresh.length, 'phrase')} ready if you want more.` : 'Everything is fresh in your memory.'}</p><button class="btn alt" data-act="session">One more session · ${pl.mins} min</button></section>` : `
-    <section class="session ${ritual ? 'second' : ''}">
-      <span class="lbl">Today's session · about ${pl.mins} min</span>
+    <section class="session today ${ritual ? 'second' : ''}" style="--c:${todayColor(cd, pl)}">
+      <div class="tart" aria-hidden="true"><i class="sun"></i><span class="big">${todayIcon(cd, pl)}</span><i class="hill"></i></div>
+      <div class="tbody">
+      <span class="lbl">Today · about ${pl.mins} min</span>
+      <h2>${esc(todayTitle(pl))}</h2>
       <ul>
         ${pl.due.length ? row(IC.repeat, `Repeat ${plural(pl.due.length, 'phrase')}`) : ''}
         ${pl.heard.length ? row(IC.pen, `${plural(pl.heard.length, 'phrase')} you heard at work`) : ''}
@@ -1036,7 +1059,7 @@ async function renderHome(fresh) {
         ${!pl.due.length && !pl.fresh.length ? row(IC.check, 'Every phrase discovered: a mixed review') : ''}
       </ul>
       <button class="btn big ${ritual ? 'alt' : 'cta'}" data-act="session">${ritual ? "Today's session" : 'Start'}</button>
-      ${(S.profile.shifts || []).length ? '' : `<a class="link small" href="#/me">${IC.clock} Add your work shifts for a 3-minute briefing before each one</a>`}
+      </div>
     </section>`}`}
 
     ${openCh.map(ch => { const p = personById(ch.from_user); const h = Math.max(1, Math.round((Date.parse(ch.deadline) - Date.now()) / 36e5)); return `<div class="mission challenge"><span class="lbl">${esc(firstName(p))} challenges you · ${h} h left</span><p>Get <b>${ch.target}</b> right in one Blitz.</p><button class="did" data-act="blitz">Accept: start Blitz</button></div>`; }).join('')}
@@ -1050,7 +1073,8 @@ async function renderHome(fresh) {
 
     ${recapDay && !empty && done ? `<div class="mission recap"><span class="lbl">Your week in Kinlingo</span><p>${plural(weekXp(), 'XP', 'XP')} this week, ${plural(learnedCount(), 'phrase')} learned so far.</p><div class="row2"><button class="did" data-act="recap">Share my week</button><button class="did ghost" data-act="norecap">Later</button></div></div>` : ''}
 
-    ${empty ? '' : `<a class="explore-link" href="#/explore">${IC.compass}<span><b>Explore</b><small>Situations, grammar path, keys, Blitz and Morning rush</small></span>${IC.arrow}</a>`}
+    ${empty ? '' : `<div class="sechead"><h2 class="sec">Your life, in postcards</h2><a href="#/explore">See all</a></div>
+    <div class="pcards2">${postcards(cd)}</div>`}
 
     <h2 class="sec">This week</h2>
     ${duo ? `<div class="duo"><span class="flame ${duo.n ? 'on' : ''}">${IC.fire}<b>${duo.n}</b></span><span><b>${duo.n ? `${plural(duo.n, 'day')} in a row with ${esc(firstName(partner))}` : `Start a streak with ${esc(firstName(partner))}`}</b>
@@ -1224,7 +1248,7 @@ async function shareWeek() {
   const x = cv.getContext('2d');
   x.fillStyle = '#1a7fe8'; x.fillRect(0, 0, W, H);
   x.fillStyle = '#ffffff'; x.textBaseline = 'top';
-  const font = (w, px) => `${w} ${px}px Archivo, system-ui, sans-serif`;
+  const font = (w, px) => `${w} ${px}px ${w >= 700 ? 'Bricolage' : 'Inter'}, system-ui, sans-serif`;
   x.font = font(800, 56); x.fillText('Kinlingo', 90, 90);
   x.font = font(400, 40); x.globalAlpha = .85; x.fillText(`${c.target_name}${c.dialect ? ' · ' + c.dialect : ''}`, 90, 170); x.globalAlpha = 1;
   x.font = font(800, 220); x.fillText(String(weekXp()), 90, 300);

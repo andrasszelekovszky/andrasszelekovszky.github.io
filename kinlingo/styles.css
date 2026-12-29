@@ -1,4 +1,18 @@
-/* Kinlingo: the look of Kislábuj (Archivo, white page, flat warm cards,
+/* Kinlingo type: Bricolage Grotesque for display, Inter for reading. Both served from fonts/ so the phone apps work offline. */
+@font-face { font-family: 'Bricolage'; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/bricolage-grotesque-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Bricolage'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/bricolage-grotesque-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Bricolage'; font-style: normal; font-weight: 800; font-display: swap; src: url(fonts/bricolage-grotesque-latin-800-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Bricolage'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/bricolage-grotesque-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Bricolage'; font-style: normal; font-weight: 800; font-display: swap; src: url(fonts/bricolage-grotesque-latin-ext-800-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/inter-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/inter-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-ext-600-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/inter-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+
+/* Kinlingo: the look of Kislábuj (Inter, white page, flat warm cards,
    bright azure header, mango accents, 3D buttons, Kin the chameleon with moods). */
 :root {
   color-scheme: light dark;
@@ -53,13 +67,13 @@
 html, body { margin: 0; }
 body {
   background: var(--page); color: var(--ink);
-  font: 400 16px/1.5 Archivo, system-ui, sans-serif;
+  font: 400 16px/1.5 Inter, system-ui, sans-serif;
   overflow-x: clip; -webkit-tap-highlight-color: transparent;
   padding-bottom: calc(80px + env(safe-area-inset-bottom));
 }
 body.playing { padding-bottom: 20px; }
 main { outline: none; }
-h1, h2, h3 { margin: 0; line-height: 1.08; font-weight: 700; letter-spacing: -.01em; }
+h1, h2, h3 { margin: 0; line-height: 1.05; font-family: var(--display); font-weight: 800; letter-spacing: -.02em; }
 h1 { font-size: var(--t-3xl); }
 p { margin: 0; }
 a { color: var(--link); }
@@ -1166,3 +1180,117 @@ mark { background: none; color: var(--mark); font-weight: 700; text-decoration: 
 .foot a, .foot .link, .pfaq a { color: var(--mut); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .foot .link { display: inline; min-height: 0; padding: 0; font-size: inherit; }
 .foot .link { color: var(--bad); }
+
+/* ======================================================================
+   2026-12 redesign: bolder type, a light top with one row of stats, a big
+   greeting, an illustrated "today" card and situations as postcards.
+   Inspired by game-like learning apps (one big action, stats as icons,
+   progress you can see), in Kinlingo's own colours.
+   ====================================================================== */
+:root {
+  --display: Bricolage, Inter, system-ui, sans-serif;
+  --page: light-dark(#ffffff, #0b1020);
+  --bg: light-dark(#ffffff, #0b1020);
+  --card: light-dark(#f1f5f9, #151c31);
+  --soft: light-dark(#e4ebf1, #232c45);
+  --line: light-dark(#dfe7ee, #263052);
+  --ink: light-dark(#0f1b24, #f3f5fb);
+  --mut: light-dark(#4f5f6b, #a6aec6);
+}
+body { font-feature-settings: 'cv11', 'ss01'; }
+.btn { font-family: var(--display); font-weight: 800; border-radius: 16px; letter-spacing: -.005em; box-shadow: 0 4px 0 var(--brand-d); }
+.btn:active { transform: translateY(3px); }
+.btn.cta { box-shadow: 0 4px 0 #b9470a; }
+.btn.alt { box-shadow: 0 4px 0 var(--line-strong); }
+.sec { font-size: 22px; }
+
+/* light top for every screen */
+.top { background: var(--bg); color: var(--ink); padding-bottom: 8px; }
+.top .ib, .top .brand, .top .logo { color: var(--ink); }
+.top.slim h1 { font-size: 36px; }
+.top.slim p { color: var(--mut); opacity: 1; }
+.top .kin .branch { stroke: color-mix(in srgb, var(--ink) 25%, transparent); }
+
+/* Learn: stats row */
+.top.home { padding-bottom: 0; }
+.hstats { display: flex; align-items: center; gap: 6px; margin-inline: -4px; }
+.langchip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px 4px 4px; border-radius: 99px; background: var(--card); font: 700 15px var(--display); max-width: 56%; }
+.langchip .logo { width: 30px; height: 30px; }
+.langchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hstat { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; font: 800 19px var(--display); color: var(--mut2); }
+.hstat svg { width: 22px; height: 22px; }
+.hstat.fire.on { color: #ff7a1a; }
+.hstat.words { color: var(--c-lagoon); }
+.xp { position: relative; width: 40px; height: 40px; margin-left: auto; display: grid; place-items: center; }
+.xp svg { position: absolute; inset: 0; width: 40px; height: 40px; }
+.xp b { position: relative; font: 800 12px var(--display); color: var(--c-lagoon); }
+
+/* Learn: big greeting with Kin */
+.hi { display: grid; grid-template-columns: minmax(0, 1fr) 112px; align-items: end; gap: 8px; margin: 18px 0 4px; }
+.hi h1 { font-size: 42px; line-height: .98; }
+.hi p { margin-top: 10px; color: var(--mut); font-size: 16px; max-width: 32ch; }
+.hi .kin { width: 112px; margin-bottom: -6px; }
+
+/* Learn: today card */
+.session.today { --c: var(--c-lagoon); background: var(--card); color: var(--ink); padding: 0; overflow: hidden; gap: 0; border-radius: 28px; }
+.session.today .tart { position: relative; height: 112px; background: var(--c); overflow: hidden; }
+.session.today .tart .sun { position: absolute; width: 132px; height: 132px; border-radius: 50%; right: -26px; top: -46px; background: #ffc531; }
+.session.today .tart .hill { position: absolute; left: -10%; right: -10%; bottom: -70px; height: 110px; border-radius: 50%; background: color-mix(in srgb, var(--c) 70%, #000); opacity: .45; }
+.session.today .tart .big { position: absolute; left: 20px; bottom: 18px; width: 64px; height: 64px; border-radius: 20px; background: #fff; color: var(--c); display: grid; place-items: center; box-shadow: 0 5px 0 color-mix(in srgb, var(--c) 55%, #000); z-index: 1; }
+.session.today .tart .big svg { width: 34px; height: 34px; }
+.session.today .tbody { padding: 16px 18px 18px; display: grid; gap: 10px; }
+.session.today .lbl { color: var(--c); }
+.session.today h2 { font-size: 25px; line-height: 1.08; }
+.session.today ul { gap: 6px; }
+.session.today li { font-size: 14px; font-weight: 600; color: var(--mut); }
+.session.today li svg { width: 18px; height: 18px; color: var(--c); opacity: 1; }
+.session.today .btn.cta { margin-top: 4px; }
+
+/* Learn: postcards */
+.sechead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 26px 0 12px; }
+.sechead .sec { margin: 0; }
+.sechead a { font-weight: 700; text-decoration: none; color: var(--link); white-space: nowrap; }
+.pcards2 { display: grid; gap: 12px; }
+.pcd { --c: var(--c-lagoon); position: relative; display: block; text-decoration: none; color: #fff; background: var(--c); border-radius: 22px; padding: 16px 92px 16px 16px; min-height: 96px;
+  transform: rotate(var(--r, 0deg)); box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 60%, #000); transition: transform .15s var(--ease); }
+.pcd:active { transform: rotate(0deg) translateY(2px); }
+.pcd b { display: block; font: 800 20px/1.1 var(--display); }
+.pcd em { display: block; margin-top: 8px; font-style: normal; font-weight: 600; font-size: 15px; opacity: .9; }
+.pcd .pci { position: absolute; left: auto; right: 16px; bottom: 14px; width: 30px; height: 30px; opacity: .85; }
+.pcd .pci svg { width: 30px; height: 30px; }
+.pcd .stamp { position: absolute; right: 12px; top: 12px; border: 2.5px dashed currentColor; border-radius: 10px; padding: 4px 8px; font: 800 14px var(--display); transform: rotate(7deg); }
+.pcd .stamp.ok svg { width: 18px; height: 18px; display: block; }
+@media (prefers-color-scheme: dark) { .pcd { color: #0b1020; } .session.today .tart .big { background: #0b1020; } }
+@media (prefers-reduced-motion: reduce) { .pcd { transform: none; } }
+
+/* Explore: zones as clean sheets, situations as postcards */
+.xnav a { font-family: var(--display); font-weight: 800; font-size: 15px; background: var(--card); color: var(--ink); }
+.xsec { background: var(--bg); box-shadow: inset 0 0 0 2px var(--line); border-radius: 28px; }
+.xhead { background: var(--bg); border-bottom: 2px solid var(--line); }
+.xhead h2 { font-size: 26px; }
+.xhead h2 small { background: color-mix(in srgb, var(--xc) 14%, var(--bg)); font-family: Inter; }
+.xi { border-radius: 14px; box-shadow: 0 3px 0 color-mix(in srgb, var(--xc) 60%, #000); }
+.path { background: var(--pc); color: #fff; box-shadow: 0 4px 0 color-mix(in srgb, var(--pc) 60%, #000); border-radius: 22px; min-height: 160px; }
+.path:nth-child(4n+1) { transform: rotate(-1.2deg); } .path:nth-child(4n+2) { transform: rotate(1deg); }
+.path:nth-child(4n+3) { transform: rotate(.8deg); } .path:nth-child(4n) { transform: rotate(-.8deg); }
+.path .pt { background: #fff; color: var(--pc); border-radius: 14px; }
+.path h3 { font-size: 19px; font-weight: 800; }
+.path small, .path small b { color: inherit; opacity: .92; }
+.path .pb { background: rgb(255 255 255 / .3); } .path .pb i { background: #fff; }
+.path.done { box-shadow: 0 4px 0 color-mix(in srgb, var(--pc) 60%, #000), inset 0 0 0 3px #fff; }
+.path.add { transform: none; box-shadow: inset 0 0 0 2px var(--line); }
+@media (prefers-color-scheme: dark) { .path:not(.add) { color: #0b1020; } .path .pb { background: rgb(0 0 0 / .2); } .path .pb i { background: #0b1020; } }
+
+/* lessons: the phrase in the display face */
+.qp h2, .intro h2, .iw b { font-family: var(--display); font-weight: 800; letter-spacing: -.02em; }
+
+/* lesson screens: bolder labels and a new-phrase card that feels like a card you collect */
+.qk { font-family: var(--display); font-weight: 800; font-size: 14px; padding: 6px 12px; }
+.qs { font-family: var(--display); font-weight: 700; font-size: 19px; color: var(--ink); }
+.qs.new { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: #fff; background: var(--c-mango); border-radius: 99px; padding: 5px 12px; margin: 8px 0 10px; }
+.intro { background: var(--bg); border: 2px solid var(--line); border-radius: 26px; box-shadow: 0 5px 0 var(--line); padding: 20px; }
+.intro .mean { font-size: 19px; }
+#q .qk, #q .qs.new { width: fit-content; align-self: flex-start; justify-self: start; }
+.langchip { max-width: none; min-width: 0; flex: 0 1 auto; font-size: 14px; }
+.hstat { padding: 0 2px; flex: none; }
+.hstats .ib { flex: none; width: 40px; }
