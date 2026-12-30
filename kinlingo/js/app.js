@@ -1,14 +1,14 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612300929';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612300929';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612300929';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612300929';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612300929';
-import { figure, dropFigures } from './figs.js?v=202612300929';
-import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, kinSound, perch, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612300929';
-import { leapMode } from './leap.js?v=202612300929';
-import { dressTree, treeHTML } from './jungle.js?v=202612300929';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612300929';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612300929';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612300932';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612300932';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612300932';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612300932';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612300932';
+import { figure, dropFigures } from './figs.js?v=202612300932';
+import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, kinSound, perch, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612300932';
+import { leapMode } from './leap.js?v=202612300932';
+import { dressTree, treeHTML } from './jungle.js?v=202612300932';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612300932';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612300932';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -722,7 +722,7 @@ initEyes();
 // The 3D Kin tells us if it works on this phone, so a failure can be fixed without guessing.
 addEventListener('kin3d', e => { try { if (S.user) Promise.resolve(sb.from('kl_client_log').insert({ kind: 'kin3d', detail: { ...e.detail, ua: navigator.userAgent.slice(0, 200) } })).catch(() => {}); } catch { /* logging is best effort */ } });
 // Kin in 3D is kept aside (the graphic profile Kin is the one people preferred); 'kl.kin3d' = 'on' brings it back.
-if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612300929').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
+if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612300932').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
 const go = h => (location.hash === h ? route() : (location.hash = h));
 
 /* ---------- first lesson before an account ---------- */

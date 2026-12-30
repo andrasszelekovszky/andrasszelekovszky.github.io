@@ -52,7 +52,7 @@ const kinBox = (x, y, s) => `left:${u(x - KIN * (s > 0 ? 58 : 62) / 120)};top:${
 /** The tree as HTML. steps: from the first to the last, { id, st, title, sub, aria, color, dim, sign } */
 export function treeHTML(steps, kin, icon) {
   const n = steps.length, T = topOf(n), k = sectionsFor(n), H = FOOT - T, at = y => u(y - T), pic = (f, y, h, c = '') => `<img class="jw ${c}" alt="" decoding="async" src="${IMG(f)}" style="top:${at(y)};height:${u(h)}">`;
-  const wood = pic('ground', 640, 628) + Array.from({ length: k }, (_, i) => pic('section', JOIN - SECTION * (i + 1), SECTION)).join('') + pic('trunk', JOIN, 810) + pic('fork', 60 - SECTION * k, 208);
+  const wood = pic('ground', 640, 628) + Array.from({ length: k }, (_, i) => pic('section', JOIN - SECTION * (i + 1), SECTION, i === k - 1 ? 'end' : '')).join('') + pic('trunk', JOIN, 810, k ? '' : 'end') + pic('fork', 60 - SECTION * k, 208);
   const all = steps.every(x => x.st === 'done'), free = kin.replace('<svg ', '<svg data-free ');
   const rows = steps.map((x, p) => {
     const { s, x: X, y } = spot(p), tag = x.st === 'later' ? 'button type="button"' : `a href="#/k/${x.id}"`, end = x.st === 'later' ? 'button' : 'a';

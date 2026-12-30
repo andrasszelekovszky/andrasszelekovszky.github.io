@@ -880,6 +880,8 @@ main.enter > * { animation-fill-mode: backwards; }
 .jwood, .jlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .jwood { z-index: 1; }
 .jw { position: absolute; left: 0; width: 100%; max-width: none; display: block; }
+/* the top piece: without the vines that would hang into it from a piece above */
+.jw.end { clip-path: polygon(37% 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--u) * 24), 37% calc(var(--u) * 24)); }
 .jgrow { z-index: 2; }
 .jmask { z-index: 3; }
 .air { z-index: 6; }
