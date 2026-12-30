@@ -1,6 +1,6 @@
-import { drawHead, headSymbol, eyesAt, mouthAt } from './kinhead.js?v=202612301324';
-import { drawBody, bodySymbol } from './kinbody.js?v=202612301324';
-import { leap } from './leap.js?v=202612301324';
+import { drawHead, headSymbol, eyesAt, mouthAt } from './kinhead.js?v=202612301401';
+import { drawBody, bodySymbol } from './kinbody.js?v=202612301401';
+import { leap } from './leap.js?v=202612301401';
 // Sounds, haptics, confetti and Kin, the mascot.
 let AC = null;
 export const prefs = {
@@ -1054,7 +1054,8 @@ export const IC = {
   plus: P('<path d="M12 5v14M5 12h14"/>'),
   star: P('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor" stroke="none"/>'),
   gear: P('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
-  compass: P('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'),
+  sign: P('<path d="M5 5h11l3 2.5-3 2.5H5zM19 12.5H8L5 15l3 2.5h11zM12 2.5V5M12 10v2.5M12 17.5v4M9 21.5h6"/>'),
+  guide: P('<path d="M12 6.5C10 5 7 4.5 3.5 4.5v13.5c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5c-3.5 0-6.5.5-8.5 2zM12 6.5V20M15 9.7c.8-.2 1.6-.3 2.5-.35M15 13.2c.8-.2 1.6-.3 2.5-.35"/>'),
   key: P('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>'),
   link: P('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
   sparkle: P('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'),

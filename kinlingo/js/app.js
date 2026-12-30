@@ -1,16 +1,16 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612301324';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612301324';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612301324';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612301324';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612301324';
-import { figure, dropFigures } from './figs.js?v=202612301324';
-import { sceneHTML } from './places.js?v=202612301324';
-import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, kinSound, perch, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612301324';
-import { leapMode } from './leap.js?v=202612301324';
-import { rulePoints, sayable } from './rules.js?v=202612301324';
-import { dressTree, treeHTML } from './jungle.js?v=202612301324';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612301324';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612301324';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612301401';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612301401';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612301401';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612301401';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612301401';
+import { figure, dropFigures } from './figs.js?v=202612301401';
+import { sceneHTML } from './places.js?v=202612301401';
+import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, kinSound, perch, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612301401';
+import { leapMode } from './leap.js?v=202612301401';
+import { rulePoints, sayable } from './rules.js?v=202612301401';
+import { dressTree, treeHTML } from './jungle.js?v=202612301401';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612301401';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612301401';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -725,7 +725,7 @@ initEyes();
 // The 3D Kin tells us if it works on this phone, so a failure can be fixed without guessing.
 addEventListener('kin3d', e => { try { if (S.user) Promise.resolve(sb.from('kl_client_log').insert({ kind: 'kin3d', detail: { ...e.detail, ua: navigator.userAgent.slice(0, 200) } })).catch(() => {}); } catch { /* logging is best effort */ } });
 // Kin in 3D is kept aside (the graphic profile Kin is the one people preferred); 'kl.kin3d' = 'on' brings it back.
-if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612301324').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
+if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612301401').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
 const go = h => (location.hash === h ? route() : (location.hash = h));
 
 /* ---------- first lesson before an account ---------- */
@@ -1470,7 +1470,7 @@ async function renderExplore() {
   <nav class="xnav" aria-label="Sections">${[['sit', 'var(--c-lagoon)', 'Situations'], ['gram', 'var(--c-teal)', 'Grammar'], ['keys', 'var(--c-ochre)', 'Keys'], ['prac', 'var(--c-mango)', 'Practice']].map(([id, col, t]) => `<a href="#x-${id}" data-act="xjump" data-to="x-${id}" style="--xc:${col}">${t}</a>`).join('')}</nav>
   <div class="wrap pad xwrap">
     ${dialectCard(c)}
-    ${zone('sit', 'var(--c-lagoon)', IC.compass, 'Situations', 'Phrases for each part of your life. Tap one to learn it.', sits.length ? `${learnedSits}/${sits.length} discovered` : '', `<div class="paths">
+    ${zone('sit', 'var(--c-lagoon)', IC.sign, 'Situations', 'Phrases for each part of your life. Tap one to learn it.', sits.length ? `${learnedSits}/${sits.length} discovered` : '', `<div class="paths">
       ${sits.map(x2 => tile(x2.s, x2, PATH_COLORS[x2.i % PATH_COLORS.length])).join('')}
       ${loose.cards.length ? tile({ id: 'none', title: 'From your people', emoji: '🎁' }, loose, 'var(--c-rose)') : ''}
       <button class="path add" data-act="newsit"><span class="pt">${IC.plus}</span><span><h3>New situation</h3><small>Name it, I write it</small></span></button>
@@ -1618,9 +1618,9 @@ function dialectCard(c) {
   if (!c?.dialect) return '';
   const sh = c.dialect_for === c.dialect && c.dialect_sheet?.words?.length ? c.dialect_sheet : null;
   if (!sh?.variety) return dialectBusy.has(c.id)
-    ? `<div class="dcard">${IC.compass}<span><b>${esc(c.dialect)}</b><small>Writing your dialect guide: the words, sounds and accent of the region. About 30 seconds.</small></span></div>`
-    : `<div class="dcard wrapc">${IC.compass}<span><b>${esc(c.dialect)}</b><small>Your dialect guide: the words, sounds and accent people really use there.</small></span><button class="btn alt small" data-act="dbuild">Write it now</button></div>`;
-  return `<button class="dcard" data-act="dguide">${IC.compass}<span><b>${esc(sh.variety)}</b><small>${esc(sh.understood)}</small></span><em>Guide</em></button>`;
+    ? `<div class="dcard">${IC.guide}<span><b>${esc(c.dialect)}</b><small>Writing your dialect guide: the words, sounds and accent of the region. About 30 seconds.</small></span></div>`
+    : `<div class="dcard wrapc">${IC.guide}<span><b>${esc(c.dialect)}</b><small>Your dialect guide: the words, sounds and accent people really use there.</small></span><button class="btn alt small" data-act="dbuild">Write it now</button></div>`;
+  return `<button class="dcard" data-act="dguide">${IC.guide}<span><b>${esc(sh.variety)}</b><small>${esc(sh.understood)}</small></span><em>Guide</em></button>`;
 }
 const dialectBusy = new Set();
 // After the guide: every phrase already in the course goes into the dialect too (50 per call),
@@ -1683,7 +1683,7 @@ async function renderDialect() {
   view(`<header class="top slim"><div class="wrap"><a class="link back" href="#/explore">${IC.back} Explore</a><h1>Your dialect</h1></div></header>
   <div class="wrap pad dpage">
     <section class="dhero">
-      <span class="dico">${IC.compass}</span>
+      <span class="dico">${IC.guide}</span>
       <div><small>${esc(KIND[sh.kind] || KIND.regional_variety)}${sh.confidence === 'low' ? ' · little documented' : ''}</small>
       <h2>${esc(sh.variety)}</h2></div>
       <p class="dclamp" data-act="dmore">${esc(sh.understood)}</p>
