@@ -100,8 +100,20 @@ P=lambda x,y:f"{X(x):.0f} {Y(y):.0f}"
 L['mouthline']=f"M{P(140,455)}C{P(185,465)} {P(250,474)} {P(300,466)}C{P(314,462)} {P(322,454)} {P(328,444)}"
 L['corner']=f"M{P(318,458)}C{P(324,456)} {P(330,451)} {P(333,444)}"
 st=lambda c:f'style="fill:{c}"'
-parts=[('body','var(--kc)'),('shade','color-mix(in srgb, var(--kc) 70%, #000)'),('bellysh','color-mix(in srgb, var(--kbelly) 55%, var(--kc))'),('cream','var(--kbelly)'),('light','color-mix(in srgb, var(--kc) 55%, #fff)'),('yellow','var(--kstripe)'),('orange','var(--kband)'),('outline','color-mix(in srgb, var(--kc) 32%, #000)')]
+parts=[('body','var(--kc)'),('shade','color-mix(in srgb, var(--kc) 70%, #000)'),('bars','var(--kbar)'),('bellysh','color-mix(in srgb, var(--kbelly) 55%, var(--kc))'),('cream','var(--kbelly)'),('light','color-mix(in srgb, var(--kc) 55%, #fff)'),('yellow','var(--kstripe)'),('orange','var(--kband)'),('outline','color-mix(in srgb, var(--kc) 32%, #000)')]
 ol='color-mix(in srgb, var(--kc) 32%, #000)'
+# the dark cross bars on his back and tail have a colour of their own (--kbar): real chameleons do
+import re as _re
+from matplotlib.path import Path as _P
+_subs=_re.findall(r'M[^M]*z',L['shade']); _back=_P([(455,320),(700,280),(960,400),(1110,700),(1110,1070),(810,1070),(960,900),(985,740),(900,630),(860,635),(780,660),(680,690),(610,690),(530,600),(470,470)])
+def _mid(d):
+    n=[int(v) for v in _re.findall(r'-?\d+',d)]; x,y=n[0],n[1]; X0=[x];Y0=[y]
+    for i in range(2,len(n)-5,6): x+=n[i+4]; y+=n[i+5]; X0.append(x); Y0.append(y)
+    return ((min(X0)+max(X0))/2,(min(Y0)+max(Y0))/2,(max(X0)-min(X0))*(max(Y0)-min(Y0)))
+L['bars']=''; L['shade']=''
+for d in _subs:
+    mx,my,ar=_mid(d); on=_back.contains_point((mx,my)) and not (abs(mx-895)<70 and abs(my-930)<70)
+    L['bars' if on else 'shade']+=d
 bodyS=f'<path d="{L["crest"]}" stroke-width="4.5" stroke-linejoin="round" style="fill:color-mix(in srgb, var(--kbelly) 50%, var(--kc));stroke:color-mix(in srgb, var(--kc) 45%, #000)"/>'+''.join(f'<path d="{L[k]}" {st(c)}/>' for k,c in parts)
 bodyS+=f'<path d="{L["body"]}" fill="none" stroke-width="8" style="stroke:{ol}"/><path d="{L["mouthline"]}" fill="none" stroke-width="12" stroke-linecap="round" style="stroke:{ol}"/>'
 from branch import branch, twig, leavesL, leavesR

@@ -693,7 +693,7 @@ main.enter > * { animation-fill-mode: backwards; }
 .wrap.center > .kin { width: 150px; margin: 10px auto 0; display: block; }
 
 /* ---------- Kin the chameleon: changes colour with every language ---------- */
-:root { --kc: #2fcf6b; --kband: #0f6f78; --kstripe: #fff1b0; --kbelly: #eaf8dc; }
+:root { --kc: #2fcf6b; --kbar: #21914b; --keye: #2fcf6b; --kband: #0f6f78; --kstripe: #fff1b0; --kbelly: #eaf8dc; }
 .kin .skin, .kin .turrets circle { fill: var(--kc); }
 .kin .tail, .kin .leg { stroke: var(--kc); }
 .kin .crest, .kin .spots { fill: var(--kband); }
@@ -701,8 +701,8 @@ main.enter > * { animation-fill-mode: backwards; }
 .kin .spots { opacity: .45; }
 .kin .belly { fill: var(--kbelly); }
 .kin .tongue { stroke-dasharray: 30; stroke-dashoffset: 30; }
-.kin.fire { --kc: #ff8a1f; --kband: #c0341b; --kstripe: #fff0a0; --kbelly: #ffe9cc; }
-.kin.sad { --kc: #8a94a8; }
+.kin.fire { --kc: #ff8a1f; --kbar: #b36116; --keye: #ff8a1f; --kband: #c0341b; --kstripe: #fff0a0; --kbelly: #ffe9cc; }
+.kin.sad { --kc: #8a94a8; --kbar: #616876; --keye: #8a94a8; }
 .kin .tail { transform-box: fill-box; transform-origin: left center; }
 /* the tail holds on to the branch: it doesn't swing */
 @keyframes curl { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
@@ -1663,10 +1663,12 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 
 /* Kin's colours glide from one combination to the next */
 @property --kc { syntax: '<color>'; inherits: true; initial-value: #2fcf6b; }
+@property --kbar { syntax: '<color>'; inherits: true; initial-value: #21914b; }
+@property --keye { syntax: '<color>'; inherits: true; initial-value: #2fcf6b; }
 @property --kband { syntax: '<color>'; inherits: true; initial-value: #0f6f78; }
 @property --kstripe { syntax: '<color>'; inherits: true; initial-value: #fff1b0; }
 @property --kbelly { syntax: '<color>'; inherits: true; initial-value: #eaf8dc; }
-.kin { transition: --kc .55s ease, --kband .55s ease, --kstripe .55s ease, --kbelly .55s ease; }
+.kin { transition: --kc .55s ease, --kbar .55s ease, --keye .55s ease, --kband .55s ease, --kstripe .55s ease, --kbelly .55s ease; }
 /* leaves on his branch, moving in a breeze */
 .kin .leaf { transform-box: view-box; animation: sway 3.6s ease-in-out infinite; }
 .kin .l1 { transform-origin: 17px 82px; }
@@ -1690,7 +1692,7 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 .kin .foot3.far .palm { fill: color-mix(in srgb, var(--kc) 82%, #000); }
 .pk .kin .seam, .pk .kin .nail { display: none; }
 /* when Kin runs through all his shades, colours switch fast */
-.kin.shades { transition: --kc .07s linear, --kband .07s linear, --kstripe .07s linear, --kbelly .07s linear; }
+.kin.shades { transition: --kc .07s linear, --kbar .07s linear, --keye .07s linear, --kband .07s linear, --kstripe .07s linear, --kbelly .07s linear; }
 /* the word Kin hunts: it buzzes like a fly */
 .cword.fly { transition: none; }
 .cword.fly::before, .cword.fly::after { content: ''; position: absolute; top: -11px; width: 18px; height: 12px; border-radius: 50%; background: rgb(210 232 255 / .85); border: 1.5px solid rgb(110 140 185 / .7); animation: wing .07s linear infinite alternate; }
