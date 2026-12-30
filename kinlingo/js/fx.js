@@ -1,6 +1,6 @@
-import { drawHead, headSymbol, eyesAt, mouthAt } from './kinhead.js?v=202612301036';
-import { drawBody, bodySymbol } from './kinbody.js?v=202612301036';
-import { leap } from './leap.js?v=202612301036';
+import { drawHead, headSymbol, eyesAt, mouthAt } from './kinhead.js?v=202612301101';
+import { drawBody, bodySymbol } from './kinbody.js?v=202612301101';
+import { leap } from './leap.js?v=202612301101';
 // Sounds, haptics, confetti and Kin, the mascot.
 let AC = null;
 export const prefs = {

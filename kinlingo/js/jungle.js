@@ -38,7 +38,7 @@ function lay() {
 const use = (n, style = '') => `<use href="#jg-${n}"${style ? ` style="${style}"` : ''}/>`;
 
 /* ---- the painting ---- */
-const IMG = n => `img/jungle/${n}.webp?v=6`;
+const IMG = n => `img/jungle/${n}.webp?v=7`;
 // each plant: width, height, and where its root is on it (0 to 1)
 const ART = { bough: [216, 118, 0.019, 0.559], clumpA:[226.0, 158.0, 0.85, 0.81], clumpB:[236.5, 138.0, 0.782, 0.717], clumpC:[141.5, 92.0, 0.219, 0.723], orchid:[50.5, 90.0, 0.554, -0.117], mossA:[46.5, 126.0, 0.473, 0.04], mossB:[43.0, 50.5, 0.5, 0.079], star:[53.5, 62.0, 0.533, 0.573], bromPink:[56.0, 53.5, 0.562, 0.86], bromRed:[90.5, 91.0, 0.525, 0.709], mossC:[36.5, 120.5, 0.438, 0.066], airB:[61.5, 106.0, 0.504, 0.245], coral:[35.5, 81.0, 0.38, 0.025], pine:[58.5, 62.0, 0.436, 0.411], leavesA:[38.5, 36.5, 0.117, -0.014], leavesB:[35.0, 37.5, 0.129, 0.467], airA:[56.5, 57.5, 0.54, 0.443], leaf:[27.0, 27.5, 0.241, 0.236]};
 const FOOT = 1268, JOIN = 200, SECTION = 490, CROWN = 285, KIN = 152;

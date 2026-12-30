@@ -923,7 +923,7 @@ button.back { padding: 0; }
 /* The grammar tree: a painting that grows (jungle.js). One unit of the painting is --u. */
 .gtree { --u: calc(min(100vw, 520px) / 672); position: relative; width: calc(var(--u) * 672); height: calc(var(--u) * var(--H)); margin: 6px 0 18px calc(50% - var(--u) * 336); isolation: isolate; }
 .jmist { position: absolute; inset: 0; z-index: 0; background: #d6ead4; }
-.jmist i { position: sticky; top: 0; display: block; height: 100vh; height: 100lvh; max-height: 100%; background: url(img/jungle/mist.webp?v=6) center / cover; }
+.jmist i { position: sticky; top: 0; display: block; height: 100vh; height: 100lvh; max-height: 100%; background: url(img/jungle/mist.webp?v=7) center / cover; }
 .jwood, .jlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .jwood { z-index: 1; }
 .jw { position: absolute; left: 0; width: 100%; max-width: none; display: block; }
@@ -966,7 +966,7 @@ button.back { padding: 0; }
 @keyframes jflap { from { transform: scaleY(1); } to { transform: scaleY(-.62); } }
 @keyframes jbut { from { transform: scaleX(1); } to { transform: scaleX(.3); } }
 /* a level begins: the board from the foot of the tree */
-.tlev { position: absolute; left: calc(var(--u) * 322); translate: -50% -50%; z-index: 4; width: calc(var(--u) * 176); height: calc(var(--u) * 82); min-width: 98px; min-height: 46px; display: grid; place-content: center; justify-items: center; background: url(img/jungle/board.webp?v=6) center / 100% 100%; color: #3d2414; line-height: 1.12; text-align: center; }
+.tlev { position: absolute; left: calc(var(--u) * 322); translate: -50% -50%; z-index: 4; width: calc(var(--u) * 176); height: calc(var(--u) * 82); min-width: 98px; min-height: 46px; display: grid; place-content: center; justify-items: center; background: url(img/jungle/board.webp?v=7) center / 100% 100%; color: #3d2414; line-height: 1.12; text-align: center; }
 .tlev b { font-size: 14px; }
 .tlev span { font-size: 11px; font-weight: 700; }
 /* one step: his place on the branch, the number that hangs from it, and its card */
