@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Kinlingo: the grammar tree, step by step</title>
+<link rel="stylesheet" href="styles.css?v=202612300929">
+<style>
+  body { margin: 0; background: var(--bg, #fff); }
+  main { max-width: 640px; margin: 0 auto; padding: 0 16px 120px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; gap: 10px; justify-content: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, .94); border-top: 1px solid #dfe6df; }
+  .bar button { font-family: inherit; font-size: 16px; font-weight: 700; min-height: 48px; padding: 0 18px; border-radius: 14px; border: 0; background: #0a63c9; color: #fff; cursor: pointer; }
+  .bar button + button { background: #e8eee8; color: #24352b; }
+  .bar button:disabled { opacity: .5; }
+</style>
+</head>
+<body>
+<main id="r"></main>
+<div class="bar"><button id="go">Advance level</button><button id="re">Start again</button></div>
+<script type="module">
+import { kin, climbTree, initEyes, IC, kinSound } from './js/fx.js';
+import { dressTree, treeHTML } from './js/jungle.js';
+const C = { v: '#e23b2e', o: '#f28c1b', n: '#2f6fe0', q: '#ec5fa1' };
+const L = [['Ich bi, du bisch: to be', 'Verbs and tenses', 'v'], ['Ich ha, du hesch: to have', 'Verbs and tenses', 'v'], ['Verb in second place', 'Word order', 'o'], ['Present endings: -e, -sch, -t', 'Questions and negation', 'q'], ['Articles: dr, d’, s’', 'Nouns and gender', 'n'], ['Modal verbs: chönne, welle', 'Verbs and tenses', 'v'], ['Past tense: ha gseit, bi gange', 'Perfekt', 'v'], ['Subordinate clauses: wil, dass', 'Complex sentences', 'o']];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches, go = document.getElementById('go'), MODES = ['fast', 'steady', 'slow'];
+let done = 1;
+function draw(fresh = null) {
+  document.getElementById('r').innerHTML = treeHTML(L.map(([title, sub, c], i) => { const st = i < done ? 'done' : i === done ? 'now' : 'later'; return { id: `p${i}`, st, best: st === 'done' ? 100 : 0, color: C[c], title, sub: sub + (st === 'now' ? ' · you are here' : ''), aria: `Level ${i + 1}: ${title}` }; }), kin('idle'), IC.check);
+  initEyes(); const tree = document.querySelector('.gtree');
+  tree.addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); });
+  return { tree, life: dressTree(tree, { fresh, still, chirp: () => kinSound('chirp') }) };
+}
+go.onclick = async () => {
+  if (done >= L.length) return; go.disabled = true; const from = done++; const { tree, life } = draw(`p${from}`);
+  const a = tree.querySelector(`[data-k="p${from}"] .tbr`), b = tree.querySelector('.tb.now .tbr, .ktop'); a.scrollIntoView({ block: 'center' }); tree.classList.add('climbing');
+  const { done: end, start } = climbTree(tree, a, b, MODES[from % 3], 3); setTimeout(() => life.burst(), 350); setTimeout(start, still ? 0 : 2000);
+  end.finally(() => { tree.classList.remove('climbing'); b.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); go.disabled = done >= L.length; });
+};
+document.getElementById('re').onclick = () => { done = 0; go.disabled = false; draw().tree.querySelector('.tb.now .tbr').scrollIntoView({ block: 'center' }); };
+draw().tree.querySelector('.tb.now .tbr').scrollIntoView({ block: 'center' });
+</script>
+</body>
+</html>

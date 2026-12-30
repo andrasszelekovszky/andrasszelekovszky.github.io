@@ -873,92 +873,90 @@ main.enter > * { animation-fill-mode: backwards; }
 .tchip i { width: 10px; height: 10px; border-radius: 50%; background: var(--tc); }
 .tchip small { color: var(--mut); font-weight: 600; }
 .tchip.on { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 12%, var(--bg)); }
-.gtree { position: relative; padding: 4px 0 8px; margin-bottom: 14px; }
-/* the jungle (jungle.js): one drawing behind the steps, one in front of them */
-.jungle, .jlay { position: absolute; pointer-events: none; }
-.jungle { left: calc(var(--jm) * -1); top: 0; }
-.jlay { left: calc(var(--jm) * -1); right: calc(var(--jm) * -1); top: 0; bottom: 0; overflow: hidden; }
-.jlay > div { position: absolute; left: var(--jm); top: 0; }
-@media (min-width: 700px) { .jback, .jlay { border-radius: 28px; } }
-.jback, .jlb, .jld { z-index: 0; }
-.jlf { z-index: 2; }
-.air { z-index: 4; }
-.jplate { position: absolute; max-width: none; }
-.js, .jo { position: absolute; overflow: visible; }
-.js { width: 330px; height: 220px; max-width: none; transform-origin: 50% 120px; }
-.jo { width: 140px; height: 140px; left: -70px; top: -70px; max-width: none; }
-.jo.jdeep { width: 180px; height: 180px; left: -90px; top: -130px; transform-origin: 90px 130px; opacity: 0; transition: opacity .9s; }
-.jo.jdeep.up { opacity: .2; }
-.js.off, .jo.off { display: none; }
+/* The grammar tree: a painting that grows (jungle.js). One unit of the painting is --u. */
+.gtree { --u: calc(min(100vw, 520px) / 672); position: relative; width: calc(var(--u) * 672); height: calc(var(--u) * var(--H)); margin: 6px 0 18px calc(50% - var(--u) * 336); isolation: isolate; }
+.jmist { position: absolute; inset: 0; z-index: 0; background: #d6ead4; }
+.jmist i { position: sticky; top: 0; display: block; height: 100vh; height: 100lvh; max-height: 100%; background: url(img/jungle/mist.webp?v=3) center / cover; }
+.jwood, .jlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.jwood { z-index: 1; }
+.jw { position: absolute; left: 0; width: 100%; max-width: none; display: block; }
+.jgrow { z-index: 2; }
+.jmask { z-index: 3; }
+.air { z-index: 6; }
+/* the mist over what is still ahead */
+.jfog { position: absolute; left: 0; right: 0; top: calc(var(--u) * -420); background: linear-gradient(to top, rgba(224, 239, 221, 0), rgba(224, 239, 221, .32) calc(var(--u) * 300), rgba(228, 241, 224, .4)); }
+.gtree::before, .gtree::after { content: ''; position: absolute; left: 0; right: 0; z-index: 4; pointer-events: none; }
+.gtree::before { top: -1px; height: calc(var(--u) * 150); background: linear-gradient(var(--bg), transparent); }
+.gtree::after { bottom: -1px; height: calc(var(--u) * 46); background: linear-gradient(transparent, var(--bg)); }
+@media (min-width: 700px) { .gtree { border-radius: 28px; overflow: hidden; overflow: clip; } }
+/* a shaft of light on the step you are on */
+.jlight { position: absolute; z-index: 0; width: calc(var(--u) * 300); height: calc(var(--u) * 470); pointer-events: none; background: linear-gradient(to bottom, rgba(255, 250, 206, 0), rgba(255, 252, 214, .95) 34%, rgba(255, 252, 214, .7) 66%, rgba(255, 252, 214, 0)); -webkit-mask-image: linear-gradient(100deg, transparent 12%, #000 34%, #000 60%, transparent 88%); mask-image: linear-gradient(100deg, transparent 12%, #000 34%, #000 60%, transparent 88%); transition: opacity .9s; animation: jlight 5.5s ease-in-out infinite; }
+.jlight.late { opacity: 0; animation: none; }
+@keyframes jlight { 50% { opacity: .55; } }
+/* plants, each turning on its root */
+.js { position: absolute; max-width: none; display: block; }
+.js.flip { scale: -1 1; }
+.jo { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; overflow: visible; }
+.jbit { position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; max-width: none; }
+.jpetal { position: absolute; left: -6px; top: -4px; width: 12px; height: 8px; border-radius: 0 100% 20% 100%; box-shadow: inset 0 0 0 1px rgba(90, 50, 40, .3); }
 .js.bud, .jo.late { visibility: hidden; }
-.js.dim, .jo.dim { opacity: .12; }
-.jbird i { position: absolute; left: 40px; top: 22px; width: 64px; height: 56px; pointer-events: auto; cursor: pointer; }
-.jbird img { width: 140px; height: 140px; max-width: none; display: block; }
-.jl, .hover, .wander { transform-origin: 0 0; }
-.js.on { animation: jsway 5.8s ease-in-out infinite; }
-.js.s1.on { animation-duration: 7.4s; animation-delay: -2.6s; }
-.js.s2.on { animation-duration: 6.6s; animation-delay: -4.4s; }
-.js.s3.on { animation-duration: 8.2s; animation-delay: -1.2s; animation-name: jsoft; }
-.js.s4 { transform-origin: calc(50% - var(--f) * 34px) 120px; }
-.js.s4.on { animation: jdang 4.6s ease-in-out infinite; }
-.on .perch { animation: jperch 6.5s ease-in-out infinite; }
+.js.off, .jo.off { display: none; }
+.js.dim { opacity: .3; }
+.jbird .hit { fill: transparent; pointer-events: auto; cursor: pointer; }
+.jl, .perch, .hover, .wander { transform-origin: 0 0; }
+.js.leafy.on { animation: jsway 7.5s ease-in-out var(--d) infinite; }
+.js.hang.on { animation: jdang 5.4s ease-in-out var(--d) infinite; }
+.on .perch { animation: jperch 6.5s ease-in-out var(--d) infinite; }
 .on .hover { animation: jhover 2.6s ease-in-out infinite; }
-.on .wander { animation: jwander 13s ease-in-out infinite; }
-.on .w1 { animation-duration: 17s; animation-direction: reverse; }
-.on .w2 { animation-duration: 15s; animation-delay: -6s; }
+.on .wander { animation: jwander 14s ease-in-out infinite; }
 .jfw { transform-origin: 0 0; animation: jflap .17s ease-in-out infinite alternate; }
 .jhw { transform-origin: 0 -3px; } .on .jhw { animation: jflap .07s linear infinite alternate; }
 .jbw { transform-origin: 0 0; } .on .jbw { animation: jbut .24s ease-in-out infinite alternate; }
-@keyframes jsway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.7deg); } }
-@keyframes jsoft { 0%, 100% { transform: rotate(-.5deg); } 50% { transform: rotate(.6deg); } }
-@keyframes jdang { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes jsway { 0%, 100% { rotate: -.7deg; } 50% { rotate: .8deg; } }
+@keyframes jdang { 0%, 100% { rotate: -2.2deg; } 50% { rotate: 2.4deg; } }
 @keyframes jperch { 0%, 22%, 46%, 100% { transform: none; } 26%, 30% { transform: rotate(9deg); } 34% { transform: rotate(-5deg); } 50%, 53% { transform: translateY(-3px) scaleY(1.03); } 70%, 76% { transform: rotate(-7deg); } }
 @keyframes jhover { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(9px, -5px); } 55% { transform: translate(3px, 4px); } 80% { transform: translate(-6px, -3px); } }
 @keyframes jwander { 0%, 100% { transform: translate(0, 0) rotate(-12deg); } 18% { transform: translate(60px, -46px) rotate(14deg); } 34% { transform: translate(110px, 10px) rotate(-8deg); } 52% { transform: translate(40px, 54px) rotate(16deg); } 70% { transform: translate(-66px, 20px) rotate(-16deg); } 86% { transform: translate(-40px, -50px) rotate(10deg); } }
 @keyframes jflap { from { transform: scaleY(1); } to { transform: scaleY(-.62); } }
 @keyframes jbut { from { transform: scaleX(1); } to { transform: scaleX(.3); } }
-@media (prefers-reduced-motion: reduce) { .js, .jo, .jo * { animation: none !important; } }
-.tcrown { height: 118px; position: relative; z-index: 4; }
-/* the whole tree is done: Kin sits on the top sign */
-.ktop { position: absolute; left: calc(50% - 50px); top: 67px; width: 88px; height: 88px; }
-.ktop .kin { width: 88px; height: 88px; display: block; transform: scaleX(-1); }
-.tlev { position: relative; z-index: 3; text-align: center; margin: 14px 0 6px; }
-.tlev span { display: inline-block; background: #8a5a33; color: #fff; font-weight: 700; font-size: var(--t-xs); border-radius: 8px; padding: 5px 13px; border: 2px solid #3a2114; box-shadow: 0 2px 0 #3a2114; }
-.tb { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: center; min-height: 78px; color: var(--ink); text-decoration: none; z-index: 1; }
-/* every step has its branch, growing out of the trunk; his box is 84px, and the wood runs at 73% of it */
-.tb { --up: 0px; --k: 88px; padding-top: calc(var(--up) + 26px); align-items: start; }
-.tb .tbr { position: absolute; width: var(--k); height: var(--k); top: calc(var(--up) - var(--k) * .73 + 10px); pointer-events: none; z-index: 1; }
-.tb.right .tbr { left: calc(50% + 5px); }
-.tb.left .tbr { right: calc(50% + 5px); }
-.tb .tbs, .tb .tbr .kin { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; stroke-width: initial; }
-.tb.left .tbs, .tb.right .tbr .kin { transform: scaleX(-1); }
-.tb .tn::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 2px); width: 3px; height: 13px; margin-left: -1.5px; border-radius: 2px; background: #6f4427; }
-.tb.done { text-align: start; padding-inline: 0; padding-bottom: 0; gap: 0; min-height: 112px; }
-.tb.now { --up: 48px; }
-.tb.now .leaf { padding-top: 10px; }
-.tb.now .tn::before { height: 23px; }
-.tb .leaf { grid-row: 1; display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
-.tb.left .leaf { grid-column: 1; flex-direction: row-reverse; text-align: end; }
-.tb.right .leaf { grid-column: 3; }
-.tb .tn { width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; position: relative; background: var(--bg); color: var(--mut); border: 3px solid color-mix(in srgb, var(--tc) 35%, var(--line)); }
-.tb .tn::after { content: ''; position: absolute; width: 14px; height: 8px; border-radius: 0 100% 0 100%; background: #3fbf6a; top: -6px; right: -4px; transform: rotate(-20deg); }
-.tb.left .tn::after { right: auto; left: -4px; transform: scaleX(-1) rotate(-20deg); }
+/* a level begins: the board from the foot of the tree */
+.tlev { position: absolute; left: calc(var(--u) * 322); translate: -50% -50%; z-index: 4; width: calc(var(--u) * 176); height: calc(var(--u) * 82); min-width: 98px; min-height: 46px; display: grid; place-content: center; justify-items: center; background: url(img/jungle/board.webp?v=3) center / 100% 100%; color: #3d2414; line-height: 1.12; text-align: center; }
+.tlev b { font-size: 14px; }
+.tlev span { font-size: 11px; font-weight: 700; }
+/* one step: his place on the branch, the number that hangs from it, and its card */
+.tb { position: absolute; left: 0; width: 100%; height: calc(var(--u) * 320); z-index: 4; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: start; text-decoration: none; pointer-events: none; display: block; }
+.tb.now { z-index: 5; }
+.tb.done { display: block; padding: 0; gap: 0; text-align: start; }
+.tbr { position: absolute; z-index: 2; pointer-events: none; }
+.tbr .kin { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; stroke-width: initial; }
+.tbr.right .kin, .tb.right .tbr .kin { transform: scaleX(-1); }
+.tb .tn { --b: max(36px, calc(var(--u) * 64)); position: absolute; top: calc(var(--u) * 190 - var(--b) / 2); width: var(--b); height: var(--b); margin-left: calc(var(--b) / -2); border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 16px; pointer-events: auto; background: #fff; color: #5a6b60; border: 3px solid color-mix(in srgb, var(--tc) 38%, #e4ebe3); box-shadow: 0 3px 10px rgba(24, 48, 32, .16); }
+.tb.left .tn { left: calc(var(--u) * 277); }
+.tb.right .tn { left: calc(var(--u) * 395); }
+.tb .tn i { font-style: normal; display: grid; }
+.tb .tn::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 2px); width: 3px; height: calc(var(--u) * 46); margin-left: -1.5px; border-radius: 2px; background: #5b3d26; }
 .tb .tn svg { width: 20px; height: 20px; stroke-width: 3.4; }
-.tb.done .tn { background: var(--tc); color: var(--on); border-color: var(--tc); box-shadow: 0 3px 0 color-mix(in srgb, var(--tc) 60%, #000); }
-.tb.now .tn { background: #fff; color: var(--tc); border-color: var(--tc); box-shadow: 0 0 0 6px color-mix(in srgb, var(--tc) 22%, transparent); }
+.tb.done .tn { background: var(--tc); color: #fff; border-color: var(--tc); box-shadow: 0 3px 0 color-mix(in srgb, var(--tc) 62%, #000), 0 6px 12px rgba(24, 48, 32, .22); }
+.tb.now .tn { color: var(--tc); border-color: var(--tc); border-width: 4px; animation: nowpulse 2.4s ease-in-out infinite; box-shadow: 0 0 0 6px color-mix(in srgb, var(--tc) 24%, transparent); }
 @keyframes nowpulse { 50% { box-shadow: 0 0 0 11px color-mix(in srgb, var(--tc) 10%, transparent); } }
-.tb .tc { display: grid; gap: 1px; min-width: 0; background: var(--bg); border-radius: var(--r-el); padding: 6px 8px; border-left: 4px solid var(--tc); }
-.tb.left .tc { border-left: 0; border-right: 4px solid var(--tc); }
-.tb .tc b { font-size: var(--t-sm); line-height: 1.25; overflow-wrap: anywhere; }
-.tb .tc small { font-size: var(--t-xs); color: var(--mut); font-weight: 700; }
-.tb.done .tc { box-shadow: 0 2px 10px rgba(14, 58, 32, .16); }
-.tb.now .tc { box-shadow: 0 4px 16px color-mix(in srgb, var(--tc) 25%, transparent); }
-.tb.now .tc small { color: var(--tc); }
-.tb.later .tc b { color: color-mix(in srgb, var(--ink) 70%, var(--bg)); }
-.tb.dim { opacity: .22; }
-.troots { display: grid; justify-items: center; position: relative; z-index: 3; padding-top: 74px; }
-.troots span { font-weight: 700; color: #4a2c17; }
-@media (prefers-reduced-motion: reduce) { .tb.now .tn { animation: none; } }
+.tb .tc { position: absolute; top: calc(var(--u) * 158); display: grid; gap: 1px; width: max-content; min-width: calc(var(--u) * 130); max-width: calc(var(--u) * 212); padding: 8px 10px; border-radius: 14px; background: #fff; pointer-events: auto; cursor: pointer; box-shadow: 0 4px 14px rgba(24, 48, 32, .14); }
+.tb.left .tc { right: calc(var(--u) * 441); text-align: end; border-right: 5px solid var(--tc); }
+.tb.right .tc { left: calc(var(--u) * 441); border-left: 5px solid var(--tc); }
+.tb .tc b { font-size: 15px; line-height: 1.24; overflow-wrap: break-word; }
+.tb .nb { white-space: nowrap; }
+@media (max-width: 350px) { .tb .tc { padding: 7px; } .tb .tc b { font-size: 13px; hyphens: auto; } .tb .tc small { font-size: 11.5px; } }
+.tb .tc small { font-size: 12.5px; line-height: 1.3; font-weight: 700; color: #55635a; }
+.tb.now .tc small { color: color-mix(in srgb, var(--tc) 82%, #000); }
+.tb.later .tc { border-color: color-mix(in srgb, var(--tc) 46%, #dfe7de); box-shadow: 0 3px 10px rgba(24, 48, 32, .1); }
+.tb.later .tc b { color: #4d5b52; }
+.tb.dim .tc, .tb.dim .tn { opacity: .32; }
+.tb:focus-visible { outline: 0; }
+.tb:focus-visible .tc { outline: 3px solid var(--pri, #0a63c9); outline-offset: 2px; }
+.tlock { position: absolute; bottom: calc(100% + 8px); inset-inline-end: 0; width: max-content; max-width: 46vw; padding: 7px 11px; border-radius: 10px; background: #24352b; color: #fff; font-size: 12.5px; font-weight: 700; text-align: start; animation: jrise .22s ease-out; }
+@keyframes jrise { from { opacity: 0; transform: translateY(6px); } }
+.tb.left .tlock { inset-inline-start: 0; inset-inline-end: auto; }
+.ktop { z-index: 5; }
+@media (prefers-reduced-motion: reduce) { .js, .jo, .jo *, .jlight, .tb.now .tn { animation: none !important; } }
 /* the mini tree on Explore */
 .gmini { display: grid; gap: 6px; margin: 4px 0 10px; position: relative; padding-left: 8px; }
 .gmini::before { content: ''; position: absolute; left: 28px; top: 10px; bottom: 20px; width: 8px; border-radius: 4px; background: #9a7652; }

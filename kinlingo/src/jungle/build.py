@@ -1,0 +1,113 @@
+import cv2,numpy as np,json
+from PIL import Image,ImageDraw,ImageFilter
+from scipy import ndimage as nd
+rng=np.random.default_rng(7)
+def rd(p): return np.asarray(Image.open(p).convert('RGB')).astype(np.float32)
+def save(a,p,q=86): Image.fromarray(a.clip(0,255).round().astype(np.uint8)).save(p,quality=q,method=6)
+U=rd('U.png'); Ub=rd('Ub.png'); H,W=U.shape[:2]
+def matte(rgb,m,er=1.2):
+    """soft edge, and the colours of the edge taken from inside, so no pale fringe"""
+    b=m>127; inner=nd.binary_erosion(b,iterations=2); inner=inner if inner.sum()>50 else b; idx=nd.distance_transform_edt(~inner,return_distances=False,return_indices=True); c=rgb[idx[0],idx[1]]; a=nd.gaussian_filter(nd.binary_erosion(b,iterations=1).astype(np.float32),.8)*255
+    return np.dstack([c,a])
+# ---------- wood
+m=cv2.imread('m_wood.png',0); hsv=cv2.cvtColor(Ub.astype(np.uint8),cv2.COLOR_RGB2HSV); m[(hsv[...,2]>180)&(hsv[...,1]<85)]=0
+for p in ([(341,524),(358,518),(358,588),(342,588)],[(394,772),(410,772),(410,832),(399,830),(396,800)]): cv2.fillPoly(m,[(np.array(p)*2).astype(np.int32)],0)
+m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); n,l,st,_=cv2.connectedComponentsWithStats(m); m[l!=l[1200,660]]=0
+# the fern stays: it grows at the foot from the start
+fx,fy=json.load(open('cuts.json'))['fern']; f=cv2.imread('m_fern.png',0); m[fy:fy+f.shape[0],fx:fx+f.shape[1]]=np.maximum(m[fy:fy+f.shape[0],fx:fx+f.shape[1]],f)
+T=matte(Ub,m)
+m2=m.copy(); cv2.fillPoly(m2,[(np.array([(150,150),(284,150),(286,200),(288,222),(291,240),(296,268),(230,275),(150,262)])*2).astype(np.int32)],0); m2=cv2.medianBlur(m2,5); T2=matte(Ub,m2)
+fade=np.ones(H,np.float32); fade[2*960:2*1006]=np.linspace(1,0,2*46); fade[2*1006:]=0; T0=T2.copy(); T0[...,3]*=fade[:,None]
+Y0=200
+# ---------- a section that joins to itself: rows 200..690, the trunk as wide below as above
+P=490; ov=22
+def span(y):
+    r=m[2*y-2:2*y+3].max(0)>127; cx=2*(312 if y<260 else 342); 
+    a=cx
+    while r[a-1]: a-=1
+    b=cx
+    while r[b+1]: b+=1
+    return a/2,b/2
+(a0,b0),(a1,b1)=(286,350),(263,370); print('trunk at top',a0,b0,'at foot',a1,b1); c0,h0,c1,h1=(a0+b0)/2,(b0-a0)/2,(a1+b1)/2,(b1-a1)/2
+def section(v0,v1):
+    v=np.arange(v0*2,v1*2)/2; t=v/P; src=Y0+v; c=np.interp(src,[200,260,330,400,470,540,610,690],[c0,325,337,350,330,306,310,c1]); C=c-(c1-c0)*t; s=1+(h0/h1-1)*t; h=np.interp(src,[200,690],[h0,h1])*1.05
+    X=np.arange(W)/2; o=np.zeros((len(v),W,2),np.float32)
+    for i in range(len(v)):
+        d=X-C[i]; ad=np.abs(d); Hh=h[i]*s[i]; edge=h[i]-Hh; far=np.clip(1-(ad-Hh)/190,0,1); k=far*far*(3-2*far); sd=np.where(ad<Hh,ad/s[i],ad+edge*k); back=(c[i]-C[i])*np.where(ad<Hh,1,k); o[i,:,0]=(X+back-d+np.sign(d)*sd)*2; o[i,:,1]=src[i]*2
+    pre=T2.copy(); pre[...,:3]*=pre[...,3:]/255; r=cv2.remap(pre,o[...,0],o[...,1],cv2.INTER_LANCZOS4,borderMode=cv2.BORDER_CONSTANT); A=r[...,3:].clip(0,255); rgb=np.where(A>1,r[...,:3]*255/np.maximum(A,1),0); return np.dstack([rgb,A])
+S=section(0,P+ov) # its last rows run on under the next one's first
+np.save('S.npy',S)
+R=S[:2*P].copy(); w=np.linspace(1,0,2*ov)[:,None,None]; top=S[:2*ov]; tail=S[2*P:2*(P+ov)]; a=tail[...,3:]*w/255; b=top[...,3:]*(1-w)/255; tot=np.maximum(a+b,1e-4); R[:2*ov]=np.dstack([(tail[...,:3]*a+top[...,:3]*b)/tot,np.maximum(tot[...,0]*255,0)])
+save(R,'out/section.webp'); T0[2*Y0:2*(Y0+ov)]=R[:2*ov]; save(T0[2*Y0:2*1010],'out/trunk.webp')
+# ---------- the fork at the top
+tp=T[2*60:2*268].copy(); f2=np.ones(len(tp),np.float32); f2[-2*40:]=np.linspace(1,0,2*40); f2[:60]=np.linspace(0,1,60); tp[...,3]*=f2[:,None]; full=T[2*60:2*268,:2*299,3]; edge=np.ones(full.shape,np.float32); edge[:60]*=np.linspace(0,1,60)[:,None]; tp[:,:2*299,3]=full*edge; save(tp,'out/fork.webp')
+# ---------- the ground
+B=rd('board.png'); g=U.copy(); al=np.zeros((H,W),np.float32); yy=np.arange(H)/2; al[:]=np.clip((yy-800)/150,0,1)[:,None]; xx=np.abs(np.arange(W)/2-336)/336; al=np.maximum(al,np.clip((yy[:,None]-640-150*(1-xx[None])**.7)/120,0,1)); al=al*al*(3-2*al)
+# in the fade the trunk is drawn by its own sheet: here only what is around it
+save(np.dstack([g,al*255])[2*640:],'out/ground.webp',84)
+# ---------- the forest behind: far trunks, leaves of light, rays; joins to itself top to bottom
+TH=980; k=2; I=np.zeros((TH,672,3),np.float32); I[:]=(214,234,212); X=np.arange(672); Y=np.arange(TH)
+glow=np.exp(-((X-330)/190.)**2)[None,:,None]; I+=glow*np.array([16,10,2]); 
+wave=(np.sin(Y/TH*2*np.pi)*.5+.5)[:,None,None]; I+=wave*np.array([6,3,-6])
+def trunks(col,op,items,blur):
+    global I
+    L=Image.new('L',(672*2,TH*2)); d=ImageDraw.Draw(L)
+    for x,w,amp,ph,lean in items:
+        l=[];r=[]
+        for y in range(0,TH*2+8,8):
+            u=y/(TH*2)*2*np.pi; cx=x+amp*np.sin(u+ph)+lean*np.sin(2*u+ph*2); ww=w*(1+.12*np.sin(u*2+x)); l.append(((cx-ww/2)*2,y)); r.append(((cx+ww/2)*2,y))
+        d.polygon(l+r[::-1],fill=255)
+    a=np.asarray(L.resize((672,TH),3).filter(ImageFilter.GaussianBlur(blur))).astype(np.float32)[...,None]/255*op; I=I*(1-a)+np.array(col,np.float32)*a
+trunks((184,214,198),.55,[(70,26,8,.3,3),(150,16,6,2,2),(238,12,5,4,2),(452,14,6,1,2),(540,22,8,3,3),(618,15,5,5,2)],2.2)
+trunks((150,190,172),.5,[(22,34,7,1.2,3),(108,18,9,3.4,3),(590,30,9,.6,4),(660,30,6,2.2,3)],1.2)
+def leaves(col,op,blobs,blur):
+    global I
+    L=Image.new('L',(672*2,TH*2)); d=ImageDraw.Draw(L)
+    for cx,cy,rx,ry in blobs:
+        for _ in range(int(rx*ry/26)):
+            a=rng.uniform(0,2*np.pi); q=np.sqrt(rng.uniform(0,1)); x=cx+np.cos(a)*q*rx; y=cy+np.sin(a)*q*ry; s=rng.uniform(5,10); an=rng.uniform(-.9,.9)+(0 if x>cx else np.pi)+.5*np.sign(x-cx)
+            for dy in (-TH,0,TH):
+                p=[]
+                for t in np.linspace(0,1,7): p.append((x+np.cos(an)*t*s*2-np.sin(an)*np.sin(t*np.pi)*s*.45,y+dy+np.sin(an)*t*s*2+np.cos(an)*np.sin(t*np.pi)*s*.45))
+                for t in np.linspace(1,0,7): p.append((x+np.cos(an)*t*s*2+np.sin(an)*np.sin(t*np.pi)*s*.45,y+dy+np.sin(an)*t*s*2-np.cos(an)*np.sin(t*np.pi)*s*.45))
+                d.polygon([(u*2,v*2) for u,v in p],fill=255)
+            for dy in (-TH,0,TH): d.ellipse(((x-s*.7)*2,(y+dy-s*.5)*2,(x+s*.7)*2,(y+dy+s*.5)*2),fill=255)
+    a=np.asarray(L.resize((672,TH),3).filter(ImageFilter.GaussianBlur(blur))).astype(np.float32)[...,None]/255*op; I=I*(1-a)+np.array(col,np.float32)*a
+leaves((178,211,184),.6,[(60,120,95,44),(610,300,100,46),(80,520,90,40),(600,720,105,48),(40,880,80,36)],1.6)
+leaves((140,186,156),.5,[(5,200,60,34),(668,130,58,34),(672,470,62,36),(0,640,60,34),(668,860,54,32)],.9)
+rays=Image.new('L',(672,TH)); d=ImageDraw.Draw(rays)
+for x,w in ((120,26),(205,44),(330,30),(430,52)):
+    for dy in (-TH,0): d.polygon([(x-90,dy+60),(x-90+w*.5,dy+60),(x+170+w*1.6,dy+TH*.72),(x+170,dy+TH*.72)],fill=150)
+ra=np.asarray(rays.filter(ImageFilter.GaussianBlur(11))).astype(np.float32)/255; env=np.sin(np.clip((Y-60)/(TH*.66),0,1)*np.pi)[:,None]; I+= (ra*env)[...,None]*np.array([40,34,14])
+I+=rng.normal(0,1.1,(TH,672,1)); save(I,'out/mist.webp',80); np.save('I.npy',I)
+# ---------- the board
+b=cv2.imread('board.png'); x0,y0,x1,y1=258,1148,416,1222; q=cv2.resize(b[y0:y1,x0:x1],None,fx=3,fy=3,interpolation=cv2.INTER_CUBIC); g=np.full(q.shape[:2],cv2.GC_BGD,np.uint8); poly=np.array([(266,1160),(270,1156),(404,1154),(408,1158),(407,1168),(409,1176),(406,1186),(408,1192),(405,1212),(372,1213),(268,1212),(265,1194),(268,1184),(265,1174)]); mm=np.zeros(q.shape[:2],np.uint8); cv2.fillPoly(mm,[((poly-[x0,y0])*3).astype(np.int32)],255)
+save(matte(cv2.cvtColor(q,cv2.COLOR_BGR2RGB).astype(np.float32),mm),'out/board.webp',88)
+
+# ---------- the plants, each with the point it grows from
+A={'clumpA':(190,632),'clumpB':(206,346),'clumpC':(516,566),'orchid':(96,632),'mossA':(158,636),'mossB':(238,354),'star':(262,548),'bromPink':(287,366),'bromRed':(410,424),'mossC':(472,412),'airB':(549,424),'coral':(594,416),'pine':(380,752),'leavesA':(486,608),'leavesB':(526,606),'airA':(226,636),'leaf':(527,605)}
+cuts=json.load(open('cuts.json')); meta={}
+hs=cv2.cvtColor(U.astype(np.uint8),cv2.COLOR_RGB2HSV)
+def poly_cut(p,cond):
+    q=np.array(p); a0,b0=q.min(0)-4; a1,b1=q.max(0)+4; z=np.zeros((2*(b1-b0),2*(a1-a0)),np.uint8); cv2.fillPoly(z,[((q-[a0,b0])*2).astype(np.int32)],255); c=hs[2*b0:2*b1,2*a0:2*a1]; z[~cond(c)]=0; z=cv2.morphologyEx(z,cv2.MORPH_CLOSE,np.ones((3,3),np.uint8)); n,l,st,_=cv2.connectedComponentsWithStats(z); 
+    for i in range(1,n):
+        if st[i,4]<60: z[l==i]=0
+    return int(2*a0),int(2*b0),z
+green=lambda c:((c[...,0]>24)&(c[...,0]<75)&(c[...,1]>95)&(c[...,2]<225))|(c[...,2]<62)
+more={'airA':poly_cut([(199,630),(206,618),(214,612),(222,606),(230,606),(240,612),(247,620),(249,640),(247,662),(241,662),(236,646),(230,642),(222,642),(212,652),(205,664),(200,660)],green),'leaf':poly_cut([(524,603),(532,602),(546,622),(544,626),(530,619)],green)}
+for k,(ax,ay) in A.items():
+    if k in more: x,y,mm=more[k]
+    else: x,y=cuts[k]; mm=cv2.imread(f'm_{k}.png',0)
+    ys,xs=np.nonzero(mm); y0,y1,x0,x1=max(0,ys.min()-3),ys.max()+4,max(0,xs.min()-3),xs.max()+4; mm=mm[y0:y1,x0:x1]; X,Y_=x+x0,y+y0; pad=cv2.copyMakeBorder(mm,4,4,4,4,cv2.BORDER_CONSTANT); src=U[max(0,Y_-4):Y_-4+pad.shape[0],max(0,X-4):X-4+pad.shape[1]]
+    if src.shape[:2]!=pad.shape: src=cv2.copyMakeBorder(U[Y_:Y_+mm.shape[0],X:X+mm.shape[1]],4,4,4,4,cv2.BORDER_REPLICATE)
+    o=matte(src,pad)
+    if k=='clumpB':
+        h=cv2.cvtColor(o[...,:3].clip(0,255).astype(np.uint8),cv2.COLOR_RGB2HSV).astype(np.float32); h[...,1]*=1.12; h[...,2]=h[...,2]**1.06/1.38; o[...,:3]=cv2.cvtColor(h.clip(0,255).astype(np.uint8),cv2.COLOR_HSV2RGB)
+    save(o,f'out/{k}.webp',84); X0,Y0_=(X-4)/2,(Y_-4)/2; w,h_=pad.shape[1]/2,pad.shape[0]/2; meta[k]=[round(X0,1),round(Y0_,1),round(w,1),round(h_,1),round((ax-X0)/w,3),round((ay-Y0_)/h_,3)]
+json.dump(meta,open('out/meta.json','w')); print(json.dumps(meta))
+S2=Image.new('RGB',(1100,420),(214,234,212)); x=y=h=0
+for k in A:
+    c=Image.open(f'out/{k}.webp').convert('RGBA'); 
+    if x+c.width>1100: x=0;y+=h+4;h=0
+    S2.paste(c,(x,y),c); x+=c.width+6; h=max(h,c.height)
+S2.save('sheet2.png')
