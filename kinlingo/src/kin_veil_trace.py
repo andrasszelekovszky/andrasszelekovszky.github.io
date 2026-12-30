@@ -14,7 +14,7 @@ cut=np.zeros_like(body); cv2.fillPoly(cut,[np.array([(120,445),(322,436),(318,55
 jaw=np.zeros_like(body); cv2.fillPoly(jaw,[np.array(lip+chin,np.int32)],255)
 jaw=((cv2.GaussianBlur(jaw,(9,9),0)>127)*255).astype(np.uint8)
 upper=np.zeros_like(body); cv2.fillPoly(upper,[np.array([(110,300),(345,300),(345,445)]+lip[::-1][1:],np.int32)],255)
-keep=(cut>0)&((upper>0)|(yy>556)&(xx>212))   # keep the head above the lip and the throat scales below
+keep=(cut>0)&((upper>0)|(yy>556)&(xx>238))   # keep the head above the lip and the throat scales below
 body[(cut>0)&~keep]=0
 body[jaw>0]=255
 body=((cv2.GaussianBlur(body,(5,5),0)>127)*255).astype(np.uint8)
@@ -24,6 +24,15 @@ labm[inj&((xx<300)|red|np.isin(labm,[1,7]))]=0
 # a soft shade along the underside of the jaw, for volume
 und=np.zeros_like(body); cv2.polylines(und,[np.array(chin[1:-1],np.int32)],False,255,14)
 labm[(und>0)&inj&(jaw>0)]=4
+
+# ---- snout: the far eye peeking over it read as a stray flap, so the snout top is plain skin;
+# the lip tip loses its crease and light streak
+win=np.zeros_like(body,bool); win[340:425,128:185]=True
+sm=((cv2.GaussianBlur(body,(0,0),5)>127)*255).astype(np.uint8)
+body[win]=sm[win]
+labm[win&np.isin(labm,[2,3,6,7,5])&(xx<178)]=0
+labm[(yy>=410)&(yy<=455)&(xx>=124)&(xx<=150)&np.isin(labm,[2,3,6,7])]=0
+labm[(yy>=438)&(yy<=466)&(xx>=124)&(xx<=300)&np.isin(labm,[6,3,2,7])&~(upper>0)|((yy>=440)&(yy<=466)&(xx>=124)&(xx<=300)&np.isin(labm,[6,3,2,7]))]=0
 ins=body>0
 s=114/850
 T=lambda x,y:(round(((x-85)*s+3)*10),round(((y-230)*s+27)*10))
