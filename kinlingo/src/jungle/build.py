@@ -4,7 +4,8 @@ from scipy import ndimage as nd
 from vines import vine,leaf,lay,over
 rng=np.random.default_rng(7)
 def rd(p): return np.asarray(Image.open(p).convert('RGB')).astype(np.float32)
-def save(a,p,q=86): Image.fromarray(a.clip(0,255).round().astype(np.uint8)).save(p,quality=q,method=6)
+import os; os.makedirs('fin',exist_ok=True)
+def save(a,p,q=86): np.save('fin/'+os.path.basename(p)[:-5]+'.npy',a.clip(0,255).astype(np.float32)) # last.py draws the sheets of the app from these
 U=rd('U.png'); Ub=rd('Ub.png'); H,W=U.shape[:2]
 def matte(rgb,m,er=1.2):
     """soft edge, and the colours of the edge taken from inside, so no pale fringe"""
@@ -31,16 +32,29 @@ def big(T,path,cut=None):
     v,c=vine(sh,path,4.4,3.6,ends=(0,.04)); T=lay(T,v,band(*(cut or (600,672,222,246)))); 
     for i,an,L in ((112,165,13),(150,75,10),(196,118,16),(204,62,11),(268,84,15),(300,205,9),(338,62,13),(384,20,10)): T=lay(T,leaf(sh,*c[i],an,L))
     return T
+from mend import mend,cut
+T=mend(T,Ub=Ub); T2=mend(T2,Ub=Ub)
 T=dress(T,True)
 # his left bough goes on to where its leaves hang
 from limb import limb
 def longer(T):
-    e=[limb(sh,Ub,[(172,651),(154,650),(136,645),(119,636),(103,628)],[19,17,13,10,7],[(300,560),(296,600),(300,640)],14,root=r,seed=5) for r in (0,.3)]; on=np.clip(nd.gaussian_filter(nd.grey_erosion(T[...,3]/255,size=7),3),0,1); e[0][...,3]=e[0][...,3]*(1-on)+e[1][...,3]*on; return lay(T,e[0],shade=.1).astype(np.float32)
+    e=[limb(sh,Ub,[(172,651),(154,650),(136,645),(118,637),(96,626),(76,612)],[19,17,13,9.5,6.5,3],[(300,560),(296,600),(300,640)],14,root=r,seed=5) for r in (0,.3)]; on=np.clip(nd.gaussian_filter(nd.grey_erosion(T[...,3]/255,size=7),3),0,1); e[0][...,3]=e[0][...,3]*(1-on)+e[1][...,3]*on; T=lay(T,e[0],shade=.1).astype(np.float32); cut(T,[(214,630),(230,630),(230,640.6),(222,639.6),(214,637)]); return T   # where the loop goes round the bough it ends behind it
 T=longer(T)
 # the right arm of the crown: in the painting it stops short, here it goes on to carry its leaves
 stub=np.zeros(sh,np.uint8); cv2.fillPoly(stub,[(np.array([(347,206),(353,193),(361,181),(369,170),(371,152),(377,116),(402,116),(402,206)])*2).astype(np.int32)],255); T[...,3]*=1-cv2.GaussianBlur(stub,(3,3),0)/255.
-arm=[limb(sh,Ub,[(321,228),(343,186),(377,153),(422,139),(466,146),(481,147.5)],[37,35,28,21.5,17.5,13.5],[(300,560),(296,600),(300,640)],20,root=r) for r in (0,.16)]; on=np.clip(nd.gaussian_filter(nd.grey_erosion(T[...,3]/255,size=13),4),0,1); arm[0][...,3]=arm[0][...,3]*(1-on)+arm[1][...,3]*on
-T=lay(T,arm[0],shade=.22).astype(np.float32)
+def grow(T,path,ws,src,sw,root=.16,shade=.2,seed=3):
+    e=[limb(sh,Ub,path,ws,src,sw,root=r,seed=seed) for r in (0,root)]; on=np.clip(nd.gaussian_filter(nd.grey_erosion(T[...,3]/255,size=13),4),0,1); e[0][...,3]=e[0][...,3]*(1-on)+e[1][...,3]*on; return lay(T,e[0],shade=shade).astype(np.float32)
+B1=[(300,560),(296,600),(300,640)]
+for q,w in (([(452,143),(470,124),(496,108),(512,92)],[11,8,5,2.6]),([(508,151),(530,137),(556,130),(574,116)],[10,7,4.5,2.6]),([(486,147),(506,160),(526,170)],[7,4,2.6])): T=grow(T,q,w,B1,14,.02,.1)
+T=grow(T,[(321,228),(343,186),(377,153),(422,139),(466,144),(510,150),(552,145),(580,131),(600,113)],[37,35,28,21.5,18.5,15,11,7.5,3],B1,20)
+for q,w in (([(178,189),(156,172),(140,150)],[9,6,2.6]),([(138,194),(118,204),(98,206)],[7,4.5,2.6])): T=grow(T,q,w,B1,14,.02,.1)
+T=grow(T,[(244,199),(208,191.5),(172,189),(138,194),(104,190),(82,178),(68,162)],[20,17,15,12,9,6.5,3],[(318,655),(326,700),(338,770)],15,.12,seed=9)
+# the thin creeper on the left bough: over it, down in a loop and round the trunk, drawn in one line, its end behind the bough
+LP=[(233.2,210.5),(237,202.6),(242,195.4),(248.6,189),(256.6,186.6),(262.6,191),(264,203),(263,220),(262.2,238),(263.6,253),(269,264.6),(278,271.6),(289,272.4),(299,268.6),(304.6,266.4)]
+cut(T,[(244,210.4),(251,212.2),(259.6,221),(265.6,228.4),(270,232),(276,244),(279.5,256),(281.4,266),(281.6,275),(272,276),(256,266),(247,252),(244,230)]); wood_=nd.gaussian_filter((T[...,3]>127).astype(np.float32),.6)
+v,_=vine(sh,[(249.4,207),(248.4,222),(249.6,236),(253.6,248),(260.6,258.6),(269,265.4)],3,3.2); T=lay(T,v,np.ones(sh,np.float32),shade=0)
+v,_=vine(sh,LP,4.3,3.9); off=np.zeros(sh,np.float32); off[:,:2*241]=1; v[...,3]*=1-off*(1-wood_); T=lay(T,v,shade=.22)
+for x,y,an,L in ((250.4,240,160,11),(263,243,20,12),(272.6,268.6,98,13),(249,221,196,10)): T=lay(T,leaf(sh,x,y,an,L))
 T2=longer(dress(T2,False)); Tn=big(T,NB); Tn2=big(T2,NB)
 fade=np.ones(H,np.float32); fade[2*960:2*1006]=np.linspace(1,0,2*46); fade[2*1006:]=0; T0=Tn2.copy(); T0[...,3]*=fade[:,None]
 Y0=200

@@ -3,7 +3,7 @@ import numpy as np
 from scipy import ndimage as nd
 from vines import curve,over,K
 import cv2
-def limb(shape,Ub,path,ws,src,sw,ink=.9,seed=3,root=0):
+def limb(shape,Ub,path,ws,src,sw,ink=.9,seed=3,root=0,end=0):
     """path in units; ws: thickness along it; src: the centre line of the strip of bark in the painting, sw: its half width"""
     H,W=shape; c=curve(path,600); t=np.linspace(0,1,len(c)); th=np.interp(t,np.linspace(0,1,len(ws)),ws)/2; rng=np.random.default_rng(seed)
     wob=lambda s:nd.gaussian_filter1d(rng.normal(0,1,len(c)),s)*np.sqrt(s)*1.2
@@ -16,7 +16,8 @@ def limb(shape,Ub,path,ws,src,sw,ink=.9,seed=3,root=0):
     lum=Ub.mean(2); flat=Ub*(112/np.maximum(nd.gaussian_filter(lum,22),20))[...,None]; tex=cv2.remap(flat.astype(np.float32),(sx*2).astype(np.float32),(sy*2).astype(np.float32),cv2.INTER_LINEAR)
     base=np.array((132,97,58.)); tex=tex*.55+base*.45*(tex.mean(2)/112)[...,None]
     li=np.interp(n,[-1,-.72,-.3,.25,.7,1],[1.0,1.18,1.1,.88,.66,.54]); col=tex*li[...,None]*np.array([1,.985,.95]); lines=np.sin(n*7.5+np.interp(tt,t,wob(40))*1.5+tt*3); col=col*(1-.16*np.clip((lines-.86)/.14,0,1))[...,None]
-    a=(np.abs(d)<=T).astype(float)*(np.clip((tt-.03)/root,0,1)**1.5 if root else 1); e=np.clip((np.abs(d)-(T-ink))/.5,0,1); col=col*(1-e[...,None])+np.array((38,24,14))*e[...,None]
+    al=(X/S+x0-np.interp(tt,t,c[:,0]))*np.interp(tt,t,tg[:,0])+(Y/S+y0-np.interp(tt,t,c[:,1]))*np.interp(tt,t,tg[:,1]); on=(np.abs(d)<=T)&(np.hypot(np.where(np.abs(al)>.8,al,0),d)<=T+.5)   # both ends are round
+    a=on.astype(float)*(np.clip((tt-.03)/root,0,1)**1.5 if root else 1)*(np.clip((1-tt)/end,0,1)**1.5 if end else 1); e=np.clip((np.abs(d)-(T-ink))/.5,0,1)*(1 if not end else np.clip((1-tt)/end,0,1)); col=col*(1-e[...,None])+np.array((38,24,14))*e[...,None]
     r=np.dstack([col.clip(0,255)*a[...,None],a*255]).reshape(h//3,3,w//3,3,4).mean((1,3)); al=r[...,3:]/255; r[...,:3]/=np.maximum(al,1e-4)
     o=np.zeros((H,W,4)); X0,Y0=2*x0,2*y0; ys=slice(max(0,-Y0),min(r.shape[0],H-Y0)); xs=slice(max(0,-X0),min(r.shape[1],W-X0)); o[ys.start+Y0:ys.stop+Y0,xs.start+X0:xs.stop+X0]=r[ys,xs]; return o
 if __name__=='__main__':

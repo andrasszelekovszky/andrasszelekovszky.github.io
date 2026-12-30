@@ -923,7 +923,7 @@ button.back { padding: 0; }
 /* The grammar tree: a painting that grows (jungle.js). One unit of the painting is --u. */
 .gtree { --u: calc(min(100vw, 520px) / 672); position: relative; width: calc(var(--u) * 672); height: calc(var(--u) * var(--H)); margin: 6px 0 18px calc(50% - var(--u) * 336); isolation: isolate; }
 .jmist { position: absolute; inset: 0; z-index: 0; background: #d6ead4; }
-.jmist i { position: sticky; top: 0; display: block; height: 100vh; height: 100lvh; max-height: 100%; background: url(img/jungle/mist.webp?v=8) center / cover; }
+.jmist i { position: sticky; top: 0; display: block; height: 100vh; height: 100lvh; max-height: 100%; background: url(img/jungle/mist.webp?v=9) center / cover; }
 .jwood, .jlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .jwood { z-index: 1; }
 .jw { position: absolute; left: 0; width: 100%; max-width: none; display: block; }
@@ -966,7 +966,7 @@ button.back { padding: 0; }
 @keyframes jflap { from { transform: scaleY(1); } to { transform: scaleY(-.62); } }
 @keyframes jbut { from { transform: scaleX(1); } to { transform: scaleX(.3); } }
 /* a level begins: the board from the foot of the tree */
-.tlev { position: absolute; left: calc(var(--u) * 322); translate: -50% -50%; z-index: 4; width: calc(var(--u) * 176); height: calc(var(--u) * 82); min-width: 98px; min-height: 46px; display: grid; place-content: center; justify-items: center; background: url(img/jungle/board.webp?v=8) center / 100% 100%; color: #3d2414; line-height: 1.12; text-align: center; }
+.tlev { position: absolute; left: calc(var(--u) * 322); translate: -50% -50%; z-index: 4; width: calc(var(--u) * 176); height: calc(var(--u) * 82); min-width: 98px; min-height: 46px; display: grid; place-content: center; justify-items: center; background: url(img/jungle/board.webp?v=9) center / 100% 100%; color: #3d2414; line-height: 1.12; text-align: center; }
 .tlev b { font-size: 14px; }
 .tlev span { font-size: 11px; font-weight: 700; }
 /* one step: his place on the branch, the number that hangs from it, and its card */
@@ -980,7 +980,7 @@ button.back { padding: 0; }
 .tb.left .tn { left: calc(var(--u) * 277); }
 .tb.right .tn { left: calc(var(--u) * 395); }
 .tb .tn i { font-style: normal; display: grid; }
-.tb .tn::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 2px); width: 3px; height: calc(var(--u) * 36); margin-left: -1.5px; border-radius: 0 0 2px 2px; background: linear-gradient(#3f2a19, #6b4a2f 40%); }
+.tb .tn::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 1px); width: 5px; height: calc(var(--u) * 58); margin-left: -2.5px; border-radius: 3px; background: repeating-linear-gradient(118deg, #a8794a 0 2.4px, #7d5430 2.4px 3.6px); box-shadow: 0 0 0 1px #3a2415; }
 .tb .tn svg { width: 20px; height: 20px; stroke-width: 3.4; }
 .tb.done .tn { background: var(--tc); color: #fff; border-color: var(--tc); box-shadow: 0 3px 0 color-mix(in srgb, var(--tc) 62%, #000), 0 6px 12px rgba(24, 48, 32, .22); }
 .tb.now .tn { color: var(--tc); border-color: var(--tc); border-width: 4px; animation: nowpulse 2.4s ease-in-out infinite; box-shadow: 0 0 0 6px color-mix(in srgb, var(--tc) 24%, transparent); }
@@ -988,7 +988,7 @@ button.back { padding: 0; }
 .tb .tc { position: absolute; top: calc(var(--u) * 158); display: grid; gap: 1px; width: max-content; min-width: calc(var(--u) * 130); max-width: calc(var(--u) * 212); padding: 8px 10px; border-radius: 14px; background: #fff; pointer-events: auto; cursor: pointer; box-shadow: 0 4px 14px rgba(24, 48, 32, .14); }
 .tb.left .tc { right: calc(var(--u) * 441); text-align: end; border-right: 5px solid var(--tc); }
 .tb.right .tc { left: calc(var(--u) * 441); border-left: 5px solid var(--tc); }
-.tb .tc b { font-size: 15px; line-height: 1.24; overflow-wrap: break-word; }
+.tb .tc b { font-size: 15px; line-height: 1.24; overflow-wrap: break-word; color: #0b1520; }
 .tb .nb { white-space: nowrap; }
 @media (max-width: 350px) { .tb .tc { padding: 7px; } .tb .tc b { font-size: 13px; hyphens: auto; } .tb .tc small { font-size: 11.5px; } }
 .tb .tc small { font-size: 12.5px; line-height: 1.3; font-weight: 700; color: #55635a; }
@@ -1968,7 +1968,7 @@ body:not(:has(.plans-top))::before { content: ''; position: fixed; inset: 0 0 au
 main > .pad:first-child { padding-top: calc(env(safe-area-inset-top) + 16px); }
 
 /* ---------- Explore: the grammar tree in a picture, then the step you are on ---------- */
-.gview { position: relative; display: block; aspect-ratio: 354 / 200; border-radius: 22px; overflow: hidden; background: #dcebcf url(img/jungle/view.webp?v=8) center / cover; }
+.gview { position: relative; display: block; aspect-ratio: 354 / 200; border-radius: 22px; overflow: hidden; background: #dcebcf url(img/jungle/view.webp?v=9) center / cover; }
 .gview .kin { position: absolute; left: 52.3%; top: 58.5%; width: 22.6%; height: auto; transform: scaleX(-1); }
 .gnext { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 12px; align-items: center; color: var(--ink); text-decoration: none; }
 .gnext .gdot { --tc: inherit; width: 44px; height: 44px; font-size: var(--t-md); color: var(--tc); box-shadow: inset 0 0 0 3px var(--tc); }
