@@ -887,7 +887,7 @@ main.enter > * { animation-fill-mode: backwards; }
 .tb .tbs, .tb .tbr .kin { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; stroke-width: initial; }
 .tb.left .tbs, .tb.right .tbr .kin { transform: scaleX(-1); }
 .tb .tn::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 2px); width: 3px; height: 13px; margin-left: -1.5px; border-radius: 2px; background: #6f4427; }
-.tb.done { text-align: start; padding-inline: 0; padding-bottom: 0; }
+.tb.done { text-align: start; padding-inline: 0; padding-bottom: 0; gap: 0; }
 .tb.now { --up: 48px; }
 .tb.now .leaf { padding-top: 10px; }
 .tb.now .tn::before { height: 23px; }
