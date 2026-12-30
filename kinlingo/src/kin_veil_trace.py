@@ -27,6 +27,11 @@ labm[inj&((xx<300)|red|np.isin(labm,[1,7]))]=0
 und=np.zeros_like(body); cv2.polylines(und,[np.array(chin[1:-1],np.int32)],False,255,14)
 labm[(und>0)&inj&(jaw>0)]=4
 
+# the far eye is drawn live by the app, behind the head: cut the traced one off along the snout ridge
+far=np.zeros_like(body); cv2.fillPoly(far,[np.array([(182,346),(178,360),(172,372),(165,385),(157,395),(148,406),(128,406),(128,336),(182,336)],np.int32)],255)
+body[far>0]=0
+labm[(cv2.dilate(far,np.ones((9,9),np.uint8))>0)&np.isin(labm,[2,7])]=0
+
 ins=body>0
 s=114/850
 T=lambda x,y:(round(((x-85)*s+3)*10),round(((y-230)*s+27)*10))
