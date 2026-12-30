@@ -79,14 +79,17 @@ export const GUIDE = [
   ['other', 'More'],
 ];
 // A chapter for steps planned before chapters existed.
+// The title says it best; the rule is only asked when the title does not tell.
+const CHAPTER = [
+  ['questions', /question|negat|saying no|\bnöd\b|\bkei\b|\bnicht\b|\bkein\b|\?\s*$/],
+  ['order', /word order|\border\b|\bposition|second|clause|separable|at the end|linking/],
+  ['cases', /\bcase|dativ|akkusativ|accusativ|genitiv|preposition/],
+  ['nouns', /article|noun|plural|gender|adjective|diminutive|small things|\bder, die\b/],
+  ['pronouns', /pronoun|possessive|\bsie for\b|\bdu or\b|vous|\bmy, your\b/],
+  ['verbs', /verb|tense|perfe[ck]t|past|future|modal|conjug|imperative|command|infinitive|konjunktiv|conditional|subjunctive|reflexive|present|to be\b|to have\b|going to/],
+];
 export function topicOf(k) {
   if (k.lesson?.topic) return k.lesson.topic;
-  const t = `${k.title} ${k.rule}`.toLowerCase();
-  if (/question|negat|nicht|kein|\bno\b|\?/.test(t)) return 'questions';
-  if (/order|position|second place|at the end/.test(t)) return 'order';
-  if (/pronoun|\bdu\b|\bsie\b|\bich\b|possessive|my, your/.test(t)) return 'pronouns';
-  if (/case|dativ|akkusativ|accusative|dative|genitive|preposition|with|for/.test(t)) return 'cases';
-  if (/article|noun|plural|gender|der, die|diminutive|-li/.test(t)) return 'nouns';
-  if (/verb|tense|perfekt|past|future|modal|conjug|imperative|infinitive/.test(t)) return 'verbs';
-  return 'other';
+  const of = t => CHAPTER.find(([, re]) => re.test(t.toLowerCase()))?.[0];
+  return of(k.title || '') || of((k.rule || '').replace(/\?/g, '')) || 'other';
 }

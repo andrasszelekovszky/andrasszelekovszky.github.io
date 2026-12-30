@@ -11,12 +11,11 @@ def matte(rgb,m,er=1.2):
     return np.dstack([c,a])
 # ---------- wood
 m=cv2.imread('m_wood.png',0); hsv=cv2.cvtColor(Ub.astype(np.uint8),cv2.COLOR_RGB2HSV); m[(hsv[...,2]>180)&(hsv[...,1]<85)]=0
-for p in ([(341,524),(358,518),(358,588),(342,588)],[(394,772),(410,772),(410,832),(399,830),(396,800)]): cv2.fillPoly(m,[(np.array(p)*2).astype(np.int32)],0)
 m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); n,l,st,_=cv2.connectedComponentsWithStats(m); m[l!=l[1200,660]]=0
 # the fern stays: it grows at the foot from the start
 fx,fy=json.load(open('cuts.json'))['fern']; f=cv2.imread('m_fern.png',0); m[fy:fy+f.shape[0],fx:fx+f.shape[1]]=np.maximum(m[fy:fy+f.shape[0],fx:fx+f.shape[1]],f)
 T=matte(Ub,m)
-m2=m.copy(); cv2.fillPoly(m2,[(np.array([(150,150),(284,150),(286,200),(288,222),(291,240),(296,268),(230,275),(150,262)])*2).astype(np.int32)],0); m2=cv2.medianBlur(m2,5); T2=matte(Ub,m2)
+m2=m.copy(); cv2.fillPoly(m2,[(np.array([(150,150),(284,150),(286,200),(283,222),(281,250),(282,268),(284,283),(230,290),(150,262)])*2).astype(np.int32)],0); m2=cv2.medianBlur(m2,5); T2=matte(Ub,m2)
 fade=np.ones(H,np.float32); fade[2*960:2*1006]=np.linspace(1,0,2*46); fade[2*1006:]=0; T0=T2.copy(); T0[...,3]*=fade[:,None]
 Y0=200
 # ---------- a section that joins to itself: rows 200..690, the trunk as wide below as above
@@ -38,9 +37,15 @@ def section(v0,v1):
 S=section(0,P+ov) # its last rows run on under the next one's first
 np.save('S.npy',S)
 R=S[:2*P].copy(); w=np.linspace(1,0,2*ov)[:,None,None]; top=S[:2*ov]; tail=S[2*P:2*(P+ov)]; a=tail[...,3:]*w/255; b=top[...,3:]*(1-w)/255; tot=np.maximum(a+b,1e-4); R[:2*ov]=np.dstack([(tail[...,:3]*a+top[...,:3]*b)/tot,np.maximum(tot[...,0]*255,0)])
-save(R,'out/section.webp'); T0[2*Y0:2*(Y0+ov)]=R[:2*ov]; save(T0[2*Y0:2*1010],'out/trunk.webp')
-# ---------- the fork at the top
-tp=T[2*60:2*268].copy(); f2=np.ones(len(tp),np.float32); f2[-2*40:]=np.linspace(1,0,2*40); f2[:60]=np.linspace(0,1,60); tp[...,3]*=f2[:,None]; full=T[2*60:2*268,:2*299,3]; edge=np.ones(full.shape,np.float32); edge[:60]*=np.linspace(0,1,60)[:,None]; tp[:,:2*299,3]=full*edge; save(tp,'out/fork.webp')
+# what hangs from the last bough goes on a little further into the next piece, beside the trunk
+hang=section(P,P+52)[:,:2*252]; fh=np.ones(len(hang),np.float32); fh[-24:]=np.linspace(1,0,24); hang=hang.copy(); hang[...,3]*=fh[:,None]
+q=R[:len(hang),:2*252]; A1=hang[...,3:]/255; A0=q[...,3:]/255; al_=A1+A0*(1-A1); R[:len(hang),:2*252]=np.dstack([(hang[...,:3]*A1+q[...,:3]*A0*(1-A1))/np.maximum(al_,1e-4),al_[...,0]*255])
+save(R,'out/section.webp'); T0[2*Y0:2*(Y0+ov)]=R[:2*ov]; T0[2*Y0:2*Y0+len(hang),:2*252]=R[:len(hang),:2*252]; save(T0[2*Y0:2*1010],'out/trunk.webp')
+# ---------- the top of the tree, limbs and all, in one piece with the section under it
+CR=116
+keep=T2; T2=T; low=section(0,P); T2=keep; up_=T[2*(Y0-CR):2*Y0].copy(); up_[:44,:,3]*=np.linspace(0,1,44)[:,None]
+save(np.vstack([up_,low]),'out/top.webp')
+low=T0[2*Y0:].copy(); n0=T[2*Y0:2*1010].copy(); n0[...,3]*=fade[2*Y0:2*1010,None]; save(np.vstack([up_,n0]),'out/small.webp')
 # ---------- the ground
 B=rd('board.png'); g=U.copy(); al=np.zeros((H,W),np.float32); yy=np.arange(H)/2; al[:]=np.clip((yy-800)/150,0,1)[:,None]; xx=np.abs(np.arange(W)/2-336)/336; al=np.maximum(al,np.clip((yy[:,None]-640-150*(1-xx[None])**.7)/120,0,1)); al=al*al*(3-2*al)
 # in the fade the trunk is drawn by its own sheet: here only what is around it
@@ -104,6 +109,8 @@ for k,(ax,ay) in A.items():
     if k=='clumpB':
         h=cv2.cvtColor(o[...,:3].clip(0,255).astype(np.uint8),cv2.COLOR_RGB2HSV).astype(np.float32); h[...,1]*=1.12; h[...,2]=h[...,2]**1.06/1.38; o[...,:3]=cv2.cvtColor(h.clip(0,255).astype(np.uint8),cv2.COLOR_HSV2RGB)
     save(o,f'out/{k}.webp',84); X0,Y0_=(X-4)/2,(Y_-4)/2; w,h_=pad.shape[1]/2,pad.shape[0]/2; meta[k]=[round(X0,1),round(Y0_,1),round(w,1),round(h_,1),round((ax-X0)/w,3),round((ay-Y0_)/h_,3)]
+# a bough to lengthen the limbs of the crown: the right one of the painting, from its first third on
+x0,y0,x1,y1=432,362,648,480; bo=T2[2*y0:2*y1,2*x0:2*x1].copy(); bo[...,3]*=np.clip(np.arange(bo.shape[1])/10,0,1)[None]; save(bo,'out/bough.webp',86); meta['bough']=[x0,y0,x1-x0,y1-y0,round((436-x0)/(x1-x0),3),round((428-y0)/(y1-y0),3)]
 json.dump(meta,open('out/meta.json','w')); print(json.dumps(meta))
 S2=Image.new('RGB',(1100,420),(214,234,212)); x=y=h=0
 for k in A:

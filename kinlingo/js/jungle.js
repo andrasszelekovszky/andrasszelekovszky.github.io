@@ -38,10 +38,10 @@ function lay() {
 const use = (n, style = '') => `<use href="#jg-${n}"${style ? ` style="${style}"` : ''}/>`;
 
 /* ---- the painting ---- */
-const IMG = n => `img/jungle/${n}.webp?v=3`;
+const IMG = n => `img/jungle/${n}.webp?v=5`;
 // each plant: width, height, and where its root is on it (0 to 1)
-const ART = {clumpA:[226.0, 158.0, 0.85, 0.81], clumpB:[236.5, 138.0, 0.782, 0.717], clumpC:[141.5, 92.0, 0.219, 0.723], orchid:[50.5, 90.0, 0.554, -0.117], mossA:[46.5, 126.0, 0.473, 0.04], mossB:[43.0, 50.5, 0.5, 0.079], star:[53.5, 62.0, 0.533, 0.573], bromPink:[56.0, 53.5, 0.562, 0.86], bromRed:[90.5, 91.0, 0.525, 0.709], mossC:[36.5, 120.5, 0.438, 0.066], airB:[61.5, 106.0, 0.504, 0.245], coral:[35.5, 81.0, 0.38, 0.025], pine:[58.5, 62.0, 0.436, 0.411], leavesA:[38.5, 36.5, 0.117, -0.014], leavesB:[35.0, 37.5, 0.129, 0.467], airA:[56.5, 57.5, 0.54, 0.443], leaf:[27.0, 27.5, 0.241, 0.236]};
-const FOOT = 1268, JOIN = 200, SECTION = 490, CROWN = 330, KIN = 152;
+const ART = { bough: [216, 118, 0.019, 0.559], clumpA:[226.0, 158.0, 0.85, 0.81], clumpB:[236.5, 138.0, 0.782, 0.717], clumpC:[141.5, 92.0, 0.219, 0.723], orchid:[50.5, 90.0, 0.554, -0.117], mossA:[46.5, 126.0, 0.473, 0.04], mossB:[43.0, 50.5, 0.5, 0.079], star:[53.5, 62.0, 0.533, 0.573], bromPink:[56.0, 53.5, 0.562, 0.86], bromRed:[90.5, 91.0, 0.525, 0.709], mossC:[36.5, 120.5, 0.438, 0.066], airB:[61.5, 106.0, 0.504, 0.245], coral:[35.5, 81.0, 0.38, 0.025], pine:[58.5, 62.0, 0.436, 0.411], leavesA:[38.5, 36.5, 0.117, -0.014], leavesB:[35.0, 37.5, 0.129, 0.467], airA:[56.5, 57.5, 0.54, 0.443], leaf:[27.0, 27.5, 0.241, 0.236]};
+const FOOT = 1268, JOIN = 200, SECTION = 490, CROWN = 285, KIN = 152;
 const u = v => `calc(var(--u) * ${r1(v)})`;
 /** Where step number `p` (0 is the first) sits: which side, and the wood under his feet. */
 const spot = p => (p === 0 ? { s: -1, x: 255, y: 859 } : p % 2 ? { s: 1, x: 425, y: 600.5 - SECTION * (p - 1) / 2 } : { s: -1, x: 218, y: 364 - SECTION * (p - 2) / 2 });
@@ -49,14 +49,14 @@ const sectionsFor = n => Math.max(0, Math.ceil((n - 3) / 2));
 const topOf = n => JOIN - SECTION * sectionsFor(n) - CROWN;
 const kinBox = (x, y, s) => `left:${u(x - KIN * (s > 0 ? 58 : 62) / 120)};top:${u(y - KIN * .728)};width:${u(KIN)};height:${u(KIN)}`;
 
-/** The tree as HTML. steps: from the first to the last, { id, st, title, sub, aria, color, dim, sign } */
+/** The tree as HTML. steps: from the first to the last, { id, st, title, sub, aria, color, sign } */
 export function treeHTML(steps, kin, icon) {
   const n = steps.length, T = topOf(n), k = sectionsFor(n), H = FOOT - T, at = y => u(y - T), pic = (f, y, h, c = '') => `<img class="jw ${c}" alt="" decoding="async" src="${IMG(f)}" style="top:${at(y)};height:${u(h)}">`;
-  const wood = pic('ground', 640, 628) + Array.from({ length: k }, (_, i) => pic('section', JOIN - SECTION * (i + 1), SECTION, i === k - 1 ? 'end' : '')).join('') + pic('trunk', JOIN, 810, k ? '' : 'end') + pic('fork', 60 - SECTION * k, 208);
+  const wood = pic('ground', 640, 628) + (k ? pic('top', JOIN - 116 - SECTION * k, 116 + SECTION) + Array.from({ length: k - 1 }, (_, i) => pic('section', JOIN - SECTION * (i + 1), SECTION)).join('') + pic('trunk', JOIN, 810) : pic('small', JOIN - 116, 926));
   const all = steps.every(x => x.st === 'done'), free = kin.replace('<svg ', '<svg data-free ');
   const rows = steps.map((x, p) => {
     const { s, x: X, y } = spot(p), tag = x.st === 'later' ? 'button type="button"' : `a href="#/k/${x.id}"`, end = x.st === 'later' ? 'button' : 'a';
-    return `${x.sign ? `<div class="tlev" style="top:${at(y + 153)}"><b>${x.sign[0]}</b><span>${x.sign[1]}</span></div>` : ''}<${tag} class="tb ${s < 0 ? 'left' : 'right'} ${x.st} ${x.dim ? 'dim' : ''}" data-k="${x.id}" data-i="${p}" data-best="${x.best}" aria-label="${x.aria}" style="--tc:${x.color};top:${at(y - 112)}">
+    return `${x.sign ? `<div class="tlev" style="top:${at(y + 153)}"><b>${x.sign[0]}</b><span>${x.sign[1]}</span></div>` : ''}<${tag} class="tb ${s < 0 ? 'left' : 'right'} ${x.st}" data-k="${x.id}" data-i="${p}" data-best="${x.best}" aria-label="${x.aria}" style="--tc:${x.color};top:${at(y - 112)}">
       <span class="tbr" style="${kinBox(X, 112, s)}">${x.st === 'now' ? free : ''}</span>
       <span class="tn"><i>${x.st === 'done' ? icon : p + 1}</i></span><span class="tc"><b>${x.title.replace(/(^|\s)(-\p{L}+,?)/gu, '$1<span class="nb">$2</span>')}</b><small>${x.sub}</small></span></${end}>`;
   }).reverse().join('');
@@ -76,8 +76,13 @@ const LEFT = [
   [['clumpC', 176, 352, 1.12, 1], ['clumpB', 500, 398, 1.1, 1], ['airA', 246, 356, .86], ['star', 296, 340, .84, 1], ['bromPink', 404, 424, 1.25, 1], ['mossA', 480, 412, .92, 1], ['orchid', 572, 418, .9, 1, 80], ['mossB', 540, 418, .9, 0, 95]],
   [['clumpB', 214, 348, .92], ['clumpA', 502, 400, 1.04, 1], ['mossB', 236, 356, .9, 1], ['pine', 380, 330, .8, 1], ['airB', 430, 424, .95], ['mossC', 520, 416, .92, 1], ['coral', 588, 418, .95, 1, 80], ['bromPink', 288, 366, .9, 0, 95]],
 ];
+// what a branch carries before its turn: young leaves at the tips, [plant, x, y, size, mirrored, turned by]
+const BUDS = {
+  right: [['leavesB', 131, 622, .95, 1, 40], ['leavesB', 184, 621, .85, 0, -62], ['leavesA', 133, 645, .8, 1], ['mossB', 214, 652, .62], ['leavesB', 540, 572, .8, 0, -20]],
+  left: [['leavesB', 475, 376, .95, 0, -70], ['leavesB', 546, 388, 1, 0, -28], ['leavesB', 603, 390, .95, 0, -50], ['leavesA', 566, 440, .8], ['mossC', 470, 414, .55], ['leavesB', 137, 358, .9, 1, 20], ['leavesB', 202, 341, .8, 1, 58], ['leavesA', 163, 380, .7, 1]],
+};
 // the crown, from the back to the front; the last number says in which order it fills as the tree is climbed
-const TOP = [['clumpA', 246, 150, 1.36, 0, 0], ['clumpA', 430, 142, 1.36, 1, 1], ['clumpB', 420, 74, 1.26, 0, 3], ['clumpB', 268, 82, 1.3, 1, 4], ['clumpB', 392, 14, 1.16, 0, 6], ['clumpC', 262, 34, 1.5, 0, 7], ['clumpB', 336, 118, .98, 1, 5], ['clumpC', 296, 126, 1.2, 1, 8], ['clumpC', 324, 104, 1.05, 0, 2]];
+const TOP = [['clumpB', 372, 56, 1.35, 0, 14], ['bough', 184, 189, .8, 1, 0], ['bough', 486, 146, .76, 0, 1], ['leavesB', 96, 198, 1, 1, 2, 24], ['leavesB', 580, 152, 1, 0, 3, 24], ['clumpA', 221, 182, 1.16, 0, 4], ['clumpA', 451, 137, 1.16, 1, 5], ['clumpB', 296, 100, 1.18, 0, 6], ['clumpB', 376, 94, 1.18, 1, 7], ['clumpC', 236, 50, 1.4, 0, 15], ['clumpC', 396, 96, 1.5, 1, 8], ['clumpC', 324, 110, .95, 0, 9], ['mossB', 186, 179, 1, 0, 10], ['mossA', 128, 192, .72, 0, 11], ['mossB', 484, 137, .9, 1, 12], ['mossC', 552, 150, .7, 1, 13], ['clumpC', 474, 122, .9, 0, 16]];
 const LEAF = new Set(['clumpA', 'clumpB', 'clumpC']), HANG = new Set(['orchid', 'mossA', 'mossB', 'mossC', 'airB', 'coral']);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
@@ -85,14 +90,14 @@ export function dressTree(tree, { fresh = null, still = false, chirp = () => {} 
   lay();
   const total = +tree.dataset.n, T = topOf(total), one = tree.getBoundingClientRect().width / 672, W = 672 * one, px = v => v * one, Py = y => (y - T) * one;
   const grow = tree.querySelector('.jgrow'), air = tree.querySelector('.air'), fog = tree.querySelector('.jfog'), alive = () => tree.isConnected && air.isConnected;
-  const rows = [...tree.querySelectorAll('.tb')].map(el => { const p = +el.dataset.i; return { el, p, ...spot(p), best: +el.dataset.best || 0, id: el.dataset.k, st: el.classList.contains('done') ? 'done' : el.classList.contains('now') ? 'now' : 'later', dim: el.classList.contains('dim'), bits: [] }; });
+  const rows = [...tree.querySelectorAll('.tb')].map(el => { const p = +el.dataset.i; return { el, p, ...spot(p), best: +el.dataset.best || 0, id: el.dataset.k, st: el.classList.contains('done') ? 'done' : el.classList.contains('now') ? 'now' : 'later', bits: [] }; });
   if (!rows.length) return null;
   const done = rows.filter(r => r.st === 'done'), fr = rows.find(r => r.id === fresh) || null, share = list => list.length / rows.length;
 
   /* ---- the plants ---- */
-  const plant = (host, [n, x, y, k, flip], dy, cls = '') => {
+  const plant = (host, [n, x, y, k, flip], dy, cls = '', turn = 0) => {
     const [w, h, ax, ay] = ART[n];
-    host.insertAdjacentHTML('beforeend', `<img alt="" class="js ${LEAF.has(n) ? 'leafy' : HANG.has(n) ? 'hang' : 'tuft'} ${flip ? 'flip' : ''} ${cls}" src="${IMG(n)}" style="left:${u(x - w * k * ax)};top:${u(y + dy - h * k * ay - T)};width:${u(w * k)};height:${u(h * k)};transform-origin:${r1(ax * 100)}% ${r1(ay * 100)}%;--d:-${r1((x * 3 + y) % 70 / 10)}s">`);
+    host.insertAdjacentHTML('beforeend', `<img alt="" class="js ${LEAF.has(n) ? 'leafy' : HANG.has(n) ? 'hang' : 'tuft'} ${flip ? 'flip' : ''} ${cls}" src="${IMG(n)}" style="left:${u(x - w * k * ax)};top:${u(y + dy - h * k * ay - T)};width:${u(w * k)};height:${u(h * k)};transform-origin:${r1(ax * 100)}% ${r1(ay * 100)}%;--d:-${r1((x * 3 + y) % 70 / 10)}s${turn ? `;rotate:${flip ? -turn : turn}deg` : ''}">`);
     const e = host.lastElementChild; e.n = n; return e;
   };
   const listOf = r => { if (!r.p) return FIRST; const j = Math.floor((r.p - 1) / 2), set = r.p % 2 ? RIGHT : LEFT; return set[j % set.length]; };
@@ -100,10 +105,13 @@ export function dressTree(tree, { fresh = null, still = false, chirp = () => {} 
     const dy = r.p ? -SECTION * Math.floor((r.p - 1) / 2) : 0;
     // the bough above the last step has no step of its own: it grows with it
     const own = r.p === total - 1 && r.p % 2 ? [...listOf(r), ...listOf({ p: total })] : listOf(r);
-    for (const it of own) if (r.best >= (it[5] || 0)) r.bits.push(plant(grow, it, dy, `${r === fr ? 'bud' : ''} ${r.dim ? 'dim' : ''}`));
+    for (const it of own) if (r.best >= (it[5] || 0)) r.bits.push(plant(grow, it, dy, r === fr ? 'bud' : ''));
   }
-  const crowned = f => 5 + Math.round(f * (TOP.length - 5)), up = -SECTION * sectionsFor(total), was = crowned(share(done.filter(r => r !== fr))), is = crowned(share(done));
-  const crown = TOP.filter(it => it[5] < is).map(it => plant(grow, it, up, it[5] >= was ? 'bud' : ''));
+  // the boughs above the last step wait in young leaf too
+  const last = rows.find(r => r.p === total - 1); if (last.p % 2 && last.st !== 'done') for (const it of BUDS.left) last.bits.push(plant(grow, it, -SECTION * Math.floor((last.p - 1) / 2), '', it[5]));
+  for (const r of rows) if (r.p && (r.st !== 'done' || r === fr)) for (const it of BUDS[r.s > 0 ? 'right' : 'left']) r.bits.push(plant(grow, it, -SECTION * Math.floor((r.p - 1) / 2), '', it[5]));
+  const crowned = f => 14 + Math.round(f * (TOP.length - 14)), up = -SECTION * sectionsFor(total), was = crowned(share(done.filter(r => r !== fr))), is = crowned(share(done));
+  const crown = TOP.filter(it => it[5] < is).map(it => plant(grow, it, up, it[5] >= was ? 'bud' : '', it[6]));
 
   /* ---- the mist lies on everything above the last step passed ---- */
   const now = rows.find(r => r.st === 'now'), lifeOf = r => (r ? r.y + (r.p % 2 ? -170 : -150) : FOOT - 420), yNew = now ? lifeOf(now) : T - 400, yOld = fr ? lifeOf(fr) : yNew;
@@ -116,7 +124,6 @@ export function dressTree(tree, { fresh = null, still = false, chirp = () => {} 
   const wait = ms => new Promise(ok => setTimeout(ok, ms)), size = Math.min(1.25, one / .58);
   const KINDS = ['turq', 'toucan', 'sun', 'scarlet', 'turq', 'bluegold'], birds = [];
   for (const r of done) {
-    if (r.dim) continue;
     if (r.p % 2 === 0) {
       const kind = KINDS[r.p / 2 % KINDS.length], k = (BIRDS[kind][0] === 'tanager' ? .86 : .62) * size, b = { r, kind, k, d: 1, x: px(r.x - 6), y: Py(r.y - 6) };
       b.g = g(`<g class="perch" style="--d:-${r.p * 1.3 % 6}s">${use(BIRDS[kind][0], BIRDS[kind][2])}</g><rect class="hit" x="-26" y="-60" width="58" height="62"/>`, 'jbird'); b.g.style.transform = set(b.x, b.y, b.d * k, k); birds.push(b); r.bits.push(b.g);
@@ -137,7 +144,7 @@ export function dressTree(tree, { fresh = null, still = false, chirp = () => {} 
     b.g.querySelector('.hit').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); b.go(); });
   }
   // only what is on the screen moves
-  const groups = [...rows.map(r => [r.el, r]), [tree.querySelector('.jwood').lastElementChild, { bits: crown }]];
+  const groups = [...rows.map(r => [r.el, r]), [tree.querySelector('.jwood').children[1], { bits: crown }]];
   if ('IntersectionObserver' in window) {
     const watch = (margin, act) => { const io = new IntersectionObserver(es => { if (!alive()) return io.disconnect(); for (const e of es) act(groups.find(x => x[0] === e.target)[1], e.isIntersecting); }, { rootMargin: margin }); groups.forEach(x => io.observe(x[0])); };
     watch('300px 0px', (r, near) => r.bits.forEach(b => b.classList.toggle('off', !near)));
