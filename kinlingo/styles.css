@@ -1755,3 +1755,10 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 .bridgeanim .kin .branch3, .bridgeanim .kin .bd2 > ellipse, .bridgeanim .kin .bshadow, .bridgeanim .kin .cshadow { display: none; }
 .kin .lgi.lgf2 { stroke: color-mix(in srgb, var(--kc) 72%, #000); }
 .kin .lgk.lgf2 { fill: color-mix(in srgb, var(--kc) 72%, #000); }
+
+/* Kin on his branch: no hopping off it. He rocks back and forth like a leaf in the breeze, as chameleons do */
+.kin .bd { animation: none !important; }
+.kin .sway { transform-box: view-box; transform-origin: 70px 93px; animation: rock 5.2s ease-in-out infinite; }
+@keyframes rock { 0%, 100% { transform: translateX(0) rotate(0); } 12% { transform: translateX(-1.3px) rotate(-.9deg); } 24% { transform: translateX(.9px) rotate(.6deg); } 34% { transform: translateX(-.7px) rotate(-.4deg); } 44% { transform: translateX(.3px) rotate(.15deg); } 52% { transform: translateX(0) rotate(0); } }
+.kin.sad .sway, .kin.think .sway { animation-duration: 9s; }
+@media (prefers-reduced-motion: reduce) { .kin .sway { animation: none; } }
