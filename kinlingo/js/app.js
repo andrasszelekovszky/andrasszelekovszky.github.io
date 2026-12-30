@@ -1,15 +1,15 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612301101';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612301101';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612301101';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612301101';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612301101';
-import { figure, dropFigures } from './figs.js?v=202612301101';
-import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, kinSound, perch, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612301101';
-import { leapMode } from './leap.js?v=202612301101';
-import { rulePoints, sayable } from './rules.js?v=202612301101';
-import { dressTree, treeHTML } from './jungle.js?v=202612301101';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612301101';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612301101';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612301131';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612301131';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612301131';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612301131';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612301131';
+import { figure, dropFigures } from './figs.js?v=202612301131';
+import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, kinSound, perch, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612301131';
+import { leapMode } from './leap.js?v=202612301131';
+import { rulePoints, sayable } from './rules.js?v=202612301131';
+import { dressTree, treeHTML } from './jungle.js?v=202612301131';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612301131';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612301131';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -724,7 +724,7 @@ initEyes();
 // The 3D Kin tells us if it works on this phone, so a failure can be fixed without guessing.
 addEventListener('kin3d', e => { try { if (S.user) Promise.resolve(sb.from('kl_client_log').insert({ kind: 'kin3d', detail: { ...e.detail, ua: navigator.userAgent.slice(0, 200) } })).catch(() => {}); } catch { /* logging is best effort */ } });
 // Kin in 3D is kept aside (the graphic profile Kin is the one people preferred); 'kl.kin3d' = 'on' brings it back.
-if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612301101').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
+if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612301131').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
 const go = h => (location.hash === h ? route() : (location.hash = h));
 
 /* ---------- first lesson before an account ---------- */
@@ -884,7 +884,8 @@ function renderNewPassword() {
     <button class="btn" type="submit">Save password</button></form></div>`);
   forms.pw = async f => { await q(sb.auth.updateUser({ password: f.password })); toast('Password saved.'); go('#/today'); };
 }
-const logo = () => `<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 22Q24-6 38 22z" fill="#ffc531"/><path d="M24 14c11 1 18 9 18 20 0 9-8 13-18 13S6 43 6 34c0-11 7-19 18-20z" fill="#2fcf6b"/><circle cx="9" cy="29" r="8" fill="#2fcf6b"/><circle cx="39" cy="29" r="8" fill="#2fcf6b"/><circle cx="9" cy="29" r="5" fill="#fff"/><circle cx="39" cy="29" r="5" fill="#fff"/><circle cx="10" cy="29" r="2.6" fill="#161616"/><circle cx="38" cy="29" r="2.6" fill="#161616"/><path d="M18 38q6 5 12 0" fill="none" stroke="#161616" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+// Kin's own head, from the same drawing
+const logo = () => kin('idle').replace('class="kin idle"', 'class="kin idle logo"').replace('viewBox="0 0 120 120"', 'viewBox="3 21 48 48"');
 
 /* ---------- onboarding interview ---------- */
 function renderStart(replaceId) {
@@ -1140,7 +1141,7 @@ const sessionsToday = () => Number(localStorage.getItem(`kl.sess.${ymd()}`) || 0
 // Tools open as you grow, so the app starts simple: only the next step, then more.
 const UNLOCK = { rush: { n: 10, name: 'Speak up' }, keys: { n: 15, name: 'Keys' }, blitz: { n: 20, name: 'Blitz' }, story: { n: 25, name: 'Your weekly series' } };
 const isOpen = k => learnedCount() >= UNLOCK[k].n;
-const lockLine = k => `${IC.lock} Opens at ${UNLOCK[k].n} phrases learned · ${UNLOCK[k].n - learnedCount()} to go`;
+const lockLine = k => `<span class="lockl">${IC.lock} Opens after ${plural(UNLOCK[k].n - learnedCount(), 'more phrase')}</span>`;
 function announceUnlocks() {
   for (const k of Object.keys(UNLOCK)) {
     if (isOpen(k) && !localStorage.getItem(`kl.unl.${k}`)) { localStorage.setItem(`kl.unl.${k}`, '1'); if (learnedCount() > UNLOCK[k].n + 3) continue; sfx('coin'); toast(`New: ${UNLOCK[k].name} is open in Explore.`); break; }
@@ -1459,7 +1460,7 @@ async function renderExplore() {
   // Each part of Explore is its own zone: colour, icon, one line on what it is for.
   const zone = (id, colour, icon, title, line, badge, body) => `<section class="xsec" id="x-${id}" style="--xc:${colour}">
     <div class="xhead"><span class="xi">${icon}</span><div><h2>${title}${badge ? ` <small>${badge}</small>` : ''}</h2><p>${line}</p></div></div>
-    <div class="xfig" data-fig="${{ sit: 'notebook', gram: 'train', keys: 'keyring', prac: 'belt' }[id]}"></div>
+    ${id === 'gram' ? '' : `<div class="xfig" data-fig="${{ sit: 'notebook', keys: 'keyring', prac: 'belt' }[id]}"></div>`}
     <div class="xbody">${body}</div></section>`;
   const tool = (act, icon, title, line, open, lockKey) => open
     ? `<button class="ptool" data-act="${act}">${icon}<b>${title}</b><small>${line}</small></button>`
@@ -1473,7 +1474,7 @@ async function renderExplore() {
       ${loose.cards.length ? tile({ id: 'none', title: 'From your people', emoji: '🎁' }, loose, 'var(--c-rose)') : ''}
       <button class="path add" data-act="newsit"><span class="pt">${IC.plus}</span><span><h3>New situation</h3><small>Name it, I write it</small></span></button>
     </div>`)}
-    ${zone('gram', 'var(--c-teal)', IC.link, 'Grammar', 'How sentences are built, one small step at a time.', path.length ? `step ${gnow ? gIndex(cd, gnow) + 1 : path.length} of ${path.length}` : '', grammarSection(cd))}
+    ${zone('gram', 'var(--c-teal)', IC.tree, 'Grammar', 'How sentences are built, one small step at a time.', path.length ? `step ${gnow ? gIndex(cd, gnow) + 1 : path.length} of ${path.length}` : '', grammarSection(cd))}
     ${zone('keys', 'var(--c-ochre)', IC.key, 'Keys', 'Patterns that unlock many words at once.', isOpen('keys') && keyCount ? `${keyCount} keys` : '', isOpen('keys') ? keysSection(cd) : `<div class="locked">${IC.key}<span><b>Keys that open many words at once</b><small>${lockLine('keys')}</small></span></div>`)}
     ${zone('prac', 'var(--c-mango)', IC.bolt, 'Practice', 'Extra training whenever you want it.', '', `<div class="ptools">
       ${tool('ear', IC.spk, 'Ear training', 'Slow, fast, then with real-life noise', earPool(cd).length >= 4)}
@@ -2512,12 +2513,9 @@ function grammarSection(cd) {
   const now = gCurrent(cd);
   const done = path.filter(k => gDone(cd, k)).length;
   if (!now) return `<div class="gcard"><b>The whole tree is climbed</b><p>${done} steps mastered.</p><button class="btn" data-act="planpath">Grow the next branches</button></div>`;
-  const i = gIndex(cd, now), ahead = path.slice(i + 1, i + 3).reverse();
-  const uses = gPhrases(cd, now);
-  return `<div class="gmini">
-      ${ahead.map(k => `<a class="gm later" href="#/k/${k.id}" style="--tc:${TOPIC_C[topicOf(k)]}"><span class="tn">${gIndex(cd, k) + 1}</span><span><b>${esc(k.title)}</b><small>Next</small></span></a>`).join('')}
-      <a class="gm now" href="#/k/${now.id}" style="--tc:${TOPIC_C[topicOf(now)]}"><span class="tn">${i + 1}</span><span><b>${esc(now.title)}</b><small>${esc(now.lesson?.goal ? `You'll be able to: ${now.lesson.goal}` : now.rule)}</small>${uses.length ? `<small class="guses">${IC.sparkle} Already in ${plural(uses.length, 'of your phrases', 'of your phrases')}</small>` : ''}</span><span class="tkin">${kin('happy')}</span></a>
-    </div>
+  const i = gIndex(cd, now), uses = gPhrases(cd, now).length, goal = now.lesson?.goal;
+  return `<a class="gview" href="#/grammar/tree" aria-label="Open the grammar tree">${kin('idle').replace('<svg ', '<svg data-free ')}</a>
+    <a class="gnext" href="#/k/${now.id}" style="--tc:${TOPIC_C[topicOf(now)]}"><span class="gdot">${i + 1}</span><span><b>${esc(now.title)}</b><small>${goal ? esc(goal) : quoted(rulePoints(now.rule)[0]?.text || '')}${uses ? `<br>Already in ${plural(uses, 'of your phrases', 'of your phrases')}` : ''}</small></span></a>
     <a class="btn cta" href="#/k/${now.id}">Continue step ${i + 1}</a>
     <div class="row2 gways"><a class="btn alt" href="#/grammar/tree">${IC.tree} Tree</a><a class="btn alt" href="#/grammar/all">${IC.book || IC.link} All grammar</a></div>`;
 }
@@ -2879,11 +2877,11 @@ async function renderPeople() {
       const a = soc[k.id];
       const langs = courses.filter(c => c.owner === k.id).map(c => c.target_name).join(', ');
       return `<a class="person" href="#/p/${k.id}">${avatar(k)}<span><b>${esc(k.display_name)}</b><small>${esc(RELATIONS[k.relation])}${langs ? ` · learning ${esc(langs)}` : ''}</small>
-        <small>${a.streakNow ? `${IC.fire} ${a.streakNow} days · ` : ''}Level ${level(a.xp).l} · ${a.week} XP this week</small></span>${IC.arrow}</a>`;
+        <small>${a.streakNow ? `${IC.fire} ` : ''}<span>${a.streakNow ? `${plural(a.streakNow, 'day')} · ` : ''}Level ${level(a.xp).l} · ${a.week} XP this week</span></small></span>${IC.arrow}</a>`;
     }).join('') || '<p class="mut">Nobody yet. Share your code below.</p>'}</div>
     <div class="invite"><h3>${IC.heart} Invite someone</h3>
       <p>Your partner, a friend or a colleague. They can record phrases for you, send you new ones and cheer you on.</p>
-      <p class="gift">${IC.sparkle} When they join, <b>you both get a week of Plus</b>.</p>
+      <p class="gift">${IC.sparkle}<span>When they join, <b>you both get a week of Plus</b>.</span></p>
       <p class="code">${esc(S.profile.invite_code)}</p>
       <div class="row2"><button class="btn white" data-act="share">Share invite</button><button class="btn white" data-act="copy">Copy link</button></div></div>
     <form data-form="join" class="plan stack"><h3>Got a code?</h3>

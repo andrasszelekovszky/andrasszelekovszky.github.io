@@ -38,7 +38,7 @@ function lay() {
 const use = (n, style = '') => `<use href="#jg-${n}"${style ? ` style="${style}"` : ''}/>`;
 
 /* ---- the painting ---- */
-const IMG = n => `img/jungle/${n}.webp?v=7`;
+const IMG = n => `img/jungle/${n}.webp?v=8`;
 // each plant: width, height, and where its root is on it (0 to 1)
 const ART = { bough: [216, 118, 0.019, 0.559], clumpA:[226.0, 158.0, 0.85, 0.81], clumpB:[236.5, 138.0, 0.782, 0.717], clumpC:[141.5, 92.0, 0.219, 0.723], orchid:[50.5, 90.0, 0.554, -0.117], mossA:[46.5, 126.0, 0.473, 0.04], mossB:[43.0, 50.5, 0.5, 0.079], star:[53.5, 62.0, 0.533, 0.573], bromPink:[56.0, 53.5, 0.562, 0.86], bromRed:[90.5, 91.0, 0.525, 0.709], mossC:[36.5, 120.5, 0.438, 0.066], airB:[61.5, 106.0, 0.504, 0.245], coral:[35.5, 81.0, 0.38, 0.025], pine:[58.5, 62.0, 0.436, 0.411], leavesA:[38.5, 36.5, 0.117, -0.014], leavesB:[35.0, 37.5, 0.129, 0.467], airA:[56.5, 57.5, 0.54, 0.443], leaf:[27.0, 27.5, 0.241, 0.236]};
 const FOOT = 1268, JOIN = 200, SECTION = 490, CROWN = 285, KIN = 152;
@@ -65,24 +65,24 @@ export function treeHTML(steps, kin, icon) {
 }
 
 /* ---- what grows on each step: [plant, x, y, size, mirrored, from which score] ---- */
-const FIRST = [['clumpC', 172, 846, .86, 1], ['mossB', 238, 849, .84], ['bromPink', 297, 860, .95], ['orchid', 205, 852, .62, 0, 80], ['star', 292, 800, .8, 1]];
+const FIRST = [['clumpC', 172, 846, .86, 1], ['mossB', 238, 849, .84], ['bromPink', 297, 860, .95], ['orchid', 205, 852, .62, 0, 80], ['star', 300, 800, .8, 1]];
 const RIGHT = [
-  [['clumpC', 516, 566, 1], ['clumpA', 190, 632, 1], ['mossA', 158, 636, 1], ['airA', 226, 636, 1], ['star', 262, 548, 1], ['orchid', 96, 632, 1, 0, 80], ['mossB', 470, 594, .7, 1, 95]],
+  [['clumpC', 516, 566, 1], ['clumpA', 194, 632, 1.05], ['mossA', 158, 636, 1], ['airA', 226, 636, 1], ['star', 273, 548, 1], ['orchid', 96, 632, 1, 0, 80], ['mossB', 470, 594, .7, 1, 95]],
   [['clumpB', 508, 572, .66, 1], ['clumpB', 196, 634, 1.02], ['mossC', 150, 634, .95], ['airB', 214, 634, .84], ['bromPink', 268, 560, 1, 1], ['coral', 92, 628, 1.05, 1, 80], ['airA', 466, 592, .8, 0, 95]],
-  [['clumpC', 516, 566, 1.12], ['clumpA', 187, 632, .98], ['mossA', 172, 636, .86, 1], ['bromRed', 224, 630, .62], ['star', 262, 552, .9], ['mossB', 110, 624, .9, 0, 80], ['orchid', 474, 600, .66, 1, 95]],
+  [['clumpC', 516, 566, 1.12], ['clumpA', 191, 632, 1.04], ['mossA', 172, 636, .86, 1], ['bromRed', 224, 630, .62], ['star', 271, 552, .9], ['mossB', 110, 624, .9, 0, 80], ['orchid', 474, 600, .66, 1, 95]],
 ];
 const LEFT = [
   [['clumpB', 206, 346, 1], ['clumpA', 496, 402, 1, 1], ['mossB', 238, 356, 1], ['bromPink', 287, 366, 1], ['bromRed', 410, 424, 1], ['mossC', 472, 412, 1], ['airB', 549, 424, 1], ['coral', 594, 416, 1, 0, 80]],
-  [['clumpC', 176, 352, 1.12, 1], ['clumpB', 500, 398, 1.1, 1], ['airA', 246, 356, .86], ['star', 296, 340, .84, 1], ['bromPink', 404, 424, 1.25, 1], ['mossA', 480, 412, .92, 1], ['orchid', 572, 418, .9, 1, 80], ['mossB', 540, 418, .9, 0, 95]],
+  [['clumpC', 176, 352, 1.12, 1], ['clumpB', 500, 398, 1.1, 1], ['airA', 246, 356, .86], ['star', 304, 340, .84, 1], ['bromPink', 404, 424, 1.25, 1], ['mossA', 480, 412, .92, 1], ['orchid', 572, 418, .9, 1, 80], ['mossB', 540, 418, .9, 0, 95]],
   [['clumpB', 214, 348, .92], ['clumpA', 502, 400, 1.04, 1], ['mossB', 236, 356, .9, 1], ['pine', 380, 330, .8, 1], ['airB', 430, 424, .95], ['mossC', 520, 416, .92, 1], ['coral', 588, 418, .95, 1, 80], ['bromPink', 288, 366, .9, 0, 95]],
 ];
 // what a branch carries before its turn: young leaves at the tips, [plant, x, y, size, mirrored, turned by]
 const BUDS = {
-  right: [['leavesB', 131, 622, .95, 1, 40], ['leavesB', 184, 621, .85, 0, -62], ['leavesA', 133, 645, .8, 1], ['leavesB', 540, 572, .8, 0, -20]],
+  right: [['leavesB', 110, 628, .95, 1, 20], ['leavesB', 131, 620, .8, 1, 62], ['leavesB', 184, 621, .85, 0, -62], ['leavesA', 133, 645, .8, 1], ['leavesB', 540, 572, .8, 0, -20]],
   left: [['leavesB', 475, 376, .95, 0, -70], ['leavesB', 546, 388, 1, 0, -28], ['leavesB', 603, 390, .95, 0, -50], ['leavesA', 566, 440, .8], ['mossC', 470, 414, .55], ['leavesB', 137, 358, .9, 1, 20], ['leavesB', 202, 341, .8, 1, 58], ['leavesA', 163, 380, .7, 1]],
 };
 // the crown, from the back to the front; the last number says in which order it fills as the tree is climbed
-const TOP = [['clumpB', 372, 56, 1.35, 0, 14], ['bough', 184, 189, .8, 1, 0], ['bough', 486, 146, .76, 0, 1], ['leavesB', 96, 198, 1, 1, 2, 24], ['leavesB', 580, 152, 1, 0, 3, 24], ['clumpA', 221, 182, 1.16, 0, 4], ['clumpA', 451, 137, 1.16, 1, 5], ['clumpB', 296, 100, 1.18, 0, 6], ['clumpB', 376, 94, 1.18, 1, 7], ['clumpC', 236, 50, 1.4, 0, 15], ['clumpC', 396, 96, 1.5, 1, 8], ['clumpC', 324, 110, .95, 0, 9], ['mossB', 186, 179, 1, 0, 10], ['mossA', 128, 192, .72, 0, 11], ['mossB', 484, 137, .9, 1, 12], ['mossC', 552, 150, .7, 1, 13], ['clumpC', 474, 122, .9, 0, 16]];
+const TOP = [['clumpB', 372, 56, 1.35, 0, 14], ['bough', 184, 189, .8, 1, 0], ['bough', 486, 146, .76, 0, 1], ['leavesB', 96, 198, 1, 1, 2, 24], ['leavesB', 580, 152, 1, 0, 3, 24], ['clumpA', 216, 182, 1.16, 0, 4], ['clumpA', 456, 137, 1.16, 1, 5], ['clumpB', 296, 100, 1.18, 0, 6], ['clumpB', 376, 94, 1.18, 1, 7], ['clumpC', 236, 50, 1.4, 0, 15], ['clumpC', 396, 96, 1.5, 1, 8], ['clumpC', 324, 110, .95, 0, 9], ['mossB', 186, 179, 1, 0, 10], ['mossA', 128, 192, .72, 0, 11], ['mossB', 484, 137, .9, 1, 12], ['mossC', 552, 150, .7, 1, 13], ['clumpC', 474, 122, .9, 0, 16]];
 const LEAF = new Set(['clumpA', 'clumpB', 'clumpC']), HANG = new Set(['orchid', 'mossA', 'mossB', 'mossC', 'airB', 'coral']);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 

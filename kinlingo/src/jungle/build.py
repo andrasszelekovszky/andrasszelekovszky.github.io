@@ -31,7 +31,17 @@ def big(T,path,cut=None):
     v,c=vine(sh,path,4.4,3.6,ends=(0,.04)); T=lay(T,v,band(*(cut or (600,672,222,246)))); 
     for i,an,L in ((112,165,13),(150,75,10),(196,118,16),(204,62,11),(268,84,15),(300,205,9),(338,62,13),(384,20,10)): T=lay(T,leaf(sh,*c[i],an,L))
     return T
-T=dress(T,True); T2=dress(T2,False); Tn=big(T,NB); Tn2=big(T2,NB)
+T=dress(T,True)
+# his left bough goes on to where its leaves hang
+from limb import limb
+def longer(T):
+    e=[limb(sh,Ub,[(172,651),(154,650),(136,645),(119,636),(103,628)],[19,17,13,10,7],[(300,560),(296,600),(300,640)],14,root=r,seed=5) for r in (0,.3)]; on=np.clip(nd.gaussian_filter(nd.grey_erosion(T[...,3]/255,size=7),3),0,1); e[0][...,3]=e[0][...,3]*(1-on)+e[1][...,3]*on; return lay(T,e[0],shade=.1).astype(np.float32)
+T=longer(T)
+# the right arm of the crown: in the painting it stops short, here it goes on to carry its leaves
+stub=np.zeros(sh,np.uint8); cv2.fillPoly(stub,[(np.array([(347,206),(353,193),(361,181),(369,170),(371,152),(377,116),(402,116),(402,206)])*2).astype(np.int32)],255); T[...,3]*=1-cv2.GaussianBlur(stub,(3,3),0)/255.
+arm=[limb(sh,Ub,[(321,228),(343,186),(377,153),(422,139),(466,146),(481,147.5)],[37,35,28,21.5,17.5,13.5],[(300,560),(296,600),(300,640)],20,root=r) for r in (0,.16)]; on=np.clip(nd.gaussian_filter(nd.grey_erosion(T[...,3]/255,size=13),4),0,1); arm[0][...,3]=arm[0][...,3]*(1-on)+arm[1][...,3]*on
+T=lay(T,arm[0],shade=.22).astype(np.float32)
+T2=longer(dress(T2,False)); Tn=big(T,NB); Tn2=big(T2,NB)
 fade=np.ones(H,np.float32); fade[2*960:2*1006]=np.linspace(1,0,2*46); fade[2*1006:]=0; T0=Tn2.copy(); T0[...,3]*=fade[:,None]
 Y0=200
 # ---------- a section that joins to itself: rows 200..690, the trunk as wide below as above
