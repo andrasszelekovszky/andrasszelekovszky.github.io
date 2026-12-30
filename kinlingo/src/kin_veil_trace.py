@@ -32,6 +32,14 @@ far=np.zeros_like(body); cv2.fillPoly(far,[np.array([(182,346),(178,360),(172,37
 body[far>0]=0
 labm[(cv2.dilate(far,np.ones((9,9),np.uint8))>0)&np.isin(labm,[2,7])]=0
 
+# the gap between hind leg and tail is see-through: the traced background (and a bit of vine) goes
+gap=np.zeros_like(body); cv2.fillPoly(gap,[np.array([(676,603),(697,602),(718,605),(735,611),(749,622),(761,638),(769,653),(774,669),(676,669)],np.int32)],255)
+coil=(yy>664)&((xx-722)**2+(yy-728)**2<58**2)
+body[(gap>0)&~coil]=0
+# a pinhole left by the traced twig in the curl of the tail
+pin=((xx-682)**2+(yy-749)**2<10**2)|((xx-699)**2+(yy-769)**2<9**2)
+body[pin]=255; labm[pin]=0
+
 ins=body>0
 s=114/850
 T=lambda x,y:(round(((x-85)*s+3)*10),round(((y-230)*s+27)*10))
@@ -96,8 +104,9 @@ parts=[('body','var(--kc)'),('shade','color-mix(in srgb, var(--kc) 70%, #000)'),
 ol='color-mix(in srgb, var(--kc) 32%, #000)'
 bodyS=f'<path d="{L["crest"]}" stroke-width="4.5" stroke-linejoin="round" style="fill:color-mix(in srgb, var(--kbelly) 50%, var(--kc));stroke:color-mix(in srgb, var(--kc) 45%, #000)"/>'+''.join(f'<path d="{L[k]}" {st(c)}/>' for k,c in parts)
 bodyS+=f'<path d="{L["body"]}" fill="none" stroke-width="8" style="stroke:{ol}"/><path d="{L["mouthline"]}" fill="none" stroke-width="12" stroke-linecap="round" style="stroke:{ol}"/>'
-branchS=f'<path d="{L["branch"]}" fill="#8a5a33"/><path d="{L["leaf"]}" fill="#5aab3c"/>'
-art=f'<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute"><defs><symbol id="kinVeilBranch" viewBox="0 0 1200 1200">{branchS}</symbol><symbol id="kinVeilBody" viewBox="0 0 1200 1200">{bodyS}</symbol></defs></svg>'
+from branch import branch, twig, leavesL, leavesR
+branchS=branch()
+art=f'<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute"><defs><symbol id="kinVeilBranch" viewBox="0 0 1200 1200">{branchS}</symbol><symbol id="kinVeilBody" viewBox="0 0 1200 1200">{bodyS}</symbol><symbol id="kinVeilTwig" viewBox="0 0 1200 1200">{twig()}</symbol><symbol id="kinVeilLeafL" viewBox="0 0 1200 1200">{leavesL()}</symbol><symbol id="kinVeilLeafR" viewBox="0 0 1200 1200">{leavesR()}</symbol></defs></svg>'
 open('art.txt','w').write(art); json.dump(L,open('layers.json','w')); print(len(art))
 eye=f'<g transform="translate(28.1 48.7)"><circle r="7.3" style="fill:color-mix(in srgb, var(--kc) 32%, #000)"/><circle r="6.5" style="fill:color-mix(in srgb, var(--kc) 80%, #000)"/><circle r="5.1" fill="#fbf6e2"/><circle r="2.7" fill="#0d0f12"/><circle cx="-.9" cy="-1" r=".95" fill="#fff"/></g>'
 prev=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="720" height="720" style="--kc:#3fb9a6;--kband:#e78b70;--kstripe:#eccd5d;--kbelly:#d9e0c2">{art.replace("width=\"0\" height=\"0\" style=\"position:absolute\"","")}<use href="#kinVeilBranch" width="120" height="120"/><use href="#kinVeilBody" width="120" height="120"/>{eye}</svg>'
