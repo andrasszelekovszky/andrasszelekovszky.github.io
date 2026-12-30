@@ -715,15 +715,6 @@ main.enter > * { animation-fill-mode: backwards; }
 .kin.fire .waves { display: inline; }
 
 /* ---------- the bridge of words: one plank per right answer, then Kin crosses ---------- */
-.bridgeanim { width: 100%; max-width: 360px; margin: 4px auto 0; display: block; overflow: visible; }
-.bridgeanim .pl { transform-box: fill-box; transform-origin: center; animation: drop .45s cubic-bezier(.34, 1.56, .64, 1) both; }
-@keyframes drop { from { transform: translateY(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
-.bridgeanim .walker { animation: cross 1.6s ease-in-out both; }
-@keyframes cross { from { transform: translateX(0); } to { transform: translateX(var(--to)); } }
-.bridgeanim .walker .kin .bd { animation: hop .4s ease-out infinite; }
-@media (prefers-reduced-motion: reduce) { .bridgeanim .pl, .bridgeanim .walker, .bridgeanim .walker .kin .bd { animation: none !important; } .bridgeanim .walker { transform: translateX(var(--to)); } }
-.done .bridgeanim { margin: 8px auto 4px; }
-.bridgeanim .kin .branch, .bridgeanim .kin .bd > ellipse { display: none; }
 /* chameleon details: gripping feet, side band, ringed turret eye, sticky tongue */
 .kin .foot { stroke: color-mix(in srgb, var(--kc) 70%, #000); }
 .kin .band { stroke: var(--kstripe); opacity: .85; }
@@ -874,7 +865,6 @@ main.enter > * { animation-fill-mode: backwards; }
 .kin .casque { stroke: var(--kband); opacity: .7; }
 .kin .creases { stroke: color-mix(in srgb, var(--kc) 50%, #000); opacity: .6; }
 .kin .nostril { fill: color-mix(in srgb, var(--kc) 40%, #000); }
-.bridgeanim .kin .farlegs, .pk .kin .scales, .pk .kin .creases, .logo .scales { display: none; }
 .session .link.small svg, .link svg { width: 16px; height: 16px; vertical-align: -3px; display: inline-block; }
 
 /* ---------- the grammar tree ---------- */
@@ -910,10 +900,11 @@ main.enter > * { animation-fill-mode: backwards; }
 .tb.now .tc small { color: var(--tc); }
 .tb.later .tc b { color: color-mix(in srgb, var(--ink) 70%, var(--bg)); }
 .tb.dim { opacity: .22; }
-.tb .tkin { position: absolute; width: 58px; top: -26px; z-index: 2; pointer-events: none; }
-.tb.left .tkin { right: calc(50% + 2px); transform: scaleX(-1); }
-.tb.right .tkin { left: calc(50% + 2px); }
-.tb.now .leaf { padding-top: 26px; }
+.tb .tkin { position: absolute; width: 74px; height: 74px; top: -56px; left: 50%; margin-left: -38px; z-index: 2; pointer-events: none; }   /* his feet on the number: leap.js lands him here */
+.tb .tkin .kin { width: 100%; height: 100%; stroke-width: initial; }
+.tb.right .tkin { transform: scaleX(-1); margin-left: -36px; }
+.tb.now { min-height: 108px; }
+.tb.now .leaf { padding-top: 46px; }
 .troots { display: grid; justify-items: center; position: relative; z-index: 1; margin-top: -4px; }
 .troots svg { width: 200px; height: 40px; }
 .troots span { font-weight: 700; color: #6d5136; }
@@ -1676,7 +1667,7 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 .kin .l3 { transform-origin: 14px 104px; animation-delay: -.7s; }
 .kin .l4 { transform-origin: 113px 101px; animation-delay: -2.1s; animation-duration: 3.2s; }
 @keyframes sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
-.pk .kin .leaves, .bridgeanim .kin .leaves, .logo .leaves, .top .kin .leaves { display: none; }
+.pk .kin .leaves, .logo .leaves, .top .kin .leaves { display: none; }
 /* hello: the front leg comes up and waves */
 .kin .fleg { transform-box: view-box; transform-origin: 53px 74px; }
 @keyframes legwave { 0%, 100% { transform: rotate(0); } 18% { transform: rotate(72deg); } 34% { transform: rotate(48deg); } 50% { transform: rotate(74deg); } 66% { transform: rotate(48deg); } 82% { transform: rotate(68deg); } }
@@ -1754,7 +1745,6 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 @keyframes gulp2 { 50% { transform: translateY(1px); } }
 @media (prefers-reduced-motion: reduce) { .kin .torso { animation: none; } }
 .pk .kin .kgul, .pk .kin .kcas, .pk .kin .kring { display: none; }
-.bridgeanim .kin .branch3, .bridgeanim .kin .bd2 > ellipse, .bridgeanim .kin .bshadow, .bridgeanim .kin .cshadow { display: none; }
 .kin .lgi.lgf2 { stroke: color-mix(in srgb, var(--kc) 72%, #000); }
 .kin .lgk.lgf2 { fill: color-mix(in srgb, var(--kc) 72%, #000); }
 
@@ -1795,3 +1785,16 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 .kin .lfR { transform-origin: 107px 84px; animation-duration: 7.6s; animation-delay: -2.7s; }
 @keyframes leafstir { 0%, 100% { transform: rotate(-.7deg); } 30% { transform: rotate(1deg); } 55% { transform: rotate(-.2deg); } 75% { transform: rotate(.7deg); } }
 @media (prefers-reduced-motion: reduce) { .kin .lfL, .kin .lfR { animation: none; } }
+
+/* Kin off his branch: in a scene he moves about freely */
+.kin[data-free] .kbr { display: none; }
+.kin[data-free] .sway2 { animation: none; }
+.leapstage { position: relative; width: 100%; max-width: 360px; aspect-ratio: 360 / 160; margin: 34px auto 6px; }
+.leapstage .lsbg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.leapstage .lst { font: 800 24px var(--display, inherit); fill: #fff; }
+.leapstage .lsw { fill: color-mix(in srgb, var(--brand) 20%, var(--bg)); }
+.leapstage > .kin, .climb > .kin { z-index: 1; overflow: visible; }
+.leapfx { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+.leapcap { color: var(--mut); font-weight: 600; margin: 0 0 4px; }
+.climb { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.gtree.climbing .tb.now .tkin { visibility: hidden; }

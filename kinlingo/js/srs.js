@@ -52,5 +52,5 @@ export function streak(timestamps) {
   return n;
 }
 
-export const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 export const isToday = t => dayKey(new Date(t)) === dayKey(new Date());

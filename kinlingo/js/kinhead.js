@@ -6,9 +6,9 @@ const PX = 432, PY = 525;                 // the top of the neck: the head turns
 const HX = 369, HY = 566;                 // the hinge of the jaw, at the corner of the mouth
 const EYE = { x: 281, y: 487, z: 54, r: 1 }, FAR = { x: 148, y: 470 };
 const RAD = Math.PI / 180;
-const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const smooth = (a, b, v) => { const t = cl((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-const mix = (a, b, t) => a + (b - a) * t;
+export const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const smooth = (a, b, v) => { const t = cl((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const mix = (a, b, t) => a + (b - a) * t;
 
 // where a point of the head goes, for a pose { yaw, jaw, aim } in degrees; far: the other side of the head
 function mover({ yaw = 0, jaw = 0, aim = 0 }) {
@@ -41,7 +41,7 @@ function moved(ring, mv, low, far) {
   return o;
 }
 // a smooth line through the points
-function curve(p, closed) {
+export function curve(p, closed) {
   const N = p.length / 2, X = i => p[(closed ? (i + N) % N : cl(i, 0, N - 1)) * 2], Y = i => p[(closed ? (i + N) % N : cl(i, 0, N - 1)) * 2 + 1];
   let d = `M${n(p[0])} ${n(p[1])}`;
   for (let i = 0; i < (closed ? N : N - 1); i++) {
@@ -51,7 +51,7 @@ function curve(p, closed) {
   return closed ? d + 'Z' : d;
 }
 const INK = 'color-mix(in srgb, var(--kc) 32%, #000)';
-const FILL = { shade: 'color-mix(in srgb, var(--kc) 70%, #000)', bellysh: 'color-mix(in srgb, var(--kbelly) 55%, var(--kc))', cream: 'var(--kbelly)', light: 'color-mix(in srgb, var(--kc) 55%, #fff)', yellow: 'var(--kstripe)', orange: 'var(--kband)', dark: INK, contour: INK };
+export const FILL = { shade: 'color-mix(in srgb, var(--kc) 70%, #000)', bellysh: 'color-mix(in srgb, var(--kbelly) 55%, var(--kc))', cream: 'var(--kbelly)', light: 'color-mix(in srgb, var(--kc) 55%, #fff)', yellow: 'var(--kstripe)', orange: 'var(--kband)', dark: INK, contour: INK };
 
 // every piece, back to front: [name, layer (A behind the far eye, B in front of it), style, path from a pose]
 const PIECES = [];

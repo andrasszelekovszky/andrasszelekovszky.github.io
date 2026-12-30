@@ -1,12 +1,13 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612300124';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612300124';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612300124';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612300124';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612300124';
-import { figure, dropFigures } from './figs.js?v=202612300124';
-import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, bridgeScene, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612300124';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612300124';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612300124';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612300156';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612300156';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612300156';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612300156';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612300156';
+import { figure, dropFigures } from './figs.js?v=202612300156';
+import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612300156';
+import { leapMode } from './leap.js?v=202612300156';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612300156';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612300156';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -720,7 +721,7 @@ initEyes();
 // The 3D Kin tells us if it works on this phone, so a failure can be fixed without guessing.
 addEventListener('kin3d', e => { try { if (S.user) Promise.resolve(sb.from('kl_client_log').insert({ kind: 'kin3d', detail: { ...e.detail, ua: navigator.userAgent.slice(0, 200) } })).catch(() => {}); } catch { /* logging is best effort */ } });
 // Kin in 3D is kept aside (the graphic profile Kin is the one people preferred); 'kl.kin3d' = 'on' brings it back.
-if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612300124').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
+if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612300156').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
 const go = h => (location.hash === h ? route() : (location.hash = h));
 
 /* ---------- first lesson before an account ---------- */
@@ -1276,7 +1277,7 @@ function planNudge() {
 function moreNudge(acc) {
   const P = S.plan;
   if (!P || !['trial', 'free'].includes(P.plan) || acc < 80) return '';
-  const k = `kl.morenudge.${dayKey()}`;
+  const k = `kl.morenudge.${ymd()}`;
   try { if (localStorage.getItem(k)) return ''; localStorage.setItem(k, '1'); } catch { return ''; }
   return `<a class="pnudge done-n" href="#/plans">${IC.sparkle}<span><b>${acc}%: you're ready for more</b><small>Plus writes new phrases about your life every day, at your level.</small></span>${IC.arrow}</a>`;
 }
@@ -1925,6 +1926,12 @@ function runRound(mode, title, questions, scenarioId, keyId) {
         const prev = cd.keyStates.get(keyId);
         const kk = cd.keys.find(x => x.id === keyId);
         const pct = res.n ? Math.round((res.ok / res.n) * 100) : 0;
+        // a grammar step: Kin gets to the next block when it is passed, and climbs the tree afterwards
+        if (kk?.step != null) {
+          const passed = pct >= 60, first = passed && (prev?.best || 0) < 60, i = gIndex(cd, kk);
+          res.leap = { left: i + 1, right: i + 2, cl: TOPIC_C[topicOf(kk)], cr: TOPIC_C[topicOf(gPath(cd)[i + 1] || kk)], passed };
+          if (first) S.climb = { from: kk.id, mode: leapMode(res), tugs: 2 + (res.n - res.ok) };
+        }
         if (kk?.step != null && pct >= 60 && (prev?.best || 0) < 60) {
           const nx = gPath(cd).find(x => x.step > kk.step && !gDone(cd, x));
           setTimeout(() => toast(nx ? `Step done. Next: ${nx.title}. Your new phrases will practise it.` : 'Step done.'), 400);
@@ -1955,7 +1962,7 @@ function runRound(mode, title, questions, scenarioId, keyId) {
         if (L1.l > L0.l) queue.push(next => levelUp(L1, next));
         if (reached) queue.push(next => chest(next));
         badges.forEach(b => queue.push(next => badgeSheet(b, next)));
-        const runQueue = () => { const f = queue.shift(); if (f) f(runQueue); else go(mode === 'key' && keyId ? `#/k/${keyId}` : '#/today'); };
+        const runQueue = () => { const f = queue.shift(); if (f) f(runQueue); else go(S.climb ? '#/grammar' : mode === 'key' && keyId ? `#/k/${keyId}` : '#/today'); };
         runQueue();
       });
       saveStats().catch(fail);
@@ -1968,8 +1975,10 @@ function done(mode, res, cont) {
   if (res.perfect) confetti(60);
   const acc = res.n ? Math.round((res.ok / res.n) * 100) : 0;
   const fixN = [...(res.wrong || [])].filter(id => (S.cd?.states.get(id)?.fix_left || 0) > 0).length;
+  const lp = res.leap || {}, how = leapMode(res, lp.passed !== false), slips = (res.n || res.ok) - res.ok;
+  const cap = { fast: slips ? `${res.best} in a row. Kin flies across.` : 'Not one mistake. Kin flies across.', steady: 'Kin swings across.', slow: `${plural(slips, 'mistake')}. It takes Kin a few pulls.`, miss: 'The next block opens at 60%. Kin tries again with you.' }[how];
   view(`<div class="wrap done">
-    ${res.ok ? bridgeScene(res.ok) : `<div class="bigi">${kin('sad')}</div>`}
+    ${res.ok || lp.passed === false ? `${leapStage({ ...lp, shut: how === 'miss' })}<p class="leapcap">${cap}</p>` : `<div class="bigi">${kin('sad')}</div>`}
     <p class="kick">${mode === 'blitz' ? 'Time is up' : res.perfect ? 'Perfect round' : 'Round complete'}</p>
     <h1>+<span id="xpn">0</span> XP</h1>
     ${res.perfect ? '<p class="mut">+10 XP bonus for a flawless round</p>' : ''}
@@ -1985,6 +1994,8 @@ function done(mode, res, cont) {
   </div>`, null);
   countUp($('#xpn'), res.xp, 0, 900);
   $('#cont').onclick = cont;
+  const stage = $('.leapstage');
+  if (stage) setTimeout(() => stage.isConnected && runLeap(stage, how, 2 + slips), 350);
 }
 function levelUp(L, next) {
   sfx('lvl'); confetti(70);
@@ -2576,8 +2587,7 @@ function gTree(cd, filter) {
       side = 1 - side;
       return `<a class="tb ${side ? 'left' : 'right'} ${st} ${filter && filter !== t ? 'dim' : ''}" href="#/k/${k.id}" style="--tc:${TOPIC_C[t]}">
         <span class="tw"></span>
-        <span class="leaf"><span class="tn">${st === 'done' ? IC.check : i + 1}</span><span class="tc"><b>${esc(k.title)}</b><small>${esc(gTopicName(t))}${st === 'now' ? ' · you are here' : ''}</small></span></span>
-        ${st === 'now' ? `<span class="tkin">${kin('happy')}</span>` : ''}</a>`;
+        <span class="leaf"><span class="tn">${st === 'done' ? IC.check : i + 1}${st === 'now' ? `<span class="tkin">${kin('idle').replace('<svg ', '<svg data-free ')}</span>` : ''}</span><span class="tc"><b>${esc(k.title)}</b><small>${esc(gTopicName(t))}${st === 'now' ? ' · you are here' : ''}</small></span></span></a>`;
     }).join('');
   }).join('');
   return `<p class="mut small gintro">Kin climbs from the roots to the top. Each branch is one step; its colour is its chapter. Tap a chapter to see its branches.</p>
@@ -2590,7 +2600,7 @@ async function renderGrammar() {
   const path = gPath(cd);
   const now = gCurrent(cd);
   let tab = localStorage.getItem('kl.gtab') || 'tree';
-  if (tab === 'path') tab = 'tree';
+  if (tab === 'path' || S.climb) tab = 'tree';
   let tfilter = null;
   const paint = (query = '') => {
     let body = '';
@@ -2620,7 +2630,16 @@ async function renderGrammar() {
     actions.planpath = (d, el) => planGrammar(course(), el);
     actions.gtab = d => { tab = d.v; localStorage.setItem('kl.gtab', tab); paint(); };
     actions.tfilter = d => { tfilter = tfilter === d.t ? null : d.t; const y = window.scrollY; paint(); window.scrollTo(0, y); };
-    if (tab === 'tree' && !query && !tfilter) { const n = $('.tb.now'); if (n) n.scrollIntoView({ block: 'center' }); }
+    if (tab === 'tree' && !query && !tfilter) {
+      const n = $('.tb.now'), tree = $('.gtree'), cl = S.climb, was = cl && $(`.tb[href="#/k/${cl.from}"] .tn`);
+      S.climb = null;
+      if (n) n.scrollIntoView({ block: 'center' });
+      // he has just finished a step: he goes from its branch to the next one, as fast as the round went
+      if (n && was && !tree.contains($('.climb'))) {
+        tree.classList.add('climbing');
+        setTimeout(() => climbTree(tree, was, n.querySelector('.tn'), cl.mode, cl.tugs).finally(() => tree.classList.remove('climbing')), 450);
+      }
+    }
     const s = $('.gsearch');
     if (s) { s.oninput = () => { const pos = s.selectionStart; paint(s.value); const n = $('.gsearch'); n.focus(); n.setSelectionRange(pos, pos); }; }
   };
