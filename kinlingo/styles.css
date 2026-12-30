@@ -1753,3 +1753,5 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 @media (prefers-reduced-motion: reduce) { .kin .torso { animation: none; } }
 .pk .kin .kgul, .pk .kin .kcas, .pk .kin .kring { display: none; }
 .bridgeanim .kin .branch3, .bridgeanim .kin .bd2 > ellipse, .bridgeanim .kin .bshadow, .bridgeanim .kin .cshadow { display: none; }
+.kin .lgi.lgf2 { stroke: color-mix(in srgb, var(--kc) 72%, #000); }
+.kin .lgk.lgf2 { fill: color-mix(in srgb, var(--kc) 72%, #000); }
