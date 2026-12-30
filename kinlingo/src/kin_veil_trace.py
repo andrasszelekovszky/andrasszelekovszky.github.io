@@ -9,12 +9,12 @@ body=cv2.morphologyEx(body,cv2.MORPH_OPEN,np.ones((3,3),np.uint8))
 labm=np.load('labm.npy')
 # ---- closed mouth: the lower jaw comes up under the lip line; tongue, teeth and gape go
 lip=[(136,452),(160,459),(200,466),(250,470),(300,465),(322,452),(332,440)]
-chin=[(336,470),(330,520),(318,548),(290,553),(250,548),(212,534),(180,514),(158,492),(144,472),(136,458)]
+chin=[(336,470),(330,520),(318,549),(290,550),(250,546),(212,535),(180,514),(158,492),(144,472),(136,458)]
 cut=np.zeros_like(body); cv2.fillPoly(cut,[np.array([(120,445),(322,436),(318,556),(205,560),(150,540),(110,500)],np.int32)],255)
 jaw=np.zeros_like(body); cv2.fillPoly(jaw,[np.array(lip+chin,np.int32)],255)
 jaw=((cv2.GaussianBlur(jaw,(9,9),0)>127)*255).astype(np.uint8)
 upper=np.zeros_like(body); cv2.fillPoly(upper,[np.array([(110,300),(345,300),(345,445)]+lip[::-1][1:],np.int32)],255)
-keep=(cut>0)&((upper>0)|(yy>556)&(xx>238))   # keep the head above the lip and the throat scales below
+keep=(cut>0)&((upper>0)|(yy>544)&(xx>334))   # keep the head above the lip and the throat scales below
 body[(cut>0)&~keep]=0
 body[jaw>0]=255
 body=((cv2.GaussianBlur(body,(5,5),0)>127)*255).astype(np.uint8)
@@ -25,14 +25,6 @@ labm[inj&((xx<300)|red|np.isin(labm,[1,7]))]=0
 und=np.zeros_like(body); cv2.polylines(und,[np.array(chin[1:-1],np.int32)],False,255,14)
 labm[(und>0)&inj&(jaw>0)]=4
 
-# ---- snout: the far eye peeking over it read as a stray flap, so the snout top is plain skin;
-# the lip tip loses its crease and light streak
-win=np.zeros_like(body,bool); win[340:425,128:185]=True
-sm=((cv2.GaussianBlur(body,(0,0),5)>127)*255).astype(np.uint8)
-body[win]=sm[win]
-labm[win&np.isin(labm,[2,3,6,7,5])&(xx<178)]=0
-labm[(yy>=410)&(yy<=455)&(xx>=124)&(xx<=150)&np.isin(labm,[2,3,6,7])]=0
-labm[(yy>=438)&(yy<=466)&(xx>=124)&(xx<=300)&np.isin(labm,[6,3,2,7])&~(upper>0)|((yy>=440)&(yy<=466)&(xx>=124)&(xx<=300)&np.isin(labm,[6,3,2,7]))]=0
 ins=body>0
 s=114/850
 T=lambda x,y:(round(((x-85)*s+3)*10),round(((y-230)*s+27)*10))
@@ -74,6 +66,19 @@ leaf=((H>=33)&(H<=78)&(S>70)).astype(np.uint8)*255
 br=cv2.morphologyEx(brown.astype(np.uint8)*255,cv2.MORPH_CLOSE,np.ones((7,7),np.uint8))
 L['branch']=paths(br,2.0,600)
 L['leaf']=paths(cv2.morphologyEx(leaf,cv2.MORPH_OPEN,np.ones((5,5),np.uint8)),2.0,250)
+
+# throat crest: a row of pale pointed scales hanging under the jaw, as in the picture
+import numpy as _np
+cx=[212,250,290,318,340]; cy=[535,546,550,549,546]
+def jy(x): return float(_np.interp(x,cx,cy))
+sc=[]
+xs=_np.linspace(228,326,6)
+F=lambda x,y:"%d %d"%T(x,y)
+for i,x0 in enumerate(xs):
+    w=20; h=30+3*_np.sin(i*1.9)-(7 if i==0 else 0)-(4 if i==5 else 0)
+    A=(x0-w/2, jy(x0-w/2)-6); B=(x0+w/2, jy(x0+w/2)-6); P_=(x0+2, jy(x0)+h)
+    sc.append("M"+F(*A)+"C"+F(A[0]+1,A[1]+h*0.7)+" "+F(P_[0]-8,P_[1])+" "+F(*P_)+"C"+F(P_[0]+7,P_[1]-1)+" "+F(B[0]+1,B[1]+h*0.65)+" "+F(*B)+"Z")
+L['crest']=''.join(sc)
 X=lambda x:((x-85)*s+3)*10; Y=lambda y:((y-230)*s+27)*10
 P=lambda x,y:f"{X(x):.0f} {Y(y):.0f}"
 # lip line: from the snout along the closed mouth to a small upturned corner
@@ -82,7 +87,7 @@ L['corner']=f"M{P(318,458)}C{P(324,456)} {P(330,451)} {P(333,444)}"
 st=lambda c:f'style="fill:{c}"'
 parts=[('body','var(--kc)'),('shade','color-mix(in srgb, var(--kc) 70%, #000)'),('bellysh','color-mix(in srgb, var(--kbelly) 55%, var(--kc))'),('cream','var(--kbelly)'),('light','color-mix(in srgb, var(--kc) 55%, #fff)'),('yellow','var(--kstripe)'),('orange','var(--kband)'),('outline','color-mix(in srgb, var(--kc) 32%, #000)')]
 ol='color-mix(in srgb, var(--kc) 32%, #000)'
-bodyS=''.join(f'<path d="{L[k]}" {st(c)}/>' for k,c in parts)
+bodyS=f'<path d="{L["crest"]}" stroke-width="6" stroke-linejoin="round" style="fill:color-mix(in srgb, var(--kstripe) 45%, var(--kbelly));stroke:{ol}"/>'+''.join(f'<path d="{L[k]}" {st(c)}/>' for k,c in parts)
 bodyS+=f'<path d="{L["body"]}" fill="none" stroke-width="8" style="stroke:{ol}"/><path d="{L["mouthline"]}" fill="none" stroke-width="12" stroke-linecap="round" style="stroke:{ol}"/>'
 branchS=f'<path d="{L["branch"]}" fill="#8a5a33"/><path d="{L["leaf"]}" fill="#5aab3c"/>'
 art=f'<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute"><defs><symbol id="kinVeilBranch" viewBox="0 0 1200 1200">{branchS}</symbol><symbol id="kinVeilBody" viewBox="0 0 1200 1200">{bodyS}</symbol></defs></svg>'
