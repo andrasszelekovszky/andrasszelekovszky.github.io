@@ -1,14 +1,14 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612300846';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612300846';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612300846';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612300846';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612300846';
-import { figure, dropFigures } from './figs.js?v=202612300846';
-import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, kinSound, perch, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612300846';
-import { leapMode } from './leap.js?v=202612300846';
-import { dressTree } from './jungle.js?v=202612300846';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612300846';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612300846';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612300849';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612300849';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612300849';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612300849';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612300849';
+import { figure, dropFigures } from './figs.js?v=202612300849';
+import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, kinSound, perch, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612300849';
+import { leapMode } from './leap.js?v=202612300849';
+import { dressTree } from './jungle.js?v=202612300849';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612300849';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612300849';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -722,7 +722,7 @@ initEyes();
 // The 3D Kin tells us if it works on this phone, so a failure can be fixed without guessing.
 addEventListener('kin3d', e => { try { if (S.user) Promise.resolve(sb.from('kl_client_log').insert({ kind: 'kin3d', detail: { ...e.detail, ua: navigator.userAgent.slice(0, 200) } })).catch(() => {}); } catch { /* logging is best effort */ } });
 // Kin in 3D is kept aside (the graphic profile Kin is the one people preferred); 'kl.kin3d' = 'on' brings it back.
-if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612300846').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
+if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612300849').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
 const go = h => (location.hash === h ? route() : (location.hash = h));
 
 /* ---------- first lesson before an account ---------- */
@@ -2594,7 +2594,7 @@ function gTree(cd, filter) {
   }).join('');
   return `<p class="mut small gintro">Kin climbs from the roots to the top. Every step you pass brings its branch to life. The colour of a number is its chapter; tap a chapter to see its branches.</p>
   <div class="tchips">${chips}</div>
-  <div class="gtree"><div class="tcrown"></div>${rows}<div class="troots"><span>Start</span></div></div>`;
+  <div class="gtree"><div class="tcrown">${now ? '' : `<span class="ktop">${kin('idle').replace('<svg ', '<svg data-free ')}</span>`}</div>${rows}<div class="troots"><span>Start</span></div></div>`;
 }
 async function renderGrammar() {
   loading();
@@ -2640,10 +2640,11 @@ async function renderGrammar() {
       // he has just finished a step: its branch bursts into leaf, flower and fruit, then he climbs to the next
       // one, as fast as the round went
       if (going) setTimeout(() => life?.burst(), 350);
+      const dest = n ? n.querySelector('.tbr') : tree && tree.querySelector('.ktop');
       if (going && !n) was.scrollIntoView({ block: 'center' });
-      if (going && n) {
+      if (going && dest) {
         tree.classList.add('climbing');
-        const { done, start } = climbTree(tree, was, n.querySelector('.tbr'), cl.mode, cl.tugs);
+        const { done, start } = climbTree(tree, was, dest, cl.mode, cl.tugs);
         setTimeout(start, calmTree() ? 0 : 2000);
         done.finally(() => tree.classList.remove('climbing'));
       }

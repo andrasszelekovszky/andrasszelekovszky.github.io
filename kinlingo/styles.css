@@ -918,7 +918,10 @@ main.enter > * { animation-fill-mode: backwards; }
 @keyframes jflap { from { transform: scaleY(1); } to { transform: scaleY(-.62); } }
 @keyframes jbut { from { transform: scaleX(1); } to { transform: scaleX(.3); } }
 @media (prefers-reduced-motion: reduce) { .js, .jo, .jo * { animation: none !important; } }
-.tcrown { height: 118px; }
+.tcrown { height: 118px; position: relative; z-index: 4; }
+/* the whole tree is done: Kin sits on the top sign */
+.ktop { position: absolute; left: calc(50% - 50px); top: 67px; width: 88px; height: 88px; }
+.ktop .kin { width: 88px; height: 88px; display: block; transform: scaleX(-1); }
 .tlev { position: relative; z-index: 3; text-align: center; margin: 14px 0 6px; }
 .tlev span { display: inline-block; background: #8a5a33; color: #fff; font-weight: 700; font-size: var(--t-xs); border-radius: 8px; padding: 5px 13px; border: 2px solid #3a2114; box-shadow: 0 2px 0 #3a2114; }
 .tb { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: center; min-height: 78px; color: var(--ink); text-decoration: none; z-index: 1; }
@@ -1842,7 +1845,7 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 .leapfx { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
 .leapcap { color: var(--mut); font-weight: 600; margin: 0 0 4px; }
 .climb { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
-.gtree.climbing .tb.now .tbr .kin { visibility: hidden; }
+.gtree.climbing :is(.tb.now .tbr, .ktop) .kin { visibility: hidden; }
 .leapvine { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
 .leapvine path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .leapvine .v1 { stroke: #1f4a1f; stroke-width: 6.4; }
