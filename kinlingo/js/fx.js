@@ -118,7 +118,91 @@ export function applyKinScheme(lang) {
 
 // Kin: a chameleon. Like the learner, it changes colour with every language.
 // Moods: idle, happy, sad, fire, wave, think, hear.
+// Kin, drawn like a naturalist's plate: a veiled chameleon in profile, gripping his branch.
+// Every Kin gets its own ids for its gradients, so each one can wear its own colours.
+let kinSeq = 0;
 export function kin(cls = 'idle') {
+  const id = `k${++kinSeq}`;
+  return `<svg class="kin ${cls}" viewBox="0 0 120 120" aria-hidden="true">
+  <defs>
+    <linearGradient id="kb${id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:color-mix(in srgb, var(--kc) 62%, #000)"/><stop offset=".32" style="stop-color:var(--kc)"/>
+      <stop offset=".7" style="stop-color:color-mix(in srgb, var(--kc) 78%, var(--kbelly))"/><stop offset="1" style="stop-color:var(--kbelly)"/></linearGradient>
+    <linearGradient id="kh${id}" x1="0" y1="0" x2=".25" y2="1">
+      <stop offset="0" style="stop-color:color-mix(in srgb, var(--kc) 70%, #000)"/><stop offset=".45" style="stop-color:var(--kc)"/>
+      <stop offset=".78" style="stop-color:color-mix(in srgb, var(--kc) 70%, var(--kbelly))"/><stop offset="1" style="stop-color:var(--kbelly)"/></linearGradient>
+    <radialGradient id="ke${id}" cx=".38" cy=".32" r=".75">
+      <stop offset="0" style="stop-color:color-mix(in srgb, var(--kc) 60%, #fff)"/><stop offset=".55" style="stop-color:var(--kc)"/>
+      <stop offset="1" style="stop-color:color-mix(in srgb, var(--kc) 55%, #000)"/></radialGradient>
+    <linearGradient id="kw${id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b48a5e"/><stop offset=".28" stop-color="#8d6440"/><stop offset=".7" stop-color="#6b4a2e"/><stop offset="1" stop-color="#3f2a19"/></linearGradient>
+    <pattern id="kg${id}" width="1.9" height="1.65" patternUnits="userSpaceOnUse" patternTransform="rotate(8)">
+      <circle cx=".5" cy=".5" r=".55" fill="#fff" fill-opacity=".16"/><circle cx="1.45" cy="1.3" r=".55" fill="#fff" fill-opacity=".12"/>
+      <circle cx=".55" cy=".62" r=".6" fill="none" stroke="#000" stroke-opacity=".1" stroke-width=".22"/><circle cx="1.5" cy="1.42" r=".6" fill="none" stroke="#000" stroke-opacity=".08" stroke-width=".22"/></pattern>
+    <clipPath id="kt${id}"><path d="M43 59C47 50 56 45 68 44C80 43 91 47 97 56C100.5 61.5 99.4 67.6 95.4 71.6C90 76.6 80 79.8 70 80.6C61.6 81.2 53.6 80.4 48.8 77.8C44.2 75.2 42 68 43 59Z"/></clipPath>
+    <clipPath id="kc${id}"><path d="M11.5 63.2C11.4 59.6 15.6 56.6 22.5 53.6C28.4 51 32.6 47.6 36.6 43.6C39.8 40.2 43 36.2 46.4 32.4C49.6 37.6 52.2 45.4 52.6 53.4C51.4 61 50.6 67.4 48.4 72.6C42.4 75.8 32 75.4 24 72.4C17.6 70.2 12.6 67 11.5 63.2Z"/></clipPath>
+    <linearGradient id="kf${id}" x1="45" y1="0" x2="52.6" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+    <mask id="km${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120"><rect width="120" height="50" fill="#fff"/><rect y="49.2" width="120" height="71" fill="url(#kf${id})"/></mask>
+  </defs>
+  <g class="spark" fill="#ffc531" stroke="#161616" stroke-width="2"><path d="M14 10l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M104 6l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M112 54l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g>
+  <g class="bd2">
+    <ellipse cx="60" cy="114" rx="46" ry="3.5" fill="var(--line)" opacity=".7"/>
+    <g class="branch3"><path class="branch" d="M6 100Q60 92 118 98" fill="none" stroke="url(#kw${id})" stroke-width="11"/>
+      <path d="M6 100Q60 92 118 98" fill="none" stroke="#7a5636" stroke-width="11" opacity=".0"/>
+      <path d="M6 100Q60 92 118 98" transform="translate(0 -4.3)" fill="none" stroke="#d9b48a" stroke-width=".9" opacity=".7"/>
+      <path class="bark" d="M24 97.5q5-.6 10-1.6M40 95.4q6-.9 9-1.1M70 94.7q7 .1 11 .5M98 96.2q5 .4 9 .9M30 100q4-.8 7-1M84 98.4q5 .2 8 .7M52 97.6q4-.3 7-.4" fill="none" stroke="#4a3020" stroke-width=".8" stroke-linecap="round" opacity=".7"/>
+      <ellipse cx="6" cy="100" rx="2.4" ry="5.5" fill="#d2a86f" stroke="#6b4a2e" stroke-width=".9"/><ellipse cx="6" cy="100" rx="1.2" ry="2.8" fill="none" stroke="#a8783f" stroke-width=".6"/><ellipse cx="6" cy="100" rx=".4" ry="1" fill="#a8783f"/>
+      <path d="M118 98q2 .2 2 0" fill="none" stroke="#6b4a2e" stroke-width="7" stroke-linecap="round"/></g>
+    <g class="leaves"><path class="twig" d="M17 93q-3-6 0-11" fill="none" stroke="#7a5636" stroke-width="2.2" stroke-linecap="round"/>
+      <g class="leaf l1"><path d="M17 82q-10-3-12-13 10 1 12 13z" fill="#4f9e35"/><path d="M17 82q-5-6-10-11" fill="none" stroke="#b6dc84" stroke-width=".8"/></g>
+      <g class="leaf l2"><path d="M17 86q7-7 16-6-6 9-16 6z" fill="#6cb843"/><path d="M17 86q8-4 14-5" fill="none" stroke="#d2ec9c" stroke-width=".8"/></g>
+      <g class="leaf l3"><path d="M14 104q-7 3-8 11 8-2 8-11z" fill="#3f8a2e"/></g>
+      <g class="leaf l4"><path d="M113 101q6 5 6 13-7-4-6-13z" fill="#5aa63a"/></g></g>
+    <ellipse class="bshadow" cx="70" cy="92.6" rx="27" ry="2.4"/>
+    <g class="leg2 far"><path class="lgo" d="M61 75.5Q64.47 79.56 66.5 84.5" stroke-width="4.7"/><path class="lgo" d="M66.5 84.5Q63.4 87.12 61 90.4" stroke-width="3.6"/><path class="lgi" d="M61 75.5Q64.47 79.56 66.5 84.5" stroke-width="3.6"/><path class="lgi" d="M66.5 84.5Q63.4 87.12 61 90.4" stroke-width="2.5"/><circle class="lgk" cx="66.5" cy="84.5" r="1.55"/><g class="foot4 far"><path class="toe-o" d="M61 90.4L59.28 90.3" stroke-width="2.99"/><path class="toe tb" d="M61 90.4L59.28 90.3" stroke-width="1.76"/><path class="toe-o" d="M61 90.4L61.92 90.3" stroke-width="2.99"/><path class="toe tb" d="M61 90.4L61.92 90.3" stroke-width="1.76"/><ellipse class="cshadow" cx="62.2" cy="96.3" rx="3.52" ry="4.9"/><path class="toe-o" d="M59.99 90.4C60.59 93.5 61.28 97 60.78 100.2" stroke-width="3.08"/><path class="toe" d="M59.99 90.4C60.59 93.5 61.28 97 60.78 100.2" stroke-width="1.94"/><path class="nail" d="M60.58 100.7q-.3 1.3-1.5 1.4"/><path class="toe-o" d="M62.01 90.4C62.61 93.5 63.3 97 62.8 100.2" stroke-width="3.08"/><path class="toe" d="M62.01 90.4C62.61 93.5 63.3 97 62.8 100.2" stroke-width="1.94"/><path class="nail" d="M62.6 100.7q-.3 1.3-1.5 1.4"/><ellipse class="palm" cx="61" cy="90.4" rx="2.46" ry="1.5"/></g></g><g class="leg2 far"><path class="lgo" d="M82 75Q80.01 80.19 76.5 84.5" stroke-width="5.1"/><path class="lgo" d="M76.5 84.5Q77.39 87.62 79 90.44" stroke-width="3.7"/><path class="lgi" d="M82 75Q80.01 80.19 76.5 84.5" stroke-width="4"/><path class="lgi" d="M76.5 84.5Q77.39 87.62 79 90.44" stroke-width="2.6"/><circle class="lgk" cx="76.5" cy="84.5" r="1.61"/><g class="foot4 far"><path class="toe-o" d="M79 90.44L77.28 90.34" stroke-width="2.99"/><path class="toe tb" d="M79 90.44L77.28 90.34" stroke-width="1.76"/><path class="toe-o" d="M79 90.44L79.92 90.34" stroke-width="2.99"/><path class="toe tb" d="M79 90.44L79.92 90.34" stroke-width="1.76"/><ellipse class="cshadow" cx="80.2" cy="96.34" rx="3.52" ry="4.9"/><path class="toe-o" d="M77.99 90.44C78.59 93.54 79.28 97.04 78.78 100.24" stroke-width="3.08"/><path class="toe" d="M77.99 90.44C78.59 93.54 79.28 97.04 78.78 100.24" stroke-width="1.94"/><path class="nail" d="M78.58 100.74q-.3 1.3-1.5 1.4"/><path class="toe-o" d="M80.01 90.44C80.61 93.54 81.3 97.04 80.8 100.24" stroke-width="3.08"/><path class="toe" d="M80.01 90.44C80.61 93.54 81.3 97.04 80.8 100.24" stroke-width="1.94"/><path class="nail" d="M80.6 100.74q-.3 1.3-1.5 1.4"/><ellipse class="palm" cx="79" cy="90.44" rx="2.46" ry="1.5"/></g></g>
+    <g class="tailg"><ellipse class="cshadow" cx="111.8" cy="98.2" rx="3.2" ry="4.8"/><path class="tl" d="M95 62C102 62.4 108.6 66 110.6 72.4C112.2 77.8 111 85 110.3 92" stroke-width="7.2"/><path class="tl" d="M110.3 92C111.8 95 111.8 99.6 109.9 103.3" stroke-width="5"/><path class="tl" d="M109.7 103.4C109 107 105.2 108.2 102.8 106.2" stroke-width="4"/><path class="tlb" d="M95 62C102 62.4 108.6 66 110.6 72.4C112.2 77.8 111 85 110.3 92" stroke-width="7.2" pathLength="24" stroke-dasharray=".9 1.5"/><path class="tlb" d="M110.3 92C111.8 95 111.8 99.6 109.9 103.3" stroke-width="5" pathLength="24" stroke-dasharray=".9 1.5"/><path class="tlb" d="M109.7 103.4C109 107 105.2 108.2 102.8 106.2" stroke-width="4" pathLength="24" stroke-dasharray=".9 1.5"/><path class="tlh" d="M95 62C102 62.4 108.6 66 110.6 72.4C112.2 77.8 111 85 110.3 92" stroke-width="1.2"/></g>
+    <g class="torso">
+      <path class="ksk" d="M43 59C47 50 56 45 68 44C80 43 91 47 97 56C100.5 61.5 99.4 67.6 95.4 71.6C90 76.6 80 79.8 70 80.6C61.6 81.2 53.6 80.4 48.8 77.8C44.2 75.2 42 68 43 59Z" fill="url(#kb${id})"/>
+      <g clip-path="url(#kt${id})">
+        <path class="kbands" d="M54 42C55.6 56 56.6 68 57.8 84L60 84C59.6 68 59.6 56 60.4 42ZM65.4 40C66.4 55 67 68 68.4 84L70.2 84C70.4 68 70.8 55 71.8 40ZM77 40C77.6 54 78.4 66 79.6 82L81.4 82C81.6 66 82.2 54 83.2 41ZM88 44C88.8 55 89.6 64 90.8 76L92.4 75C92.4 64 92.8 55 93.6 46Z"/>
+        <path class="kstripe" d="M45.5 66.6C58 63.4 76 62.8 99 64.2" fill="none" stroke-width="2.4" pathLength="100" stroke-dasharray="17 3 9 2.5 22 3.5 13 2 30"/>
+        <path class="kstripe" d="M50 73.2C62 71.8 78 72.2 94 70.8" fill="none" stroke-width=".9" opacity=".5" pathLength="100" stroke-dasharray="8 4 14 5 10 3 20"/>
+        <g class="kspots"><circle cx="60" cy="55" r="1.6"/><circle cx="74" cy="52" r="1.3"/><circle cx="86" cy="56" r="1.5"/><circle cx="66" cy="76" r="1.1"/><circle cx="80" cy="75" r="1.2"/><circle cx="53" cy="60" r="1"/><circle cx="92" cy="66" r="1"/></g>
+        <path d="M43 59C47 50 56 45 68 44C80 43 91 47 97 56C100.5 61.5 99.4 67.6 95.4 71.6C90 76.6 80 79.8 70 80.6C61.6 81.2 53.6 80.4 48.8 77.8C44.2 75.2 42 68 43 59Z" fill="url(#kg${id})"/>
+        <path class="krim" d="M46 54C54 47 62 45.4 70 45.2C80 45 90 48.6 96 56" fill="none" stroke-width="1.4"/>
+      </g>
+      <path class="kcrest" d="M46.94 52.94L46.32 51.47L48.28 51.59M48.38 51.5L47.85 49.94L49.84 50.28M49.96 50.18L49.53 48.53L51.52 49.09M51.68 48.98L51.35 47.24L53.32 48.02M53.53 47.91L53.3 46.07L55.24 47.07M55.5 46.96L55.38 45.04L57.26 46.25M57.59 46.13L57.57 44.12L59.4 45.54M59.8 45.43L59.88 43.34L61.64 44.96M62.11 44.85L62.31 42.68L63.98 44.49M64.53 44.4L64.83 42.15L66.42 44.15M67.05 44.08L67.46 41.74L68.95 43.92M69.6 43.89L70.15 41.68L71.5 43.84M72.12 43.84L72.8 41.77L74.02 43.91M74.59 43.95L75.39 42.03L76.48 44.14M77.01 44.21L77.92 42.44L78.88 44.52M79.37 44.62L80.37 43.01L81.22 45.06M81.66 45.18L82.74 43.73L83.47 45.76M83.87 45.9L85.03 44.62L85.63 46.6M85.99 46.76L87.21 45.65L87.7 47.6M88.03 47.78L89.29 46.84L89.66 48.76M89.96 48.96L91.25 48.19L91.5 50.07M91.77 50.28L93.08 49.69L93.21 51.52M93.47 51.77L94.78 51.34L94.8 53.13"/>
+      <path class="kout" d="M43 59C47 50 56 45 68 44C80 43 91 47 97 56C100.5 61.5 99.4 67.6 95.4 71.6C90 76.6 80 79.8 70 80.6C61.6 81.2 53.6 80.4 48.8 77.8C44.2 75.2 42 68 43 59Z" fill="none" stroke-width=".8"/>
+    </g>
+    <g class="leg2 "><path class="lgo" d="M89 70.5Q87 77.23 83 83" stroke-width="6.5"/><path class="lgo" d="M83 83Q85.96 87.92 90 92.01" stroke-width="4.2"/><path class="lgi" d="M89 70.5Q87 77.23 83 83" stroke-width="5.4"/><path class="lgi" d="M83 83Q85.96 87.92 90 92.01" stroke-width="3.1"/><circle class="lgk" cx="83" cy="83" r="1.92"/><path class="lgh" d="M89 70.5Q87 77.23 83 83" stroke-width="1.51" transform="translate(-.5 -.5)"/><path class="lgh" d="M83 83Q85.96 87.92 90 92.01" stroke-width="0.81" transform="translate(-.45 -.3)"/><g class="foot4"><path class="toe-o" d="M90 92.01L88.1 90.71" stroke-width="3.4"/><path class="toe tb" d="M90 92.01L88.1 90.71" stroke-width="2"/><path class="toe-o" d="M90 92.01L91.1 90.71" stroke-width="3.4"/><path class="toe tb" d="M90 92.01L91.1 90.71" stroke-width="2"/><ellipse class="cshadow" cx="91.2" cy="96.71" rx="4" ry="4.9"/><path class="toe-o" d="M88.85 92.01C89.45 93.91 90.25 97.41 89.75 100.61" stroke-width="3.5"/><path class="toe" d="M88.85 92.01C89.45 93.91 90.25 97.41 89.75 100.61" stroke-width="2.2"/><path class="nail" d="M89.55 101.11q-.3 1.3-1.5 1.4"/><path class="toe-o" d="M91.15 92.01C91.75 93.91 92.55 97.41 92.05 100.61" stroke-width="3.5"/><path class="toe" d="M91.15 92.01C91.75 93.91 92.55 97.41 92.05 100.61" stroke-width="2.2"/><path class="nail" d="M91.85 101.11q-.3 1.3-1.5 1.4"/><ellipse class="palm" cx="90" cy="92.01" rx="2.8" ry="1.7"/></g></g>
+    <g class="hd2">
+      <g mask="url(#km${id})"><path class="ksk" d="M11.5 63.2C11.4 59.6 15.6 56.6 22.5 53.6C28.4 51 32.6 47.6 36.6 43.6C39.8 40.2 43 36.2 46.4 32.4C49.6 37.6 52.2 45.4 52.6 53.4C51.4 61 50.6 67.4 48.4 72.6C42.4 75.8 32 75.4 24 72.4C17.6 70.2 12.6 67 11.5 63.2Z" fill="url(#kh${id})"/>
+      <g clip-path="url(#kc${id})">
+        <path class="kband2" d="M44 34q3 18 0 40" fill="none" stroke-width="5"/>
+        <path class="klip" d="M15.5 66.4C22 68.8 31 69.6 41 69.4" fill="none" stroke-width="1.9"/>
+        <path d="M11.5 63.2C11.4 59.6 15.6 56.6 22.5 53.6C28.4 51 32.6 47.6 36.6 43.6C39.8 40.2 43 36.2 46.4 32.4C49.6 37.6 52.2 45.4 52.6 53.4C51.4 61 50.6 67.4 48.4 72.6C42.4 75.8 32 75.4 24 72.4C17.6 70.2 12.6 67 11.5 63.2Z" fill="url(#kg${id})"/>
+        <path class="krim" d="M16 57.6C24 53.4 31 50 37.4 43.6C41 39.8 43.6 36.6 46.2 33.6" fill="none" stroke-width="1.1"/>
+      </g></g>
+      <path class="kcas" d="M38.2 44.6C41.6 40.8 44 37.4 46.4 33.4M41 47.6C44 44.6 46.6 41.6 48.4 38.6M44.6 51C46.8 48.6 48.6 46.6 50 44.4" fill="none" stroke-width=".6"/>
+      <path class="kgul" d="M16.1 68.33L16.8 70.13L17.9 68.63M18.8 69.08L19.5 70.8L20.6 69.38M21.5 69.81L22.2 71.45L23.3 70.11M24.2 70.49L24.9 72.05L26 70.79M26.9 71.13L27.6 72.61L28.7 71.43M29.6 71.71L30.3 73.11L31.4 72.01M32.3 72.23L33 73.55L34.1 72.53M35 72.68L35.7 73.92L36.8 72.98M37.7 73.05L38.4 74.21L39.5 73.35"/>
+      <path class="kout" d="M48.4 72.6C42.4 75.8 32 75.4 24 72.4C17.6 70.2 12.6 67 11.5 63.2C11.4 59.6 15.6 56.6 22.5 53.6C28.4 51 32.6 47.6 36.6 43.6C39.8 40.2 43 36.2 46.4 32.4C49.4 37.4 51.2 42.6 52 48" fill="none" stroke-width=".8" stroke-linecap="round"/>
+      <path class="kmouth" d="M12.3 63.6C18.6 65.2 26 66.4 33.2 65.8C35.4 65.6 37 64.8 38 63.4" fill="none" stroke-width="1.05" stroke-linecap="round"/>
+      <ellipse class="knos" cx="15.4" cy="60.1" rx=".75" ry=".55"/>
+      <g class="eyeT" transform="translate(33.6 56.2)">
+        <circle class="ktur" r="7.6" fill="url(#ke${id})"/>
+        <g class="kring" fill="none"><circle r="6.2" stroke-width=".5" stroke-dasharray=".7 .5"/><circle r="4.8" stroke-width=".5" stroke-dasharray=".6 .45"/></g>
+        <circle class="kout" r="7.6" fill="none" stroke-width=".7"/>
+        <g class="apt"><circle class="kapr" r="3"/><circle class="kpup" r="2"/><circle class="kgl" cx="-.7" cy="-.8" r=".6"/>
+          <circle class="klid" r="3.15" transform="scale(0)"/></g>
+      </g>
+    </g>
+    <g class="leg2 "><path class="lgo" d="M52.5 72Q55.9 77.2 57.5 83.2" stroke-width="5.7"/><path class="lgo" d="M57.5 83.2Q52.22 87.04 48 92.02" stroke-width="4.1"/><path class="lgi" d="M52.5 72Q55.9 77.2 57.5 83.2" stroke-width="4.6"/><path class="lgi" d="M57.5 83.2Q52.22 87.04 48 92.02" stroke-width="3"/><circle class="lgk" cx="57.5" cy="83.2" r="1.86"/><path class="lgh" d="M52.5 72Q55.9 77.2 57.5 83.2" stroke-width="1.29" transform="translate(-.5 -.5)"/><path class="lgh" d="M57.5 83.2Q52.22 87.04 48 92.02" stroke-width="0.78" transform="translate(-.45 -.3)"/><g class="foot4"><path class="toe-o" d="M48 92.02L46.1 90.72" stroke-width="3.4"/><path class="toe tb" d="M48 92.02L46.1 90.72" stroke-width="2"/><path class="toe-o" d="M48 92.02L49.1 90.72" stroke-width="3.4"/><path class="toe tb" d="M48 92.02L49.1 90.72" stroke-width="2"/><ellipse class="cshadow" cx="49.2" cy="96.72" rx="4" ry="4.9"/><path class="toe-o" d="M46.85 92.02C47.45 93.92 48.25 97.42 47.75 100.62" stroke-width="3.5"/><path class="toe" d="M46.85 92.02C47.45 93.92 48.25 97.42 47.75 100.62" stroke-width="2.2"/><path class="nail" d="M47.55 101.12q-.3 1.3-1.5 1.4"/><path class="toe-o" d="M49.15 92.02C49.75 93.92 50.55 97.42 50.05 100.62" stroke-width="3.5"/><path class="toe" d="M49.15 92.02C49.75 93.92 50.55 97.42 50.05 100.62" stroke-width="2.2"/><path class="nail" d="M49.85 101.12q-.3 1.3-1.5 1.4"/><ellipse class="palm" cx="48" cy="92.02" rx="2.8" ry="1.7"/></g></g>
+  </g>
+  <g class="dots" fill="var(--brand)"><circle cx="96" cy="12" r="4"/><circle cx="106" cy="12" r="4"/><circle cx="116" cy="12" r="4"/></g>
+</svg>`;
+}
+// The first, rounder cartoon Kin, kept for reference.
+function kinCartoon(cls = 'idle') {
   return `<svg class="kin ${cls}" viewBox="0 0 120 120" aria-hidden="true">
   <g class="waves" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".7"><path d="M6 20h10M11 15v10"/><path d="M104 14h10M109 9v10"/></g>
   <g class="bd">
@@ -276,6 +360,52 @@ function gaze(k, st, now) {
     st.gazeAt = now + 700 + Math.random() * 1600;
   }
 }
+const rr = new WeakMap();
+function realOf(k, now) {
+  let st = rr.get(k);
+  if (st) return st;
+  const q = s => k.querySelector(s);
+  st = { gx: 0, gy: 0, tilt: 0, tg: [0, 0], gazeAt: 0, blinkAt: now + 1500 + Math.random() * 3000, bs: -1e9, phase: 'rest', next: now + 2500,
+    el: { apt: q('.apt'), lid: q('.klid'), ring: q('.kring'), hd: q('.hd2') } };
+  rr.set(k, st);
+  return st;
+}
+function realFrame(k, now, dt, calm) {
+  const st = realOf(k, now), cls = k.getAttribute('class') || '';
+  let tx = 0, ty = 0;
+  const tgt = k._look || (now - ptr.at < 2500 ? ptr : null);
+  if (tgt) {
+    const r = k.getBoundingClientRect(), ex = r.left + 33.6 / 120 * r.width, ey = r.top + 56.2 / 120 * r.height;
+    const dx = tgt.x - ex, dy = tgt.y - ey, L = Math.hypot(dx, dy) || 1, m = Math.min(1, L / (r.width * 0.5));
+    tx = dx / L * m; ty = dy / L * m;
+  } else if (k._face || /\b(happy|fire|sad)\b/.test(cls)) { tx = 0.12; ty = 0.04; }        // the pupil turns to you
+  else if (/\bthink\b/.test(cls)) { tx = 0.25; ty = -0.85; }
+  else {
+    if (now > st.gazeAt) { st.tg = Math.random() < .35 ? [0.12, 0] : [Math.random() * 2 - 1, Math.random() * 1.4 - .7]; st.gazeAt = now + 800 + Math.random() * 1800; }
+    [tx, ty] = st.tg;
+  }
+  if (calm) { st.gx = tx; st.gy = ty; } else { spring(st, 'gx', tx, dt, SPR.eye); spring(st, 'gy', ty, dt, SPR.eye); }
+  if (now > st.blinkAt) { st.bs = now; st.blinkAt = now + 2200 + Math.random() * 4200; if (Math.random() < .2) st.blinkAt = now + 280; }
+  const bt = (now - st.bs) / 200, blink = calm ? 0 : bt > 0 && bt < 1 ? (bt < .4 ? bt / .4 : 1 - (bt - .4) / .6) : 0;
+  const lid = Math.max(blink, /\bsad\b/.test(cls) ? .55 : 0);
+  let tilt = 0;
+  if (/\bsad\b/.test(cls)) tilt = 6;
+  else if (/\bthink\b/.test(cls)) tilt = -5;
+  else if (k._profile) tilt = -3;
+  else {
+    if (now > st.next) { st.phase = st.phase === 'rest' ? (Math.random() < .5 ? 'up' : 'down') : 'rest'; st.next = now + (st.phase === 'rest' ? 3000 + Math.random() * 4000 : 900 + Math.random() * 900); }
+    tilt = st.phase === 'up' ? -4 : st.phase === 'down' ? 2.5 : 0;
+  }
+  if (calm) st.tilt = tilt; else spring(st, 'tilt', tilt, dt, SPR.tilt);
+  const key = `${st.gx.toFixed(3)}|${st.gy.toFixed(3)}|${lid.toFixed(2)}|${st.tilt.toFixed(2)}`;
+  if (key === st.key) return;
+  st.key = key;
+  const e = st.el;
+  e.apt?.setAttribute('transform', `translate(${(st.gx * 3.1).toFixed(2)} ${(st.gy * 2.9).toFixed(2)})`);
+  e.ring?.setAttribute('transform', `translate(${(st.gx * 1.1).toFixed(2)} ${st.gy.toFixed(2)})`);
+  e.lid?.setAttribute('transform', `scale(${lid.toFixed(3)})`);
+  if (e.hd) e.hd.style.transform = `rotate(${st.tilt.toFixed(2)}deg)`;
+}
 let lastT = 0, scanAt = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -287,6 +417,7 @@ function frame(now) {
   }
   const calm = still();
   for (const k of rigList) {
+    if (k._kr ?? (k._kr = !!k.querySelector('.eyeT'))) { realFrame(k, now, dt, calm); continue; }
     const st = rigOf(k);
     if (!st) continue;
     const want = intent(k, st, now);
@@ -385,7 +516,8 @@ function shoot(k, word, o) {
   k.classList.add('catching');
   // the mouth, in page coordinates (the side head looks left)
   const m3 = k._mouth?.();
-  const mx = m3 ? m3.x : r.left + (3 / 120) * r.width, my = m3 ? m3.y : r.top + (66 / 120) * r.height;
+  const kr = !!k.querySelector?.('.eyeT');
+  const mx = m3 ? m3.x : r.left + ((kr ? 12.3 : 3) / 120) * r.width, my = m3 ? m3.y : r.top + ((kr ? 63.8 : 66) / 120) * r.height;
   const layer = document.createElement('div');
   layer.className = 'catch';
   const chip = document.createElement('span');

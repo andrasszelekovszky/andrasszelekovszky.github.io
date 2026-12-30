@@ -1,0 +1,36 @@
+.kin .tl { fill: none; stroke: var(--kc); stroke-linecap: round; }
+.kin .tlb { fill: none; stroke: var(--kband); opacity: .5; }
+.kin .tlh { fill: none; stroke: rgb(255 255 255 / .3); stroke-linecap: round; }
+.kin .lgo { fill: none; stroke: color-mix(in srgb, var(--kc) 42%, #000); stroke-linecap: round; }
+.kin .lgi { fill: none; stroke: var(--kc); stroke-linecap: round; }
+.kin .lgk { fill: var(--kc); }
+.kin .lgh { fill: none; stroke: rgb(255 255 255 / .28); stroke-linecap: round; }
+.kin .leg2.far .lgi, .kin .leg2.far .lgk { stroke: color-mix(in srgb, var(--kc) 72%, #000); fill: color-mix(in srgb, var(--kc) 72%, #000); }
+.kin .leg2.far .lgi { fill: none; }
+.kin .kbands { fill: var(--kband); opacity: .3; }
+.kin .kband2 { stroke: var(--kband); opacity: .3; }
+.kin .kstripe { stroke: var(--kstripe); opacity: .9; stroke-linecap: round; }
+.kin .kspots circle { fill: var(--kstripe); opacity: .6; }
+.kin .krim { stroke: rgb(255 255 255 / .32); stroke-linecap: round; }
+.kin .kcrest { fill: color-mix(in srgb, var(--kc) 60%, #000); }
+.kin .kout { stroke: color-mix(in srgb, var(--kc) 42%, #000); }
+.kin .klip { stroke: var(--kstripe); opacity: .85; stroke-linecap: round; }
+.kin .kcas { stroke: color-mix(in srgb, var(--kc) 45%, #000); opacity: .6; stroke-linecap: round; }
+.kin .kgul { fill: var(--kbelly); stroke: color-mix(in srgb, var(--kc) 45%, #000); stroke-width: .35; }
+.kin .kmouth { stroke: #1b1d1f; opacity: .85; }
+.kin .knos { fill: #1b1d1f; opacity: .75; }
+.kin .kring circle { stroke: color-mix(in srgb, var(--kc) 50%, #000); opacity: .55; }
+.kin .kapr { fill: color-mix(in srgb, var(--kc) 35%, #000); }
+.kin .kpup { fill: #0b0c0d; }
+.kin .kgl { fill: #fff; }
+.kin .klid { fill: var(--kc); stroke: color-mix(in srgb, var(--kc) 45%, #000); stroke-width: .4; transform: scale(0); }
+.kin .toe-o { fill: none; stroke: color-mix(in srgb, var(--kc) 45%, #000); stroke-linecap: round; }
+.kin .toe { fill: none; stroke: var(--kc); stroke-linecap: round; }
+.kin .toe.tb { stroke: color-mix(in srgb, var(--kc) 85%, #fff); }
+.kin .nail { fill: none; stroke: #3b2c20; stroke-width: 1; stroke-linecap: round; }
+.kin .palm { fill: var(--kc); stroke: color-mix(in srgb, var(--kc) 45%, #000); stroke-width: .8; }
+.kin .foot4.far .toe, .kin .foot4.far .palm { stroke: color-mix(in srgb, var(--kc) 74%, #000); }
+.kin .foot4.far .palm { fill: color-mix(in srgb, var(--kc) 74%, #000); }
+.kin .cshadow { fill: #2a1a0e; opacity: .28; }
+.kin .bshadow { fill: #2a1a0e; opacity: .22; }
+.kin .spark, .kin .dots { opacity: 0; }
