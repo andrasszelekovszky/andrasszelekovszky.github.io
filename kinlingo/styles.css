@@ -1762,3 +1762,17 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 @keyframes rock { 0%, 100% { transform: translateX(0) rotate(0); } 12% { transform: translateX(-1.3px) rotate(-.9deg); } 24% { transform: translateX(.9px) rotate(.6deg); } 34% { transform: translateX(-.7px) rotate(-.4deg); } 44% { transform: translateX(.3px) rotate(.15deg); } 52% { transform: translateX(0) rotate(0); } }
 .kin.sad .sway, .kin.think .sway { animation-duration: 9s; }
 @media (prefers-reduced-motion: reduce) { .kin .sway { animation: none; } }
+
+/* Kin after the panther chameleon: shaded in his own colour, no dark outlines */
+.kin .kflank { fill: none; stroke: var(--kstripe); stroke-linecap: round; opacity: .95; }
+.kin .krim2 { fill: none; stroke: rgb(255 255 255 / .3); stroke-linecap: round; }
+.kin .kcrest2 { fill: color-mix(in srgb, var(--kc) 62%, #000); }
+.kin .leg3 { stroke: none; }
+.kin .leg3h { fill: none; stroke: rgb(255 255 255 / .28); stroke-linecap: round; }
+.kin .tl2 { fill: none; stroke: var(--kc); stroke-linecap: round; stroke-linejoin: round; }
+.kin .tl2b { fill: none; stroke: var(--kband); opacity: .5; stroke-linejoin: round; }
+.kin .tl2h { fill: none; stroke: rgb(255 255 255 / .25); stroke-linecap: round; }
+.kin .leg3g .toe-o { stroke: color-mix(in srgb, var(--kc) 70%, #000); }
+.kin .leg3g.far .toe-o { stroke: color-mix(in srgb, var(--kc) 55%, #000); }
+.kin .leg3g .palm { stroke: none; }
+.kin .leg3g .toe.tb { stroke: color-mix(in srgb, var(--kc) 90%, #fff); }
