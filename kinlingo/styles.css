@@ -1781,3 +1781,8 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 .kin .flg { fill: none; stroke: color-mix(in srgb, var(--kc) 62%, #000); stroke-linecap: round; }
 .kin .kcoil { fill: none; stroke: color-mix(in srgb, var(--kc) 55%, #000); stroke-width: .7; opacity: .55; }
 .kin .kgul2 { fill: color-mix(in srgb, var(--kc) 70%, #000); }
+
+/* the illustrated Kin sways gently on his branch, his feet stay put */
+.kin .sway2 { transform-box: view-box; transform-origin: 62px 76px; animation: rock2 5.2s ease-in-out infinite; }
+@keyframes rock2 { 0%, 100% { transform: translateX(0) rotate(0); } 12% { transform: translateX(-.6px) rotate(-.5deg); } 24% { transform: translateX(.4px) rotate(.35deg); } 36% { transform: translateX(-.3px) rotate(-.2deg); } 50% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .kin .sway2 { animation: none; } }
