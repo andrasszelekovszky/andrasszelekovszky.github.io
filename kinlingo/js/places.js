@@ -1,7 +1,7 @@
-// Which city a course is drawn in. The pictures are finished files in img/scenes (made by src/scenes/build.mjs),
+// Which city a course is painted in. The pictures are finished files in img/cities (briefs in src/cities/brief.py),
 // so showing one costs nothing: no writing, no tokens.
 const V = 1;
-const NAMES = { zurich: 'Zürich', bern: 'Bern', basel: 'Basel', luzern: 'Lucerne', stgallen: 'St. Gallen', geneva: 'Geneva', berlin: 'Berlin', munich: 'Munich', vienna: 'Vienna', budapest: 'Budapest', paris: 'Paris', marseille: 'Marseille', toulouse: 'Toulouse', quebec: 'Québec', madrid: 'Madrid', barcelona: 'Barcelona', seville: 'Seville', mexico: 'Mexico', buenosaires: 'Buenos Aires', rome: 'Rome', venice: 'Venice', florence: 'Florence', lisbon: 'Lisbon', rio: 'Rio de Janeiro', london: 'London', newyork: 'New York', amsterdam: 'Amsterdam', copenhagen: 'Copenhagen', warsaw: 'Warsaw', krakow: 'Kraków', prague: 'Prague', bucharest: 'Bucharest', athens: 'Athens', istanbul: 'Istanbul', moscow: 'Moscow', kyiv: 'Kyiv', stockholm: 'Stockholm', oslo: 'Oslo', helsinki: 'Helsinki', cairo: 'Cairo', dubai: 'Dubai', morocco: 'Morocco', telaviv: 'Tel Aviv', delhi: 'India', tokyo: 'Tokyo', kyoto: 'Kyoto', seoul: 'Seoul', beijing: 'Beijing', shanghai: 'Shanghai', hongkong: 'Hong Kong', taipei: 'Taipei', manila: 'Manila', world: 'town' };
+const NAMES = { zurich: 'Zürich', bern: 'Bern', basel: 'Basel', luzern: 'Lucerne', stgallen: 'St. Gallen', geneva: 'Geneva', berlin: 'Berlin', munich: 'Munich', vienna: 'Vienna', budapest: 'Budapest', paris: 'Paris', marseille: 'Marseille', toulouse: 'Toulouse', quebec: 'Québec', madrid: 'Madrid', barcelona: 'Barcelona', seville: 'Seville', mexico: 'Yucatán', buenosaires: 'Buenos Aires', rome: 'Rome', venice: 'Venice', florence: 'Florence', lisbon: 'Lisbon', rio: 'Rio de Janeiro', london: 'London', newyork: 'New York', amsterdam: 'Amsterdam', copenhagen: 'Copenhagen', warsaw: 'Warsaw', krakow: 'Kraków', prague: 'Prague', bucharest: 'Bucharest', athens: 'Athens', istanbul: 'Istanbul', moscow: 'Moscow', kyiv: 'Kyiv', stockholm: 'Stockholm', oslo: 'Norway', helsinki: 'Helsinki', cairo: 'Giza', dubai: 'Dubai', morocco: 'Fez', telaviv: 'Tel Aviv', delhi: 'Agra', tokyo: 'Tokyo', kyoto: 'Kyoto', seoul: 'Seoul', beijing: 'Beijing', shanghai: 'Shanghai', hongkong: 'Hong Kong', taipei: 'Taipei', manila: 'Manila', world: '' };
 // The place each language starts with, then the regions that have a picture of their own.
 // A region we have no picture for gets the neutral town rather than the wrong country.
 const SWISS = [[/bern|b[äa]rn/, 'bern'], [/basel|b[âa]le/, 'basel'], [/lu[zc]ern/, 'luzern'], [/gall/, 'stgallen'], [/gen[eèé]v|genf|lausanne|romand/, 'geneva']];
@@ -24,8 +24,11 @@ export function placeOf(lang, dialect = '') {
   const [home, ...more] = MAP[lang] || ['world'], d = (dialect || '').toLowerCase();
   return (d && more.find(([re]) => re.test(d))?.[1]) || home;
 }
-/** The three everyday places of the course's city: a café, a street, an office. */
-export function sceneHTML(c) {
+// Every city has its painting (img/cities). The light in it, so that Kin and his branch stand in the same light.
+const LIGHT = { gold: 'athens berlin buenosaires cairo copenhagen florence madrid manila morocco newyork quebec rome seoul toulouse', dusk: 'bucharest budapest istanbul paris rio stockholm taipei tokyo', night: 'dubai hongkong oslo seville shanghai', snow: 'amsterdam bern krakow moscow vienna', mist: 'delhi luzern mexico prague venice', rain: 'kyoto london' };
+const lightOf = id => Object.keys(LIGHT).find(l => LIGHT[l].split(' ').includes(id)) || 'day';
+/** The course's city, seen from Kin's branch. `kin` is the living chameleon, drawn by the app over the painting. */
+export function sceneHTML(c, kin = '') {
   const id = placeOf(c?.target_lang, c?.dialect);
-  return `<div class="xscene"><img src="img/scenes/${id}.svg?v=${V}" width="1062" height="404" decoding="async" alt="A café, a street and an office in ${id === 'world' ? 'a small town' : NAMES[id]}"></div>`;
+  return `<div class="xcity ${lightOf(id)}"><img src="img/cities/${id}.webp?v=${V}" width="1062" height="456" decoding="async" alt="${id === 'world' ? 'A small town' : NAMES[id]}, seen from Kin's branch"><i></i>${kin}<i class="tw"></i></div>`;
 }

@@ -1,16 +1,16 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612301216';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612301216';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612301216';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612301216';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612301216';
-import { figure, dropFigures } from './figs.js?v=202612301216';
-import { sceneHTML } from './places.js?v=202612301216';
-import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, kinSound, perch, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612301216';
-import { leapMode } from './leap.js?v=202612301216';
-import { rulePoints, sayable } from './rules.js?v=202612301216';
-import { dressTree, treeHTML } from './jungle.js?v=202612301216';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612301216';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612301216';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612301324';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612301324';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612301324';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612301324';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612301324';
+import { figure, dropFigures } from './figs.js?v=202612301324';
+import { sceneHTML } from './places.js?v=202612301324';
+import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, kinSound, perch, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612301324';
+import { leapMode } from './leap.js?v=202612301324';
+import { rulePoints, sayable } from './rules.js?v=202612301324';
+import { dressTree, treeHTML } from './jungle.js?v=202612301324';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612301324';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612301324';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -725,7 +725,7 @@ initEyes();
 // The 3D Kin tells us if it works on this phone, so a failure can be fixed without guessing.
 addEventListener('kin3d', e => { try { if (S.user) Promise.resolve(sb.from('kl_client_log').insert({ kind: 'kin3d', detail: { ...e.detail, ua: navigator.userAgent.slice(0, 200) } })).catch(() => {}); } catch { /* logging is best effort */ } });
 // Kin in 3D is kept aside (the graphic profile Kin is the one people preferred); 'kl.kin3d' = 'on' brings it back.
-if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612301216').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
+if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612301324').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
 const go = h => (location.hash === h ? route() : (location.hash = h));
 
 /* ---------- first lesson before an account ---------- */
@@ -1461,7 +1461,7 @@ async function renderExplore() {
   // Each part of Explore is its own zone: colour, icon, one line on what it is for.
   const zone = (id, colour, icon, title, line, badge, body) => `<section class="xsec" id="x-${id}" style="--xc:${colour}">
     <div class="xhead"><span class="xi">${icon}</span><div><h2>${title}${badge ? ` <small>${badge}</small>` : ''}</h2><p>${line}</p></div></div>
-    ${id === 'gram' ? '' : id === 'sit' ? sceneHTML(c) : `<div class="xfig" data-fig="${{ keys: 'keyring', prac: 'belt' }[id]}"></div>`}
+    ${id === 'gram' ? '' : id === 'sit' ? sceneHTML(c, kin('idle').replace('<svg ', '<svg data-free ')) : `<div class="xfig" data-fig="${{ keys: 'keyring', prac: 'belt' }[id]}"></div>`}
     <div class="xbody">${body}</div></section>`;
   const tool = (act, icon, title, line, open, lockKey) => open
     ? `<button class="ptool" data-act="${act}">${icon}<b>${title}</b><small>${line}</small></button>`
