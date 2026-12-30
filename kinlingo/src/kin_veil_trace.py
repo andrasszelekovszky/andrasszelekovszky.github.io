@@ -74,10 +74,10 @@ import numpy as _np
 cx=[212,250,290,318,340]; cy=[535,546,550,549,546]
 def jy(x): return float(_np.interp(x,cx,cy))
 sc=[]
-xs=_np.linspace(228,326,6)
+xs=_np.linspace(232,322,6)
 F=lambda x,y:"%d %d"%T(x,y)
 for i,x0 in enumerate(xs):
-    w=20; h=30+3*_np.sin(i*1.9)-(7 if i==0 else 0)-(4 if i==5 else 0)
+    w=16; h=20+2*_np.sin(i*1.9)-(5 if i==0 else 0)-(3 if i==5 else 0)
     A=(x0-w/2, jy(x0-w/2)-6); B=(x0+w/2, jy(x0+w/2)-6); P_=(x0+2, jy(x0)+h)
     sc.append("M"+F(*A)+"C"+F(A[0]+1,A[1]+h*0.7)+" "+F(P_[0]-8,P_[1])+" "+F(*P_)+"C"+F(P_[0]+7,P_[1]-1)+" "+F(B[0]+1,B[1]+h*0.65)+" "+F(*B)+"Z")
 L['crest']=''.join(sc)
@@ -89,7 +89,7 @@ L['corner']=f"M{P(318,458)}C{P(324,456)} {P(330,451)} {P(333,444)}"
 st=lambda c:f'style="fill:{c}"'
 parts=[('body','var(--kc)'),('shade','color-mix(in srgb, var(--kc) 70%, #000)'),('bellysh','color-mix(in srgb, var(--kbelly) 55%, var(--kc))'),('cream','var(--kbelly)'),('light','color-mix(in srgb, var(--kc) 55%, #fff)'),('yellow','var(--kstripe)'),('orange','var(--kband)'),('outline','color-mix(in srgb, var(--kc) 32%, #000)')]
 ol='color-mix(in srgb, var(--kc) 32%, #000)'
-bodyS=f'<path d="{L["crest"]}" stroke-width="6" stroke-linejoin="round" style="fill:color-mix(in srgb, var(--kstripe) 45%, var(--kbelly));stroke:{ol}"/>'+''.join(f'<path d="{L[k]}" {st(c)}/>' for k,c in parts)
+bodyS=f'<path d="{L["crest"]}" stroke-width="4.5" stroke-linejoin="round" style="fill:color-mix(in srgb, var(--kbelly) 50%, var(--kc));stroke:color-mix(in srgb, var(--kc) 45%, #000)"/>'+''.join(f'<path d="{L[k]}" {st(c)}/>' for k,c in parts)
 bodyS+=f'<path d="{L["body"]}" fill="none" stroke-width="8" style="stroke:{ol}"/><path d="{L["mouthline"]}" fill="none" stroke-width="12" stroke-linecap="round" style="stroke:{ol}"/>'
 branchS=f'<path d="{L["branch"]}" fill="#8a5a33"/><path d="{L["leaf"]}" fill="#5aab3c"/>'
 art=f'<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute"><defs><symbol id="kinVeilBranch" viewBox="0 0 1200 1200">{branchS}</symbol><symbol id="kinVeilBody" viewBox="0 0 1200 1200">{bodyS}</symbol></defs></svg>'
