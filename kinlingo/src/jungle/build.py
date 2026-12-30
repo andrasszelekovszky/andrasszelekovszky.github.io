@@ -1,6 +1,7 @@
 import cv2,numpy as np,json
 from PIL import Image,ImageDraw,ImageFilter
 from scipy import ndimage as nd
+from vines import vine,leaf,lay,over
 rng=np.random.default_rng(7)
 def rd(p): return np.asarray(Image.open(p).convert('RGB')).astype(np.float32)
 def save(a,p,q=86): Image.fromarray(a.clip(0,255).round().astype(np.uint8)).save(p,quality=q,method=6)
@@ -15,8 +16,23 @@ m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); n,l,st,_=cv2.conne
 # the fern stays: it grows at the foot from the start
 fx,fy=json.load(open('cuts.json'))['fern']; f=cv2.imread('m_fern.png',0); m[fy:fy+f.shape[0],fx:fx+f.shape[1]]=np.maximum(m[fy:fy+f.shape[0],fx:fx+f.shape[1]],f)
 T=matte(Ub,m)
-m2=m.copy(); cv2.fillPoly(m2,[(np.array([(150,150),(284,150),(286,200),(283,222),(281,250),(282,268),(284,283),(230,290),(150,262)])*2).astype(np.int32)],0); m2=cv2.medianBlur(m2,5); T2=matte(Ub,m2)
-fade=np.ones(H,np.float32); fade[2*960:2*1006]=np.linspace(1,0,2*46); fade[2*1006:]=0; T0=T2.copy(); T0[...,3]*=fade[:,None]
+m2=m.copy(); cv2.fillPoly(m2,[(np.array([(150,150),(284,150),(286,200),(283,222),(281,250),(282,268),(284,283),(230,290),(150,262)])*2).astype(np.int32)],0); cv2.fillPoly(m2,[(np.array([(349,190),(400,190),(400,236),(341.5,236),(345,220)])*2).astype(np.int32)],0); m2=cv2.medianBlur(m2,5); T2=matte(Ub,m2)
+sh=(H,W); NB=[(150+x/6,580+y/6) for x,y in ((478,430),(484,520),(495,620),(520,710),(560,790),(615,855),(680,900),(750,915),(820,895),(890,850),(960,790),(1030,725),(1085,665),(1130,590),(1160,500),(1178,420),(1186,340),(1202,262))]
+def band(y0,y1,x0,x1): z=np.zeros(sh,np.float32); z[int(2*y0):int(2*y1),int(2*x0):int(2*x1)]=1; return z
+def dress(T,crown):
+    # a loop over his left limb, its two ends round the limb
+    v,c=vine(sh,[(170,650),(173,664),(180,679),(192,688),(205,686),(215,675),(222,661),(226,648),(225,639),(219,634)],3.1,2.7,ends=(0,.05)); T=lay(T,v,band(630,667,160,184))
+    for i,an,L in ((120,118,12),(176,75,14),(238,40,12),(300,20,9)): T=lay(T,leaf(sh,*c[i],an,L))
+    # where a creeper goes round the trunk: a tuft at the edge
+    for x,y,l in ((366,517,((60,12),(5,10),(115,9))),)+(() if crown else ((288,268,((165,12),(205,10),(125,10))),))+((322,403,((175,10),(125,11))),):
+        for an,L in l: T=lay(T,leaf(sh,x,y,an,L))
+    return T
+def big(T,path,cut=None):
+    v,c=vine(sh,path,4.4,3.6,ends=(0,.04)); T=lay(T,v,band(*(cut or (600,672,222,246)))); 
+    for i,an,L in ((112,165,13),(150,75,10),(196,118,16),(204,62,11),(268,84,15),(300,205,9),(338,62,13),(384,20,10)): T=lay(T,leaf(sh,*c[i],an,L))
+    return T
+T=dress(T,True); T2=dress(T2,False); Tn=big(T,NB); Tn2=big(T2,NB)
+fade=np.ones(H,np.float32); fade[2*960:2*1006]=np.linspace(1,0,2*46); fade[2*1006:]=0; T0=Tn2.copy(); T0[...,3]*=fade[:,None]
 Y0=200
 # ---------- a section that joins to itself: rows 200..690, the trunk as wide below as above
 P=490; ov=22
@@ -36,16 +52,28 @@ def section(v0,v1):
     pre=T2.copy(); pre[...,:3]*=pre[...,3:]/255; r=cv2.remap(pre,o[...,0],o[...,1],cv2.INTER_LANCZOS4,borderMode=cv2.BORDER_CONSTANT); A=r[...,3:].clip(0,255); rgb=np.where(A>1,r[...,:3]*255/np.maximum(A,1),0); return np.dstack([rgb,A])
 S=section(0,P+ov) # its last rows run on under the next one's first
 np.save('S.npy',S)
-R=S[:2*P].copy(); w=np.linspace(1,0,2*ov)[:,None,None]; top=S[:2*ov]; tail=S[2*P:2*(P+ov)]; a=tail[...,3:]*w/255; b=top[...,3:]*(1-w)/255; tot=np.maximum(a+b,1e-4); R[:2*ov]=np.dstack([(tail[...,:3]*a+top[...,:3]*b)/tot,np.maximum(tot[...,0]*255,0)])
-# what hangs from the last bough goes on a little further into the next piece, beside the trunk
-hang=section(P,P+52)[:,:2*252]; fh=np.ones(len(hang),np.float32); fh[-24:]=np.linspace(1,0,24); hang=hang.copy(); hang[...,3]*=fh[:,None]
-q=R[:len(hang),:2*252]; A1=hang[...,3:]/255; A0=q[...,3:]/255; al_=A1+A0*(1-A1); R[:len(hang),:2*252]=np.dstack([(hang[...,:3]*A1+q[...,:3]*A0*(1-A1))/np.maximum(al_,1e-4),al_[...,0]*255])
-save(R,'out/section.webp'); T0[2*Y0:2*(Y0+ov)]=R[:2*ov]; T0[2*Y0:2*Y0+len(hang),:2*252]=R[:len(hang),:2*252]; save(T0[2*Y0:2*1010],'out/trunk.webp')
+R=S[:2*P].copy()
+def blend(tail,top):
+    '''the foot of the piece above into the head of this one; what stands out beside the trunk tapers off'''
+    w=np.linspace(1,0,2*ov)[:,None,None]; t=tail.copy(); dist=nd.distance_transform_edt(top[...,3]<128); r=np.linspace(9,0,2*ov)[:,None]; t[...,3]*=np.clip(r-dist+1,0,1); u=np.maximum(t[...,3],top[...,3]); a=t[...,3:]*w/255; b=top[...,3:]*(1-w)/255; tot=np.maximum(a+b,1e-4); return np.dstack([(t[...,:3]*a+top[...,:3]*b)/tot,u])
+R[:2*ov]=blend(S[2*P:2*(P+ov)],S[:2*ov])
+# the great creeper lies across the joint: what comes under it is drawn at the head of the next piece
+SB=[(249,644),(251,668),(257,690),(267,708),(281,720),(296,723),(310,715),(322,701),(331,684),(337,664),(341,644),(343,624)]
+below=section(P,P+52); below[:,2*252:]=0 # the end of the small loop, beside the trunk
+def foot(A):
+    '''the end of a piece, with the first half of the creeper'''
+    Z=np.zeros((H,W,4)); Z[2*Y0:2*Y0+len(A)]=A; return big(Z,SB,(600,690,222,262))[2*Y0:2*Y0+len(A)]
+def head(A):
+    '''the start of a piece, with what comes down from the one above'''
+    A=A.copy(); A[:len(below)]=over(below,A[:len(below)]); Z=np.zeros((H,W,4)); y=2*(Y0+P); Z[y:y+400]=A[:400]; A[:400]=big(Z,SB,(0,1,0,1))[y:y+400]; return A
+R=head(foot(R))
+save(R,'out/section.webp')
+w=np.linspace(1,0,2*ov)[:,None,None]; T0[2*Y0:2*(Y0+ov)]=blend(S[2*P:2*(P+ov)],T0[2*Y0:2*(Y0+ov)]); q=head(T0[2*Y0:2*Y0+980]); T0[2*Y0:2*Y0+980]=q; save(T0[2*Y0:2*1010],'out/trunk.webp')
 # ---------- the top of the tree, limbs and all, in one piece with the section under it
 CR=116
-keep=T2; T2=T; low=section(0,P); T2=keep; up_=T[2*(Y0-CR):2*Y0].copy(); up_[:44,:,3]*=np.linspace(0,1,44)[:,None]
+keep=T2; T2=T; low=foot(section(0,P)); T2=keep; up_=T[2*(Y0-CR):2*Y0].copy(); up_[:44,:,3]*=np.linspace(0,1,44)[:,None]
 save(np.vstack([up_,low]),'out/top.webp')
-low=T0[2*Y0:].copy(); n0=T[2*Y0:2*1010].copy(); n0[...,3]*=fade[2*Y0:2*1010,None]; save(np.vstack([up_,n0]),'out/small.webp')
+low=T0[2*Y0:].copy(); n0=Tn[2*Y0:2*1010].copy(); n0[...,3]*=fade[2*Y0:2*1010,None]; save(np.vstack([up_,n0]),'out/small.webp')
 # ---------- the ground
 B=rd('board.png'); g=U.copy(); al=np.zeros((H,W),np.float32); yy=np.arange(H)/2; al[:]=np.clip((yy-800)/150,0,1)[:,None]; xx=np.abs(np.arange(W)/2-336)/336; al=np.maximum(al,np.clip((yy[:,None]-640-150*(1-xx[None])**.7)/120,0,1)); al=al*al*(3-2*al)
 # in the fade the trunk is drawn by its own sheet: here only what is around it

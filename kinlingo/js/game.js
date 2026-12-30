@@ -1,6 +1,6 @@
 // The game: builds rounds from phrase cards and plays them.
-import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612301003';
-import { sfx, confetti, kin, IC, countUp, micMode, catchWord } from './fx.js?v=202612301003';
+import { WT, shape, typeOf, colourOf, ROLE_Q } from './shapes.js?v=202612301036';
+import { sfx, confetti, kin, IC, countUp, micMode, catchWord } from './fx.js?v=202612301036';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -220,15 +220,17 @@ export function play(root, opts) {
 
   root.innerHTML = `
     <div id="play" class="${blitz ? 'blitzing' : ''}" style="--path:${opts.color || 'var(--brand)'}">
-      <div class="pbar-row">
+      <div class="pbar-row${opts.peek ? ' peeks' : ''}">
         <button class="ib" id="quit" aria-label="End">${IC.x}</button>
         <div class="pr"><i id="pbar"></i></div>
         <span id="combo" class="combo" aria-live="polite"></span>
+        ${opts.peek ? `<button class="ib peek" id="peek" aria-label="See the rule">${IC.book}</button>` : ''}
         <span id="pk" class="pk">${kin('idle')}</span>
       </div>
       <div id="q"></div>
     </div>`;
   $('#quit').onclick = () => { stop(); opts.onQuit(); };
+  if (opts.peek) $('#peek').onclick = () => { sfx('tap'); opts.peek(); };
 
   if (blitz) {
     const end = Date.now() + 60e3;

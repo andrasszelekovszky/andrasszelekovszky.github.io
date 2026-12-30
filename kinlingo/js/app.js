@@ -1,14 +1,15 @@
-import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612301003';
-import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612301003';
-import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612301003';
-import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612301003';
-import { schedule, isKnown, dayKey } from './srs.js?v=202612301003';
-import { figure, dropFigures } from './figs.js?v=202612301003';
-import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, kinSound, perch, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612301003';
-import { leapMode } from './leap.js?v=202612301003';
-import { dressTree, treeHTML } from './jungle.js?v=202612301003';
-import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612301003';
-import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612301003';
+import { NATIVE, PLATFORM, storeReady, storeLogin, storeLogout, storeOffers, storeBuy, storeRestore, storeManage } from './native.js?v=202612301036';
+import { sb, q, ai, naturalVoice, textVoice, judgeSpeech, pushFn, deleteAccount, SITE, BUCKET } from './db.js?v=202612301036';
+import { LANGS, BASE_LANGS, langByCode } from './langs.js?v=202612301036';
+import { CONTEXTS, packFor, hasPacks } from './packs.js?v=202612301036';
+import { schedule, isKnown, dayKey } from './srs.js?v=202612301036';
+import { figure, dropFigures } from './figs.js?v=202612301036';
+import { KIN_SCHEMES, applyKinScheme, setKinScheme, kinSchemeFor, cheer, sfx, confetti, kin, IC, sitIcon, prefs, countUp, leapStage, runLeap, climbTree, kinSound, perch, initEyes, cafeNoise, stopCafe, micMode, setKinWords, kinIdle } from './fx.js?v=202612301036';
+import { leapMode } from './leap.js?v=202612301036';
+import { rulePoints, sayable } from './rules.js?v=202612301036';
+import { dressTree, treeHTML } from './jungle.js?v=202612301036';
+import { WT, ORDER, shape, typeOf, GUIDE, topicOf, ROLE_Q, GEN, genderOf, colourOf, PERSON } from './shapes.js?v=202612301036';
+import { buildEar, earPair, play, buildLesson, buildReview, buildBlitz, buildRush, buildKey, buildGrammar, gapQuestions, wordsHtml, hl } from './game.js?v=202612301036';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -723,7 +724,7 @@ initEyes();
 // The 3D Kin tells us if it works on this phone, so a failure can be fixed without guessing.
 addEventListener('kin3d', e => { try { if (S.user) Promise.resolve(sb.from('kl_client_log').insert({ kind: 'kin3d', detail: { ...e.detail, ua: navigator.userAgent.slice(0, 200) } })).catch(() => {}); } catch { /* logging is best effort */ } });
 // Kin in 3D is kept aside (the graphic profile Kin is the one people preferred); 'kl.kin3d' = 'on' brings it back.
-if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612301003').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
+if (localStorage.getItem('kl.kin3d') === 'on') setTimeout(() => import('./kin3d.js?v=202612301036').catch(e => { localStorage.setItem('kl.k3', `off: import ${e?.message || e}`.slice(0, 120)); dispatchEvent(new CustomEvent('kin3d', { detail: { ok: false, reason: `import ${e?.message || e}`.slice(0, 200) } })); }), 400);
 const go = h => (location.hash === h ? route() : (location.hash = h));
 
 /* ---------- first lesson before an account ---------- */
@@ -1903,6 +1904,7 @@ function runRound(mode, title, questions, scenarioId, keyId) {
     mode, title, questions,
     color: idx >= 0 ? PATH_COLORS[idx % PATH_COLORS.length] : 'var(--brand)',
     speak, voiceName,
+    peek: mode === 'key' && cd.keys.find(x => x.id === keyId)?.step != null ? () => { const k = cd.keys.find(x => x.id === keyId); bindSay(sheet(`<div class="stack gsheet" style="--tc:${TOPIC_C[topicOf(k)]}"><h2>${esc(k.title)}</h2>${pointsHTML(k.rule, k)}${gTable(k)}<button class="btn" data-close>Back to the exercise</button></div>`).el); } : null,
     srLang: (() => { const t = langByCode(c.target_lang).tts; return t === 'de-CH' ? 'de-CH' : t; })(),
     onAnswer: (card, ok, info = {}) => {
       if (mode === 'blitz' || isKeyCard(card)) return;
@@ -2542,10 +2544,17 @@ function autoGrammar(c, cd) {
 // Grammar, the Babbel way (clear, short, in context, all in one guide) with Montessori tools
 // (a shape and colour for every word type, sentence analysis around the verb, a grammar box to build with).
 const gTopicName = t => (GUIDE.find(g => g[0] === t) || GUIDE[GUIDE.length - 1])[1];
-function gStepRow(cd, k, i, now) {
-  const st = gDone(cd, k) ? 'done' : now && k.id === now.id ? 'now' : 'later', t = topicOf(k), best = gBest(cd, k);
-  return `<a class="gstep ${st}" href="#/k/${k.id}" style="--tc:${TOPIC_C[t]}"><span class="gdot">${st === 'done' ? IC.check : i + 1}</span>
-    <span class="gt"><b>${esc(k.title)}</b><small>${esc(k.rule || k.lesson?.goal || '')}</small></span>${st === 'now' ? '<em>Now</em>' : best ? `<em>${best}%</em>` : ''}</a>`;
+const stepState = (cd, k, now) => (gDone(cd, k) ? 'done' : now && k.id === now.id ? 'now' : 'later');
+function gStepRow(cd, k, i, now, open) {
+  const st = stepState(cd, k, now), best = gBest(cd, k), on = open === k.id;
+  return `<div class="gitem ${st}${on ? ' open' : ''}" data-k="${k.id}" style="--tc:${TOPIC_C[topicOf(k)]}"><button class="gstep ${st}" data-act="unfold" data-id="${k.id}" aria-expanded="${on}"><span class="gdot">${st === 'done' ? IC.check : i + 1}</span>
+    <span class="gt"><b>${esc(k.title)}</b><small>${quoted(rulePoints(k.rule)[0]?.text || k.lesson?.goal || '')}</small></span>${st === 'now' ? '<em>Now</em>' : best ? `<em>${best}%</em>` : ''}<i class="gchev" aria-hidden="true"></i></button>${on ? gPeek(cd, k, st) : ''}</div>`;
+}
+/** The rule, opened in the list: what it says, its table, and the way to its lesson. */
+function gPeek(cd, k, st) {
+  const uses = gPhrases(cd, k).slice(0, 2);
+  return `<div class="gpeek">${pointsHTML(k.rule, k)}${gTable(k)}${uses.length ? `<h3>In your phrases</h3><div class="gsee">${uses.map(noticeRow(k)).join('')}</div>` : ''}
+    <a class="btn" href="#/k/${k.id}">${st === 'done' ? 'Practise it again' : st === 'now' ? 'Start this step' : 'See the full explanation'}</a></div>`;
 }
 function shapesLegend(cd) {
   const seen = {};
@@ -2588,13 +2597,13 @@ function gTree(cd) {
   }), kin('idle'), IC.check);
 }
 // Every rule on one page, in the order of the tree. A chapter or a search narrows it down.
-function gList(cd, chapter, query) {
+function gList(cd, chapter, query, open) {
   const path = gPath(cd), now = gCurrent(cd), ql = query.trim().toLowerCase();
   const hit = k => (!chapter || topicOf(k) === chapter) && (!ql || `${k.title} ${k.rule || ''} ${k.how || ''} ${k.lesson?.goal || ''}`.toLowerCase().includes(ql));
   const levels = [...new Set(path.map(k => k.level || ''))];
   return levels.map(lv => {
     const all = path.filter(k => (k.level || '') === lv), ks = all.filter(hit); if (!ks.length) return '';
-    return `<section class="glv"><h2><b>${esc(lv || 'More')}</b> ${esc(LEVEL_NAME[lv] || '')}<small>${all.filter(k => gDone(cd, k)).length} of ${all.length}</small></h2>${ks.map(k => gStepRow(cd, k, path.indexOf(k), now)).join('')}</section>`;
+    return `<section class="glv"><h2><b>${esc(lv || 'More')}</b> ${esc(LEVEL_NAME[lv] || '')}<small>${all.filter(k => gDone(cd, k)).length} of ${all.length}</small></h2>${ks.map(k => gStepRow(cd, k, path.indexOf(k), now, open)).join('')}</section>`;
   }).join('') || `<p class="mut gnone">No rule found${ql ? ` for “${esc(query.trim())}”` : ''}.</p>`;
 }
 async function renderGrammar() {
@@ -2605,21 +2614,23 @@ async function renderGrammar() {
   let tab = localStorage.getItem('kl.gtab') || 'tree', chapter = null, query = '';
   if (tab === 'guide') tab = 'all';
   if (S.climb || !['tree', 'all'].includes(tab)) tab = 'tree';
+  let open = S.openRule || S.fromRule || null;
   const bar = () => `<div class="grbar"><div class="grbar-in">
-      <a class="gback" href="#/explore" aria-label="Back to Explore">${IC.back}</a><h1>Grammar</h1><span class="gcount">${nDone} of ${path.length}</span>
+      <a class="gback" href="#/explore" aria-label="Back to Explore">${IC.back}</a><h1 class="sr">Grammar</h1>
       <div class="seg" role="tablist">${[['tree', 'Tree'], ['all', 'All grammar']].map(([v, l]) => `<button role="tab" aria-selected="${tab === v}" data-act="gtab" data-v="${v}">${l}</button>`).join('')}</div>
+      <span class="gcount" aria-label="${nDone} of ${path.length} steps done"><b>${nDone}</b>/${path.length}</span>
       <i class="gprog" aria-hidden="true"><i style="width:${path.length ? Math.max(2, nDone / path.length * 100) : 0}%"></i></i></div></div>`;
   const paint = () => {
     let body;
     if (!path.length) body = `<div class="wrap pad"><p class="mut">Your grammar grows on a tree of small steps, from your first sentences to B2.</p><button class="btn" data-act="planpath">Plant my grammar tree</button></div>`;
-    else if (tab === 'tree') body = `<div class="wrap gtreewrap"><button class="ggrow" data-act="planpath">${IC.plus} Grow 6 more branches</button>${gTree(cd)}</div>${now ? `<button class="gfind" data-act="findkin" hidden><span></span>Back to Kin</button>` : ''}`;
+    else if (tab === 'tree') body = `<div class="wrap gtreewrap"><button class="ggrow" data-act="planpath">${IC.plus} Grow 6 more branches</button>${gTree(cd)}</div>${now ? `<button class="gfind" data-act="findkin" aria-label="Back to Kin" hidden>${kin('idle')}<i aria-hidden="true"></i></button>` : ''}`;
     else if (tab === 'all') {
       const count = t => path.filter(k => topicOf(k) === t).length, chips = GUIDE.filter(([t]) => count(t));
       body = `<div class="wrap pad gall">
         ${now ? `<a class="gnow" href="#/k/${now.id}" style="--tc:${TOPIC_C[topicOf(now)]}"><span class="gdot">${gIndex(cd, now) + 1}</span><span class="gt"><small>Continue</small><b>${esc(now.title)}</b></span><span class="gonow">${IC.arrow}</span></a>` : ''}
         <input class="gsearch" type="search" placeholder="Search a rule" value="${esc(query)}" aria-label="Search all grammar">
         <div class="tchips" role="group" aria-label="Chapters"><button class="tchip ${chapter ? '' : 'on'}" data-act="chap" data-t="" aria-pressed="${!chapter}">All</button>${chips.map(([t, name]) => `<button class="tchip ${chapter === t ? 'on' : ''}" data-act="chap" data-t="${t}" aria-pressed="${chapter === t}" style="--tc:${TOPIC_C[t]}"><i></i>${esc(name)}</button>`).join('')}</div>
-        <div class="glist">${gList(cd, chapter, query)}</div>
+        <div class="glist">${gList(cd, chapter, query, open)}</div>
         <div class="gmore"><button class="btn alt" data-act="gtab" data-v="shapes">${IC.sparkle} Word shapes and colours</button><button class="btn alt" data-act="planpath">${IC.plus} Add 6 more steps</button></div></div>`;
     } else {
       body = `<div class="wrap pad"><button class="back" data-act="gtab" data-v="all">${IC.back} All grammar</button><h2 class="gh2">Word shapes and colours</h2>${visualGuide(cd)}</div>`;
@@ -2629,18 +2640,25 @@ async function renderGrammar() {
     actions.planpath = (d, el) => planGrammar(course(), el);
     actions.gtab = d => { tab = d.v; if (tab !== 'shapes') localStorage.setItem('kl.gtab', tab); paint(); };
     // only the list changes, so the search keeps its cursor and the page its place
-    const relist = () => { $('.glist').innerHTML = gList(cd, chapter, query); };
+    const relist = () => { $('.glist').innerHTML = gList(cd, chapter, query, open); bindSay($('.glist')); };
+    // a rule opens under its title; the one that was open closes, and the title stays under the finger
+    actions.unfold = d => {
+      const y = $(`.gitem[data-k="${d.id}"]`).getBoundingClientRect().top;
+      open = open === d.id ? null : d.id; relist();
+      const el = $(`.gitem[data-k="${d.id}"]`); scrollBy(0, el.getBoundingClientRect().top - y); el.querySelector('.gstep').focus({ preventScroll: true });
+      if (open) { const r = el.getBoundingClientRect(), low = r.bottom - (innerHeight - 96), room = r.top - ($('.grbar')?.offsetHeight || 60) - 12; if (low > 0) scrollBy({ top: Math.min(low, room), behavior: calmTree() ? 'auto' : 'smooth' }); }
+    };
     actions.chap = d => { chapter = d.t || null; $$('.tchip').forEach(b => { const on = (b.dataset.t || null) === chapter; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); relist(); };
     const s = $('.gsearch'); if (s) s.oninput = () => { query = s.value; relist(); };
     if (tab === 'tree' && path.length) wakeTree();
     // back from a rule: the list is where you left it
-    if (tab === 'all' && S.fromRule) { $(`.gstep[href="#/k/${S.fromRule}"]`)?.scrollIntoView({ block: 'center' }); }
-    S.fromRule = null;
+    if (tab === 'all' && open) $(`.gitem[data-k="${open}"]`)?.scrollIntoView({ block: S.openRule ? 'start' : 'center' });
+    S.fromRule = S.openRule = null; bindSay($('.gall'));
   };
   const wakeTree = () => {
     const n = $('.tb.now'), tree = $('.gtree'), cl = S.climb, was = cl && $(`.tb[href="#/k/${cl.from}"] .tbr`);
     S.climb = null;
-    const going = !!was && !tree.contains($('.climb')), life = dressTree(tree, { fresh: going ? cl.from : null, still: calmTree(), chirp: () => kinSound('chirp') });
+    const going = !!was && !tree.contains($('.climb')), life = dressTree(tree, { fresh: going ? cl.from : null, still: calmTree(), chirp: () => kinSound('chirp'), read: id => { S.openRule = open = id; actions.gtab({ v: 'all' }); } });
     const dest = n ? n.querySelector('.tbr') : tree.querySelector('.ktop');
     (going ? was : dest)?.scrollIntoView({ block: 'center' });
     // he has just finished a step: its branch bursts into leaf, flower and fruit, then he climbs to the next
@@ -2655,31 +2673,45 @@ async function renderGrammar() {
     // scrolled away from him: one tap brings you back
     const find = $('.gfind');
     if (find && n) {
-      const kinAt = n.querySelector('.tbr'), io = new IntersectionObserver(([e]) => { if (!find.isConnected) return io.disconnect(); find.hidden = e.isIntersecting; find.classList.toggle('up', e.boundingClientRect.top < 0); });
+      const kinAt = n.querySelector('.tbr'), io = new IntersectionObserver(([e]) => { if (!find.isConnected) return io.disconnect(); find.hidden = e.isIntersecting; find.classList.toggle('up', e.boundingClientRect.top < innerHeight / 2); }, { rootMargin: '-76px 0px -96px' });
       io.observe(kinAt); actions.findkin = () => kinAt.scrollIntoView({ block: 'center', behavior: calmTree() ? 'auto' : 'smooth' });
     }
   };
   paint();
 }
 const gUpgrading = new Set();
-// A grammar step is a short lesson: one idea per screen (goal, notice, rule, mistake, analysis),
-// then the exercises, all in the lesson player. The page itself only starts it and keeps the notes.
+// A grammar step: its explanation in cards on the page (rule, forms, how, your phrases, the classic mistake,
+// how a sentence is built, a tip), then the exercises in the lesson player, where the rule stays one tap away.
 
 // ── Grammar, textbook style: one clean table, sentences glossed under their words, the changing part marked ──
 const TOPIC_WT = { verbs: ['verb'], pronouns: ['pronoun', 'verb'], nouns: ['article', 'noun'], cases: ['article', 'noun', 'preposition'], order: ['verb'], questions: ['verb'], other: [] };
 const ROLE_LABEL = { verb: 'action', subject: 'who', object: 'what', time: 'when', place: 'where', manner: 'how', other: '' };
 const bare = w => String(w).toLowerCase().replace(/[\[\]]/g, '').replace(/[^\p{L}\p{N}'’-]+/gu, '');
-/** The words this step is about: every word of its table, so examples can mark them. */
+/** The words this step is about, so examples can mark them: what its table marks, else its forms. */
 function stepWords(k) {
-  const set = new Set();
-  const add = t => String(t || '').split(/\s+/).map(bare).filter(w => w.length > 1 || /\p{L}/u.test(w)).forEach(w => set.add(w));
-  (k.forms || []).forEach(f => add(f.form));
-  (k.lesson?.table?.rows || []).forEach(r => (r.cells || []).forEach(add));
-  return set;
+  const cells = (k.lesson?.table?.rows || []).flatMap(r => r.cells || []), forms = (k.forms || []).map(f => f.form);
+  const marked = [...cells, ...forms].flatMap(t => String(t || '').split(/\s+(?![^[]*\])/)).filter(w => /\[.+\]/.test(w));
+  const from = marked.length ? marked : forms.length ? forms : (k.lesson?.table?.rows || []).map(r => r.cells?.[0]);
+  return new Set(from.flatMap(t => String(t || '').split(/\s+/)).map(bare).filter(w => w.length > 1 || /\p{L}/u.test(w)));
 }
-/** The step's table: structured rows when the lesson has them, else its forms as a two- or three-column table. */
 // The language of the examples, so long words break with proper hyphens on a phone.
+const bindSay = root => root && $$('[data-sayt]', root).forEach(b => (b.onclick = () => speak({ id: `k:t:${b.dataset.sayt}`, front: b.dataset.text })));
+const quoted = t => esc(t).replace(/‹(.+?)›/g, '<b class="gq">$1</b>');
+/** An example on its own line; a tap says it. */
+const exLine = (t, k) => { const keep = stepWords(k); return `<button class="gxb" data-sayt="x" data-text="${esc(sayable(t))}"><span>${String(t).split(/\s+/).map(w => (keep.has(bare(w)) ? `<b>${esc(w)}</b>` : esc(w))).join(' ')}</span>${IC.spk}</button>`; };
+/** A rule in points: one plain sentence, and under it the examples that show it. */
+// "ich ha, du hesch" is not said twice: the table right under it shows the persons
+const inTable = (x, k) => {
+  const T = k.lesson?.table; if (T?.kind !== 'conj') return false;
+  const set = l => new Set(l.join(' ').split(/[\s/]+/).map(bare)), who = set(T.rows.map(r => r.label || '')), form = set(T.rows.map(r => r.cells?.[0] || '')), w = String(x).split(/[\s/]+/).map(bare).filter(Boolean);
+  return w.length > 1 && form.has(w[w.length - 1]) && w.slice(0, -1).every(p => who.has(p));
+};
+const pointsHTML = (t, k) => `<div class="gpts">${rulePoints(t).map(p => { const ex = p.ex.filter(x => !inTable(x, k)); return ex.length === p.ex.length ? p : { text: ex.length ? p.text : `${p.text}.`, ex }; }).map(p => `<div class="gpt"><p>${quoted(p.text)}</p>${p.ex.length ? `<div class="gxs" lang="${esc(hyLang())}">${p.ex.map(x => exLine(x, k)).join('')}</div>` : ''}</div>`).join('')}</div>`;
+// "er / sie / es" + "het" is said "er het"
+const formSay = (label, cell) => { const who = String(label).replace(/\(.*?\)/g, '').split('/')[0].trim(), f = sayable(cell); return course()?.target_lang === 'fr' && /^je$/i.test(who) && /^[aeéèêiouyh]/i.test(f) ? `j'${f}` : `${who} ${f}`; };
+const formCell = (label, c, i) => (PERSON.test(String(label).trim()) ? `<button class="gform" data-sayt="f" data-text="${esc(i ? sayable(c) : formSay(label, c))}">${hl(c)}</button>` : hl(c));
 const hyLang = () => ({ gsw: 'de' })[course()?.target_lang] || course()?.target_lang || 'en';
+/** The step's table: structured rows when the lesson has them, else its forms as a two- or three-column table. */
 function gTable(k) {
   const f0 = (k.forms || []).filter(x => x.form);
   // older lessons have only forms: six or seven persons still become a proper conjugation table
@@ -2689,14 +2721,19 @@ function gTable(k) {
   if (T && Array.isArray(T.rows) && T.rows.some(r => (r.cells || []).length)) {
     // six persons read best as singular beside plural, like a grammar book; a seventh (formal) closes the table
     if (T.kind === 'conj' && T.rows.length >= 6 && T.rows.length <= 7 && T.rows.every(r => (r.cells || []).length === 1)) {
-      const r = T.rows, cell = x => `<th>${esc(x.label)}</th><td>${hl(x.cells[0])}</td>`;
+      const r = T.rows, cell = x => `<th>${esc(x.label)}</th><td>${formCell(x.label, x.cells[0], 0)}</td>`;
       return `<div class="gtab conj2" lang="${esc(hyLang())}"><table><thead><tr><th colspan="2">singular</th><th colspan="2">plural</th></tr></thead><tbody>${[0, 1, 2].map(i => `<tr>${cell(r[i])}${cell(r[i + 3])}</tr>`).join('')}${r[6] ? `<tr class="extra">${cell(r[6])}<td colspan="2"></td></tr>` : ''}</tbody></table>${T.note ? `<p class="gtnote">${esc(T.note)}</p>` : ''}</div>`;
+    }
+    // the places of a sentence stand side by side, so the eye sees what stays and what moves
+    if (T.kind === 'slots' && T.cols?.length >= 2 && T.cols.length <= 4 && T.rows.every(r => r.cells.length === T.cols.length && r.cells.every(c => String(c).replace(/[[\]]/g, '').split(/\s+/).every(w => w.length <= (T.cols.length > 3 ? 9 : 13))))) {
+      const on = i => (i === T.hi ? ' class="hi"' : '');
+      return `<div class="gslots" style="--n:${T.cols.length}" lang="${esc(hyLang())}"><div class="sh">${T.cols.map((c, i) => `<span${on(i)}>${esc(c)}</span>`).join('')}</div>${T.rows.map(r => `${r.label ? `<small>${esc(r.label)}</small>` : ''}<button class="sb" data-sayt="s" data-text="${esc(sayable(r.cells.join(' ')))}">${r.cells.map((c, i) => `<b${on(i)}>${esc(String(c).replace(/[[\]]/g, ''))}</b>`).join('')}</button>`).join('')}${T.note ? `<p class="gtnote">${esc(T.note)}</p>` : ''}</div>`;
     }
     const cols = (T.cols || []).filter(Boolean), hi = Number.isInteger(T.hi) ? T.hi : -1;
     const head = cols.length ? `<thead><tr>${T.rows.some(r => r.label) ? '<th></th>' : ''}${cols.map((c, i) => `<th class="${i === hi ? 'hi' : ''}">${esc(c)}</th>`).join('')}</tr></thead>` : '';
     // three columns or more do not fit a phone side by side: there each row becomes a small card
     const stack = Math.max(cols.length, ...T.rows.map(r => (r.cells || []).length)) >= 3 ? ' stack' : '';
-    return `<div class="gtab ${esc(T.kind || 'grid')}${stack}" lang="${esc(hyLang())}"><table>${head}<tbody>${T.rows.map(r => `<tr>${T.rows.some(x => x.label) ? `<th>${esc(r.label || '')}</th>` : ''}${(r.cells || []).map((c, i) => `<td class="${i === hi ? 'hi' : ''}"${cols[i] ? ` data-col="${esc(cols[i])}"` : ''}>${hl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>${T.note ? `<p class="gtnote">${esc(T.note)}</p>` : ''}</div>`;
+    return `<div class="gtab ${esc(T.kind || 'grid')}${stack}" lang="${esc(hyLang())}"><table>${head}<tbody>${T.rows.map(r => `<tr>${T.rows.some(x => x.label) ? `<th>${esc(r.label || '')}</th>` : ''}${(r.cells || []).map((c, i) => `<td class="${i === hi ? 'hi' : ''}"${cols[i] ? ` data-col="${esc(cols[i])}"` : ''}>${T.kind === 'conj' ? formCell(r.label, c, i) : hl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>${T.note ? `<p class="gtnote">${esc(T.note)}</p>` : ''}</div>`;
   }
   const f = (k.forms || []).filter(x => x.form);
   if (!f.length) return '';
@@ -2721,23 +2758,22 @@ function gloss(a, k) {
   return `<figure class="gloss"><div class="gl-row" lang="${esc(hyLang())}">${blocks.map((b, i) => `<div class="gl ${b.r}">${num ? `<small class="gl-n">${i + 1}</small>` : ''}<b>${esc(b.w.join(' '))}</b><span>${ROLE_LABEL[b.r] || '&nbsp;'}</span></div>`).join('')}</div>
     <figcaption>${esc(a.meaning)}${num && v >= 0 ? ` <em>Verb in position ${v + 1}.</em>` : ''}</figcaption></figure>`;
 }
-/** The explanation: its first two sentences as the lead, the rest quieter. */
-function howBlock(t) {
-  const ss = String(t || '').match(/[^.!?]+[.!?]+["»”]?\s*|[^.!?]+$/g) || [];
-  if (!ss.length) return '';
-  return `<div class="ghow"><p>${esc(ss.slice(0, 2).join('').trim())}</p>${ss.length > 2 ? `<p class="more">${esc(ss.slice(2).join('').trim())}</p>` : ''}</div>`;
-}
-const ruleBlock = k => gTable(k);
 const mistakeBlock = L => (L.mistake ? `<div class="gmistake"><div class="no"><small>Not</small><p>${esc(L.mistake.wrong)}</p></div><div class="yes"><small>Say</small><p>${esc(L.mistake.right)}</p></div><p class="why">${esc(L.mistake.why)}</p></div>` : '');
-function lessonPages(k, cd, n) {
-  const L = k.lesson || {}, uses = gPhrases(cd, k).slice(0, 3);
-  const P = (label, html, o = {}) => ({ kind: 'teach', label, html, card: { id: `k:t:${k.id}:${label}`, front: '' }, ...o });
-  const pages = [P('Your goal', `<div class="tgoal">${kin('happy')}<h2>${esc(k.title)}</h2>${L.goal ? `<p class="tbig">After this lesson you can <b>${esc(L.goal.charAt(0).toLowerCase() + L.goal.slice(1))}</b></p>` : ''}<p class="mut small">${n} short pages, then the exercises.</p></div>`, { cta: "Let's go", mood: 'wave' })];
-  if (uses.length || (L.analysis || []).length) pages.push(P('1 · Notice', `<h2>Look and listen</h2><p class="mut">Tap a sentence to hear it. Look at the marked words: what do they have in common?</p><div class="gsee">${uses.length ? uses.map(noticeRow(k)).join('') : L.analysis.map(noticeA(k)).join('')}</div>`, { mood: 'think' }));
-  pages.push(P('2 · The rule', `<h2 class="grule">${esc(k.rule)}</h2>${gTable(k)}${howBlock(k.how)}`, { mood: 'idle' }));
-  if (L.mistake) pages.push(P('3 · Watch out', `<h2>The classic mistake</h2>${mistakeBlock(L)}${k.tip ? `<div class="gtip"><small>Remember it</small><p>${esc(k.tip)}</p></div>` : ''}`, { mood: 'think' }));
-  if ((L.analysis || [])[0]) pages.push(P('4 · How it is built', `<h2>How it is built</h2><p class="mut">Find the action first, then ask: who, what, when, where, how.</p>${L.analysis.slice(0, 2).map(a => gloss(a, k)).join('')}`, { cta: 'Now you try', mood: 'happy' }));
-  return pages;
+// The explanation as cards, one idea each, from the rule to the sentence you will say.
+const TABLE_NAME = { conj: 'The forms', slots: 'The places in the sentence', contrast: 'Side by side' };
+function ruleCards(k, cd) {
+  const L = k.lesson || {}, uses = gPhrases(cd, k), all = [];
+  const card = (cl, title, html, sub) => all.push(`<section class="gc ${cl}"><h2>${title}</h2>${sub ? `<p class="gsub">${sub}</p>` : ''}${html}</section>`);
+  card('rule', 'The rule', pointsHTML(k.rule, k));
+  const table = gTable(k); if (table) card('', TABLE_NAME[L.table?.kind] || 'The forms', table, table.includes('class="gform"') ? 'Tap a form to hear it.' : table.includes('gslots') ? 'Tap a sentence to hear it.' : '');
+  if (k.how) card('', 'How it works', pointsHTML(k.how, k));
+  const own = uses.length ? uses.map(noticeRow(k)) : (L.analysis || []).slice(0, 2).map(noticeA(k));
+  if (own.length) card('', uses.length ? 'In your phrases' : 'Look and listen', `<div class="gsee">${own.slice(0, 3).join('')}</div>${own.length > 3 ? `<details class="gall-uses"><summary>Show all ${own.length}</summary><div class="gsee">${own.slice(3, 12).join('')}</div></details>` : ''}`, own.slice(0, 3).join('').includes('gm-on') ? 'The marked words follow this rule.' : '');
+  if ((k.pairs || []).length) card('', 'Change one thing', `<div class="gpairs">${k.pairs.slice(0, 4).map(p => { const [m1, m2] = String(p.meaning || '').split(/\s*(?:→|\/)\s*/); return `<button class="gpair" data-sayt="p" data-text="${esc(sayable(p.to))}"><span class="f">${hl(p.from)}</span><span class="t">${hl(p.to)}</span><small>${esc(m2 || m1 || '')}</small>${IC.spk}</button>`; }).join('')}</div>`);
+  if (L.mistake) card('', 'The classic mistake', mistakeBlock(L));
+  if ((L.analysis || [])[0]) card('', 'How a sentence is built', L.analysis.slice(0, 2).map(a => gloss(a, k)).join(''));
+  if (k.tip) card('tip', 'Remember it', `<p>${quoted(rulePoints(k.tip).map(p => p.text + (p.ex.length ? `: ${p.ex.map(x => `‹${x}›`).join(', ')}.` : '')).join(' '))}</p>`);
+  return all;
 }
 async function renderGrammarStep(k, cd) {
   const path = gPath(cd), i = gIndex(cd, k);
@@ -2745,52 +2781,37 @@ async function renderGrammarStep(k, cd) {
   const L = k.lesson || {};
   const head = `<a class="back" href="#/grammar">${IC.back} ${localStorage.getItem('kl.gtab') === 'all' ? 'All grammar' : 'Grammar tree'}</a>
     <div class="khead grammar"><span class="kk">${IC.link}<small>Step ${i + 1} of ${path.length}${k.level ? ` · ${esc(k.level)}` : ''} · ${esc(gTopicName(topicOf(k)))}${st ? ` · best ${st.best}%` : ''}</small></span>
-      <h1>${esc(k.title)}</h1>${L.goal ? `<p class="ggoal"><span>After this step you can</span>${esc(L.goal)}</p>` : `<p class="rule">${esc(k.rule)}</p>`}</div>`;
+      <h1>${esc(k.title)}</h1>${L.goal ? `<p class="ggoal"><span>After this step you can</span>${esc(L.goal)}</p>` : ''}</div>`;
   const ready = k.filled_at && (k.drills || []).length >= 4 && (L.analysis || []).length && L.v >= 2;
   if (!ready && !canWrite()) {
     view(`<div class="wrap pad">${head}<div class="gprep">${kin('think')}<p><b>This lesson is written from your own phrases.</b><br>Grammar lessons come with Plus: goal, rule, the classic mistake, sentence analysis and exercises.</p>
       <a class="btn big cta" href="#/plans">See Plus</a><p class="mut small">Steps you already opened stay yours on every plan.</p></div></div>`, 'explore');
     return;
   }
+  const paint = html => { view(`<div class="wrap pad gpage" style="--tc:${TOPIC_C[topicOf(k)]}">${head}${html}</div>`, 'explore'); bindSay($('.gpage')); };
+  const prev = path[i - 1], next = path[i + 1];
+  const nav = `<div class="row2 gnav">${prev ? `<a class="btn alt" href="#/k/${prev.id}">${IC.back} Step ${i}</a>` : '<span></span>'}${next ? `<a class="btn alt" href="#/k/${next.id}">Step ${i + 2} ${IC.arrow}</a>` : ''}</div>`;
   if (!ready) {
-    const prep = (msg, retry) => view(`<div class="wrap pad">${head}<div class="gprep">${kin(retry ? 'sad' : 'think')}<p>${msg}</p>${retry ? '<button class="btn" data-act="retry">Try again</button>' : '<div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>'}</div></div>`, 'explore');
+    // the rule can be read at once; the table, the classic mistake and the exercises follow
+    const prep = (msg, retry) => paint(`<div class="gcards">${ruleCards(k, cd).join('')}<section class="gc wait">${kin(retry ? 'sad' : 'think')}<div><p>${msg}</p>${retry ? '<button class="btn" data-act="retry">Try again</button>' : '<div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>'}</div></section></div>${nav}`);
     const run = () => {
-      prep('Kin is preparing this lesson from your phrases. About 20 seconds.');
+      prep('Kin is writing the rest from your phrases: the table, the classic mistake and the exercises. About 20 seconds.');
       if (gUpgrading.has(k.id)) return;
       gUpgrading.add(k.id);
       ai('gstep', { course_id: cd.courseId, key_id: k.id })
-        .then(async () => { await whenIdle(); await loadCourseData(); if (location.hash === `#/k/${k.id}`) renderKey(k.id); })
-        .catch(e => { if (location.hash === `#/k/${k.id}`) { prep(e.code === 'limit' ? e.message : 'The lesson could not be prepared this time.', true); actions.retry = run; } })
+        .then(async () => { await whenIdle(); await loadCourseData(); if (location.hash === `#/k/${k.id}`) { const y = scrollY; await renderKey(k.id); scrollTo(0, y); } })
+        .catch(e => { if (location.hash === `#/k/${k.id}`) { prep(e.code === 'limit' ? e.message : 'The rest of the lesson could not be prepared this time.', true); actions.retry = run; } })
         .finally(() => gUpgrading.delete(k.id));
     };
     return run();
   }
-  const uses = gPhrases(cd, k);
-  const qs = buildGrammar(k);
-  const pages = lessonPages(k, cd, 0);
-  const mins = Math.max(3, Math.round(pages.length * 0.5 + qs.length * 0.3));
-  const prev = path[i - 1], next = path[i + 1];
-  view(`<div class="wrap pad">${head}
-    <div class="gstart">
-      <button class="btn big cta" data-act="lesson">${IC.sparkle} ${st ? `Do the lesson again · best ${st.best}%` : `Start the lesson · ${mins} min`}</button>
-      ${st ? `<button class="btn alt" data-act="practise">Only the exercises</button>` : ''}
-      <p class="mut small center">${pages.length - 1} short pages, then ${qs.length} exercises. Reach 60% and Kin climbs to the next branch.</p>
-    </div>
-    <details class="gnotes"><summary>Lesson notes</summary>
-      <p class="grule">${esc(k.rule)}</p>${ruleBlock(k)}${howBlock(k.how)}${mistakeBlock(L)}
-      ${(k.pairs || []).length ? `<div class="pairs">${k.pairs.map((p, j) => `<button class="pairrow" data-act="sayk" data-i="${j}"><span class="pf">${hl(p.from)}</span><span class="pa">${IC.arrow}</span><span class="pt2"><b>${hl(p.to)}</b><small>${esc(p.meaning)}</small></span>${IC.spk}</button>`).join('')}</div>` : ''}
-      ${k.tip ? `<div class="gtip"><small>Remember it</small><p>${esc(k.tip)}</p></div>` : ''}
-      <button class="link" data-act="legend">What do the shapes and colours mean?</button>
-    </details>
-    ${uses.length ? `<h2 class="sec">In your phrases · ${uses.length}</h2><div class="gsee">${uses.slice(0, 6).map(noticeRow(k)).join('')}</div>` : ''}
-    <div class="row2 gnav">${prev ? `<a class="btn alt" href="#/k/${prev.id}">${IC.back} Step ${i}</a>` : '<span></span>'}${next ? `<a class="btn alt" href="#/k/${next.id}">Step ${i + 2} ${IC.arrow}</a>` : ''}</div>
+  const uses = gPhrases(cd, k), qs = buildGrammar(k), done = (st?.best || 0) >= 60;
+  paint(`<div class="gcards">${ruleCards(k, cd).join('')}</div>
+    <p class="mut small center gafter">${done ? `Your best is ${st.best}%. ` : ''}${qs.length} short exercises.${done ? '' : ' Reach 60% and Kin climbs to the next branch.'}</p>
+    ${nav}
     <button class="link small" data-act="refresh">${IC.repeat} Rewrite this lesson with my newest phrases</button>
-  </div>`, 'explore');
-  $$('[data-sayt]').forEach(b => (b.onclick = () => speak({ id: `k:t:${b.dataset.sayt}`, front: b.dataset.text })));
-  actions.legend = () => sheet(`<div class="stack"><h2>Shapes and colours</h2>${shapesLegend(cd)}${genderGarden(cd, course()?.target_lang)}<button class="btn" data-close>Got it</button></div>`);
-  actions.sayk = d => { const p = k.pairs[+d.i]; speak({ id: `k:${k.id}:${d.i}`, front: p.to.replace(/[[\]]/g, '') }); };
-  actions.lesson = () => { const pg = lessonPages(k, cd, 0); pg[0] = lessonPages(k, cd, pg.length - 1)[0]; runRound('key', k.title, [...pg, ...buildGrammar(k)], null, k.id); };
-  actions.practise = () => runRound('key', k.title, buildGrammar(k), null, k.id);
+    <div class="gcta"><button class="btn big cta" data-act="practise">${done ? 'Practise again' : 'Practise this rule'}<small>${Math.max(2, Math.round(qs.length * 0.3))} min</small></button></div>`);
+  actions.practise = () => { scrollTo(0, 0); runRound('key', k.title, buildGrammar(k), null, k.id); };
   actions.refresh = () => bgJob({
     kind: 'gstep', label: `the lesson ${k.title}`,
     run: job_id => ai('gstep', { course_id: cd.courseId, key_id: k.id, job_id }),
@@ -2827,7 +2848,7 @@ async function renderKey(id) {
   actions.sayk = d => { const p = k.pairs[+d.i]; speak({ id: `k:${k.id}:${d.i}`, front: p.to.replace(/[[\]]/g, '') }); };
   actions.say = d => speak(cd.cards.find(x => x.id === d.id));
   actions.edit = d => editSheet(d.id);
-  actions.practise = () => runRound('key', k.title, buildKey(k), null, k.id);
+  actions.practise = () => { scrollTo(0, 0); runRound('key', k.title, buildKey(k), null, k.id); };
   actions.delkey = async () => {
     if (!confirm(`Remove the key "${k.title}"?`)) return;
     await q(sb.from('kl_keys').delete().eq('id', k.id));

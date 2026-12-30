@@ -38,7 +38,7 @@ function lay() {
 const use = (n, style = '') => `<use href="#jg-${n}"${style ? ` style="${style}"` : ''}/>`;
 
 /* ---- the painting ---- */
-const IMG = n => `img/jungle/${n}.webp?v=5`;
+const IMG = n => `img/jungle/${n}.webp?v=6`;
 // each plant: width, height, and where its root is on it (0 to 1)
 const ART = { bough: [216, 118, 0.019, 0.559], clumpA:[226.0, 158.0, 0.85, 0.81], clumpB:[236.5, 138.0, 0.782, 0.717], clumpC:[141.5, 92.0, 0.219, 0.723], orchid:[50.5, 90.0, 0.554, -0.117], mossA:[46.5, 126.0, 0.473, 0.04], mossB:[43.0, 50.5, 0.5, 0.079], star:[53.5, 62.0, 0.533, 0.573], bromPink:[56.0, 53.5, 0.562, 0.86], bromRed:[90.5, 91.0, 0.525, 0.709], mossC:[36.5, 120.5, 0.438, 0.066], airB:[61.5, 106.0, 0.504, 0.245], coral:[35.5, 81.0, 0.38, 0.025], pine:[58.5, 62.0, 0.436, 0.411], leavesA:[38.5, 36.5, 0.117, -0.014], leavesB:[35.0, 37.5, 0.129, 0.467], airA:[56.5, 57.5, 0.54, 0.443], leaf:[27.0, 27.5, 0.241, 0.236]};
 const FOOT = 1268, JOIN = 200, SECTION = 490, CROWN = 285, KIN = 152;
@@ -78,7 +78,7 @@ const LEFT = [
 ];
 // what a branch carries before its turn: young leaves at the tips, [plant, x, y, size, mirrored, turned by]
 const BUDS = {
-  right: [['leavesB', 131, 622, .95, 1, 40], ['leavesB', 184, 621, .85, 0, -62], ['leavesA', 133, 645, .8, 1], ['mossB', 214, 652, .62], ['leavesB', 540, 572, .8, 0, -20]],
+  right: [['leavesB', 131, 622, .95, 1, 40], ['leavesB', 184, 621, .85, 0, -62], ['leavesA', 133, 645, .8, 1], ['leavesB', 540, 572, .8, 0, -20]],
   left: [['leavesB', 475, 376, .95, 0, -70], ['leavesB', 546, 388, 1, 0, -28], ['leavesB', 603, 390, .95, 0, -50], ['leavesA', 566, 440, .8], ['mossC', 470, 414, .55], ['leavesB', 137, 358, .9, 1, 20], ['leavesB', 202, 341, .8, 1, 58], ['leavesA', 163, 380, .7, 1]],
 };
 // the crown, from the back to the front; the last number says in which order it fills as the tree is climbed
@@ -86,7 +86,7 @@ const TOP = [['clumpB', 372, 56, 1.35, 0, 14], ['bough', 184, 189, .8, 1, 0], ['
 const LEAF = new Set(['clumpA', 'clumpB', 'clumpC']), HANG = new Set(['orchid', 'mossA', 'mossB', 'mossC', 'airB', 'coral']);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
-export function dressTree(tree, { fresh = null, still = false, chirp = () => {} } = {}) {
+export function dressTree(tree, { fresh = null, still = false, chirp = () => {}, read = null } = {}) {
   lay();
   const total = +tree.dataset.n, T = topOf(total), one = tree.getBoundingClientRect().width / 672, W = 672 * one, px = v => v * one, Py = y => (y - T) * one;
   const grow = tree.querySelector('.jgrow'), air = tree.querySelector('.air'), fog = tree.querySelector('.jfog'), alive = () => tree.isConnected && air.isConnected;
@@ -152,9 +152,11 @@ export function dressTree(tree, { fresh = null, still = false, chirp = () => {} 
   }
   (async () => { while (!still && alive()) { await wait(6200 + Math.random() * 7500); if (!alive()) return; if (document.hidden) continue; const top = tree.getBoundingClientRect().top, see = birds.filter(b => !b.away && top + b.y > 90 && top + b.y < innerHeight - 90); if (see.length) pick(see).go(); } })();
   // a step that is not open yet: it shakes its head and says what opens it
+  // a second tap reads its rule all the same
   tree.querySelectorAll('.tb.later').forEach(el => el.addEventListener('click', () => {
+    if (read && el.querySelector('.tlock')) return read(el.dataset.k);
     tree.querySelectorAll('.tlock').forEach(e => e.remove()); const c = el.querySelector('.tc'); if (!still) c.animate([0, -5, 5, -4, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'ease-out' });
-    c.insertAdjacentHTML('beforeend', `<span class="tlock" role="status">Finish step ${el.dataset.i} to open this one</span>`); const t = c.lastElementChild; setTimeout(() => t.remove(), 2400);
+    c.insertAdjacentHTML('beforeend', `<span class="tlock" role="status">Finish step ${el.dataset.i} to open this one${read ? '. Tap again to read the rule' : ''}</span>`); const t = c.lastElementChild; setTimeout(() => t.remove(), read ? 3600 : 2400);
   }));
 
   /* ---- a step is passed: the mist lifts and its branch comes to life ---- */
