@@ -874,15 +874,24 @@ main.enter > * { animation-fill-mode: backwards; }
 .tchip small { color: var(--mut); font-weight: 600; }
 .tchip.on { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 12%, var(--bg)); }
 .gtree { position: relative; padding: 4px 0 8px; margin-bottom: 14px; }
-.gtree::before { content: ''; position: absolute; left: 50%; top: 34px; bottom: 44px; width: 16px; transform: translateX(-50%); border-radius: var(--r-in); background: linear-gradient(90deg, #6d5136, #9a7652 45%, #7d5f40); }
+.gtree::before { content: ''; position: absolute; left: 50%; top: 34px; bottom: 44px; width: 16px; transform: translateX(-50%); border-radius: var(--r-in); background: linear-gradient(90deg, #6f4427, #9a653c 30%, #c08a55 46%, #9a653c 62%, #5e3920); box-shadow: 0 0 0 1px #3a2114; }
 .tcrown { text-align: center; font-size: 46px; line-height: 1; position: relative; z-index: 1; }
 .tlev { position: relative; z-index: 1; text-align: center; margin: 14px 0 6px; }
 .tlev span { display: inline-block; background: #6d5136; color: var(--on); font-weight: 700; font-size: var(--t-xs); border-radius: 99px; padding: 4px 12px; }
 .tb { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: center; min-height: 78px; color: var(--ink); text-decoration: none; z-index: 1; }
-.tb .tw { grid-column: 2; grid-row: 1; height: 7px; width: 70%; border-radius: 4px; background: #8a6a4a; }
-.tb.left .tw { justify-self: start; transform: translateX(-30%) rotate(14deg); }
-.tb.right .tw { justify-self: end; transform: translateX(30%) rotate(-14deg); }
-.tb .leaf { grid-row: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* every step has its branch, growing out of the trunk; his box is 84px, and the wood runs at 73% of it */
+.tb { --up: 0px; --k: 88px; padding-top: calc(var(--up) + 26px); align-items: start; }
+.tb .tbr { position: absolute; width: var(--k); height: var(--k); top: calc(var(--up) - var(--k) * .73 + 10px); pointer-events: none; z-index: 1; }
+.tb.right .tbr { left: calc(50% + 5px); }
+.tb.left .tbr { right: calc(50% + 5px); }
+.tb .tbs, .tb .tbr .kin { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; stroke-width: initial; }
+.tb.left .tbs, .tb.right .tbr .kin { transform: scaleX(-1); }
+.tb .tn::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 2px); width: 3px; height: 13px; margin-left: -1.5px; border-radius: 2px; background: #6f4427; }
+.tb.done { text-align: start; padding-inline: 0; padding-bottom: 0; }
+.tb.now { --up: 48px; }
+.tb.now .leaf { padding-top: 10px; }
+.tb.now .tn::before { height: 23px; }
+.tb .leaf { grid-row: 1; display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .tb.left .leaf { grid-column: 1; flex-direction: row-reverse; text-align: end; }
 .tb.right .leaf { grid-column: 3; }
 .tb .tn { width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; position: relative; background: var(--bg); color: var(--mut); border: 3px solid color-mix(in srgb, var(--tc) 35%, var(--line)); }
@@ -900,14 +909,9 @@ main.enter > * { animation-fill-mode: backwards; }
 .tb.now .tc small { color: var(--tc); }
 .tb.later .tc b { color: color-mix(in srgb, var(--ink) 70%, var(--bg)); }
 .tb.dim { opacity: .22; }
-.tb .tkin { position: absolute; width: 74px; height: 74px; top: -56px; left: 50%; margin-left: -38px; z-index: 2; pointer-events: none; }   /* his feet on the number: leap.js lands him here */
-.tb .tkin .kin { width: 100%; height: 100%; stroke-width: initial; }
-.tb.right .tkin { transform: scaleX(-1); margin-left: -36px; }
-.tb.now { min-height: 108px; }
-.tb.now .leaf { padding-top: 46px; }
 .troots { display: grid; justify-items: center; position: relative; z-index: 1; margin-top: -4px; }
 .troots svg { width: 200px; height: 40px; }
-.troots span { font-weight: 700; color: #6d5136; }
+.troots span { font-weight: 700; color: #6f4427; }
 @media (prefers-reduced-motion: reduce) { .tb.now .tn { animation: none; } }
 /* the mini tree on Explore */
 .gmini { display: grid; gap: 6px; margin: 4px 0 10px; position: relative; padding-left: 8px; }
@@ -1791,10 +1795,17 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 .kin[data-free] .sway2 { animation: none; }
 .leapstage { position: relative; width: 100%; max-width: 360px; aspect-ratio: 360 / 160; margin: 34px auto 6px; }
 .leapstage .lsbg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.leapstage .lst { font: 800 24px var(--display, inherit); fill: #fff; }
-.leapstage .lsw { fill: color-mix(in srgb, var(--brand) 20%, var(--bg)); }
+.leapstage .lst { font: 800 20px var(--display, inherit); fill: #fff; }
 .leapstage > .kin, .climb > .kin { z-index: 1; overflow: visible; }
 .leapfx { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
 .leapcap { color: var(--mut); font-weight: 600; margin: 0 0 4px; }
 .climb { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
-.gtree.climbing .tb.now .tkin { visibility: hidden; }
+.gtree.climbing .tb.now .tbr .kin { visibility: hidden; }
+.leapvine { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+.leapvine path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.leapvine .v1 { stroke: #1f4a1f; stroke-width: 6.4; }
+.leapvine .v2 { stroke: #4f8f35; stroke-width: 4.2; }
+.leapvine .v3 { stroke: #9ccb5f; stroke-width: 1.2; transform: translateY(-1px); }
+.leapvine .vk { stroke: #3f7a2b; stroke-width: 3; }
+.leapvine .vl path:first-child { fill: #6cbb46; stroke: #1f4a1f; stroke-width: 1; }
+.leapvine .vl .vr { stroke: #1f4a1f; stroke-width: .7; }

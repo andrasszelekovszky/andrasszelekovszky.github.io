@@ -1,8 +1,8 @@
-// Kin gets from one block to the next by his tongue. How he does it tells how the round went:
+// Kin gets from one branch to the next by his tongue, along a vine that hangs between them. How he does it tells how the round went:
 //   fast    a flawless round or a long streak: one shot, and he is slung across
-//   steady  a good round: he swings over and teeters on the edge
-//   slow    many mistakes: the first shot falls short, then he hauls himself over, tug by tug
-//   miss    the next block stays shut: the tongue falls short and he stays where he is
+//   steady  a good round: he rides the vine across and teeters on the branch
+//   slow    many mistakes: the first shot falls short, then he hauls himself along the vine, tug by tug
+//   miss    the next branch stays shut (no vine yet): the tongue falls short and he stays where he is
 export function leapMode(res, passed = true) {
   if (!passed) return 'miss';
   const n = res.n || res.ok || 0, wrong = Math.max(0, n - res.ok), acc = n ? res.ok / n : 1;
@@ -23,8 +23,8 @@ const NS = 'http://www.w3.org/2000/svg';
 const node = (tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
 
 // host: a positioned box; k: his svg inside it; from, to: where his feet stand; hook: where the tongue
-// sticks (all in px of the host); pose(k, p) draws him; mouth(k) gives the way out of his mouth on the page.
-export async function leap(host, k, { size, from, to, hook, mode = 'steady', tugs = 3, short = false, pose, mouth, sound = () => {}, onLand, still }) {
+// sticks (all in px of the host); vine: how far along the way it starts and ends, [.2, .8]; pose(k, p) draws him; mouth(k) gives the way out of his mouth on the page.
+export async function leap(host, k, { size, from, to, hook, mode = 'steady', tugs = 3, short = false, vine = [.2, .8], fade = false, delay = 0, pose, mouth, sound = () => {}, onLand, still }) {
   const dir = to.x >= from.x ? 1 : -1;
   const S = { x: from.x, y: from.y, rot: 0, sx: 1, sy: 1, yaw: 0, jaw: 0, aim: 0, ...ZERO };
   k.setAttribute('data-free', '');
@@ -34,7 +34,41 @@ export async function leap(host, k, { size, from, to, hook, mode = 'steady', tug
     pose(k, S);
   };
   const end = at => { Object.assign(S, { rot: 0, sx: 1, sy: 1, yaw: 0, jaw: 0, aim: 0 }, ZERO, at); apply(); };
-  if (still) { end(mode === 'miss' ? from : to); onLand?.(); return; }
+  const grip = size * 5.2 / 120, at = e => ({ x: mix(from.x, to.x, e), y: mix(from.y, to.y, e) });      // his hands close this far above the ground line
+  /* the vine: tied to both branches, and it gives under him */
+  const [ea, eb] = vine, VA = at(ea), VB = at(eb), V = { x: (VA.x + VB.x) / 2, y: 0, v: 0, on: null };
+  VA.y -= grip; VB.y -= grip;
+  const slack = size * .13, rest = { x: V.x, y: (VA.y + VB.y) / 2 + slack }; V.y = rest.y;
+  const vs = node('svg', { class: 'leapvine', 'aria-hidden': 'true' }), under = node('path', { class: 'v1' }), over = node('path', { class: 'v2' }), shine = node('path', { class: 'v3' }), leaves = [];
+  const knot = p => node('path', { class: 'vk', d: `M${p.x - 2.5} ${p.y - grip * 1.25}q-2.5 ${grip} .5 ${grip * 2.4}M${p.x + 2.5} ${p.y - grip * 1.25}q-2.5 ${grip} .5 ${grip * 2.4}` });
+  const drawVine = () => {
+    const b = size * .035, q1 = [(VA.x + V.x) / 2, (VA.y + V.y) / 2 + b], q2 = [(V.x + VB.x) / 2, (V.y + VB.y) / 2 + b], f = v => v.toFixed(1);
+    const d = `M${f(VA.x)} ${f(VA.y)}Q${f(q1[0])} ${f(q1[1])} ${f(V.x)} ${f(V.y)}Q${f(q2[0])} ${f(q2[1])} ${f(VB.x)} ${f(VB.y)}`;
+    under.setAttribute('d', d); over.setAttribute('d', d); shine.setAttribute('d', d);
+    leaves.forEach((l, i) => {
+      const u = [.14, .37, .66, .88][i] * 2, [p, q, r] = u < 1 ? [VA, q1, V] : [V, q2, VB], t = u % 1, w = 1 - t;
+      l.setAttribute('transform', `translate(${f(w * w * p.x + 2 * w * t * q[0] + t * t * r.x)} ${f(w * w * p.y + 2 * w * t * q[1] + t * t * r.y)}) rotate(${[28, -146, 152, -30][i]}) scale(${(size / 100).toFixed(2)})`);
+    });
+  };
+  if (mode !== 'miss') {
+    vs.append(under, over, shine);
+    for (let i = 0; i < 4; i++) { const g = node('g', { class: 'vl' }); g.append(node('path', { d: 'M0 0Q6 -8 16 -4Q12 7 0 0Z' }), node('path', { d: 'M2 -.3Q8 -2 13 -3.4', class: 'vr' })); vs.append(g); leaves.push(g); }
+    vs.append(knot(VA), knot(VB)); host.insertBefore(vs, k); drawVine();
+  }
+  if (still) { end(mode === 'miss' ? from : to); onLand?.(); if (fade) vs.remove(); return; }
+  let swinging = mode !== 'miss', last = performance.now();
+  const swing = now => {
+    if (!swinging || !vs.isConnected) return;
+    const dt = Math.min(.033, (now - last) / 1000); last = now;
+    if (V.on) { V.x = V.on.x; V.v = (V.on.y - V.y) / Math.max(dt, .008); V.y = V.on.y; V.v = clamp(V.v, -260, 260); }
+    else { V.x += (rest.x - V.x) * Math.min(1, dt * 9); V.v += (-190 * (V.y - rest.y) - 7 * V.v) * dt; V.y += V.v * dt; }
+    drawVine(); requestAnimationFrame(swing);
+  };
+  if (swinging) requestAnimationFrame(swing);
+  // where his feet are, e of the way across, when the vine sags by `deep` under him in the middle
+  const foot = (e, deep) => { const p = at(e), t = clamp((e - ea) / (eb - ea), 0, 1); p.y += deep * 4 * t * (1 - t); return p; };
+  const lean = (e, deep) => { const p = foot(Math.max(0, e - .02), deep), q = foot(Math.min(1, e + .02), deep); return Math.atan2(p.y - q.y, Math.abs(q.x - p.x) || 1) * 180 / Math.PI; };
+  const stand = (e, deep) => { const p = foot(e, deep); S.x = p.x; S.y = p.y; V.on = e > ea && e < eb ? { x: p.x, y: p.y - grip * .8 } : null; };
   const fx = node('svg', { class: 'leapfx', 'aria-hidden': 'true' });
   const tg = node('path', { fill: '#e85d84', stroke: '#b83a60', 'stroke-width': 1, 'stroke-linejoin': 'round' }), sh = node('path', { fill: 'none', stroke: 'rgba(255,255,255,.4)', 'stroke-linecap': 'round' });
   fx.append(tg, sh); host.append(fx);
@@ -102,17 +136,19 @@ export async function leap(host, k, { size, from, to, hook, mode = 'steady', tug
     g.append(d); fx.append(g);
     d.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: `translate(${-dir * 9}px, -9px)`, opacity: 1, offset: .35 }, { transform: `translate(${-dir * 22}px, 22px)`, opacity: 0 }], { duration: 720, easing: 'cubic-bezier(.3,.2,.6,1)', fill: 'forwards' }).finished.then(() => g.remove(), () => {});
   };
+  // hand over hand along the vine: small steps, never letting go
+  const creep = (t, a = 1) => { const s = Math.sin(t), c = Math.cos(t); Object.assign(S, { nf: 10 * s * a, nf2: -12 * Math.max(0, s) * a, ff: -11 * s * a, nh: -9 * s * a, nh2: 10 * Math.max(0, -s) * a, fh: 9 * s * a, tail: 11 * c * a }); };
   const paddle = (t, a = 1) => { const s = Math.sin(t), c = Math.cos(t); Object.assign(S, { nf: 20 + 22 * s * a, nf2: -8 + 12 * c * a, ff: 6 - 22 * s * a, nh: -4 - 20 * s * a, nh2: 4 - 14 * c * a, fh: -4 + 20 * s * a, tail: 6 + 12 * c * a }); };
   const lookAtYou = async (hold = 520, more = {}) => { await go(230, { yaw: 60, aim: 0, jaw: 0, ...more }, { ease: E.io }); await wait(hold); await go(260, { yaw: 0 }, { ease: E.io }); };
 
   try {
-    apply();
+    apply(); if (delay) await wait(delay);
     if (mode === 'fast') {
       await go(190, { sx: 1.1, sy: .82, aim: aimAt(hook), ...CROUCH });
       await go(80, { jaw: 25 });
       sound('zip'); await shoot(90, hook); star(hook);
       await go(110, { x: S.x - dir * 9, sx: .9, sy: 1.02, rot: 5 });                                    // drawn back like a sling
-      streaks();
+      streaks(); V.v = 230;
       const a = { x: S.x, y: S.y }, up = Math.max(26, Math.abs(to.x - a.x) * .22);
       Object.assign(S, FLY);
       let s2 = false;
@@ -133,13 +169,13 @@ export async function leap(host, k, { size, from, to, hook, mode = 'steady', tug
       await go(280, { aim: aimAt(hook) }, { ease: E.io }); await wait(120);
       await go(110, { jaw: 23 }); sound('zip'); await shoot(170, hook); star(hook);
       await go(170, { x: from.x - dir * 6, rot: 5, sy: .95 }); await go(130, { x: from.x, rot: 0, sy: 1 });      // will it hold? it holds
-      const a = { x: S.x, y: S.y }, dip = Math.min(30, Math.abs(to.x - a.x) * .16 + 8);
-      await tick(820, u => {
-        const e = E.io(u) * .55 + u * .45;
-        S.x = mix(a.x, to.x, e); S.y = mix(a.y, to.y, e) + Math.sin(Math.PI * e) * dip - Math.sin(Math.PI * Math.min(1, u * 3)) * 9;
-        S.rot = 15 * Math.cos(Math.PI * e) * (u < .12 ? u / .12 : 1); paddle(u * 13); S.aim = aimAt(hook); S.jaw = u > .8 ? mix(23, 4, (u - .8) / .2) : 23;
-        const { A } = here(); tip = u > .86 ? null : { x: hook.x, y: hook.y }; apply(); lick(); void A;
+      const deep = size * .24;
+      await tick(1050, u => {
+        const e = E.io(u) * .5 + u * .5;
+        stand(e, deep); S.rot = lean(e, deep) * .9 + 9 * Math.sin(u * 15) * Math.sin(Math.PI * u); creep(u * 15, .8);
+        S.aim = aimAt(hook); S.jaw = u > .8 ? mix(23, 4, (u - .8) / .2) : 23; tip = u > .86 ? null : { x: hook.x, y: hook.y }; apply(); lick();
       });
+      V.on = null;
       sound('land'); puff(to.x, to.y, 5); onLand?.();
       await go(110, { x: to.x, y: to.y, sy: .86, sx: 1.08, rot: -13, jaw: 0, aim: 12, ...HANG });
       await go(210, { sy: 1, sx: 1, rot: 11, aim: -6, nf: 26, nf2: -20, ff: 20, tail: 24 }, { ease: E.io });
@@ -165,17 +201,17 @@ export async function leap(host, k, { size, from, to, hook, mode = 'steady', tug
       }
       await go(300, { aim: aimAt(hook), sy: .92, sx: 1.05 }, { ease: E.io }); await go(130, { jaw: 24 }); sound('zip'); await shoot(230, hook); star(hook);
       await go(120, { sy: 1, sx: 1 });
-      const a = { x: S.x, y: S.y }, n = clamp(tugs, 3, 6), dip = Math.min(34, Math.abs(to.x - from.x) * .16 + 10), edge = .84;
-      const spot = u => ({ x: mix(a.x, to.x, u), y: mix(a.y, to.y, u) + Math.sin(Math.PI * Math.min(1, u * .93 + .02)) * dip });
+      const n = clamp(tugs, 3, 6), deep = size * .32, edge = eb - .02;
+      let e0 = 0;
+      const drag = (ms, e1, ease, tilt, more) => { const b = e0; return tick(ms, u => { const e = mix(b, e1, ease(u)); stand(e, deep); S.rot = lean(e, deep) * .9 + tilt(u); more(u); S.aim = aimAt(hook); apply(); lick(); if (u === 1) e0 = e1; }); };
       for (let i = 1; i <= n; i++) {
-        const p = spot(edge * i / n), q = spot(edge * (i / n - .035)), ph = i * 2.1; sound('heave');
-        if (i % 2) sweat();
-        await go(330, { ...p, rot: 15, sx: 1.09, sy: .93, yaw: i % 2 ? 8 : 0 }, { ease: E.out, each: u => { paddle(ph + u * 3.2, .8); S.aim = aimAt(hook); } });
-        await go(170, { ...q, rot: 7, sx: .97, sy: 1.03 }, { ease: E.io, each: u => paddle(ph + 3.2 + u, .7) });
+        const ph = i * 2.1; sound('heave'); if (i % 2) sweat();
+        await drag(330, edge * i / n, E.out, u => 9 * Math.sin(Math.PI * u), u => { S.sx = 1 + .09 * Math.sin(Math.PI * u); S.sy = 1 - .07 * Math.sin(Math.PI * u); creep(ph + u * 3.2); });
+        await drag(170, edge * (i / n - .035), E.io, u => -5 * Math.sin(Math.PI * u), u => { S.sx = 1; S.sy = 1; creep(ph + 3.2 + u, .8); });
       }
-      // he gets his hands on the edge, hoists himself up and falls on his belly
-      await go(150, { rot: 25, nf: 52, nf2: -22, ff: 40, nh: -8, nh2: 10, fh: 6, tail: 18, jaw: 14 }); await reel(120);
-      await go(460, { x: mix(S.x, to.x, .7), y: to.y - 5, rot: 18, jaw: 5, nh: 22, nh2: -26 }, { ease: E.io });
+      // he gets his hands on the branch, hoists himself up and falls on his belly
+      await go(150, { rot: S.rot + 14, nf: 52, nf2: -22, ff: 40, nh: -8, nh2: 10, fh: 6, tail: 18, jaw: 14 }); await reel(120);
+      await go(460, { x: mix(S.x, to.x, .7), y: to.y - 5, rot: 18, jaw: 5, nh: 22, nh2: -26 }, { ease: E.io, each: u => { if (u > .35) V.on = null; else if (V.on) V.on = { x: S.x, y: S.y - grip * .8 }; } });
       await go(170, { x: to.x, y: to.y, rot: 0, aim: -8 }, { ease: E.in }); sound('land'); puff(to.x, to.y, 7); onLand?.();
       await go(110, { sx: 1.18, sy: .7, ...CROUCH, nf: 26, nh: -14 }); sweat();
       await tick(820, u => { const s = Math.sin(u * Math.PI * 7); S.jaw = 9 + 5 * s; S.sy = .78 + .035 * s; S.sx = 1.12 - .02 * s; S.aim = -7; apply(); });
@@ -183,5 +219,7 @@ export async function leap(host, k, { size, from, to, hook, mode = 'steady', tug
       await lookAtYou(520);
     }
     end({ x: to.x, y: to.y }); fx.remove();
+    if (fade) await vs.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).finished.catch(() => {});
+    else setTimeout(() => { swinging = false; }, 1500);
   } catch (e) { fx.remove(); if (e.message !== 'gone') throw e; }
 }
