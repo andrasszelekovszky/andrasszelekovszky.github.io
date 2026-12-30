@@ -24,7 +24,7 @@ const node = (tag, a) => { const e = document.createElementNS(NS, tag); for (con
 
 // host: a positioned box; k: his svg inside it; from, to: where his feet stand; hook: where the tongue
 // sticks (all in px of the host); vine: how far along the way it starts and ends, [.2, .8]; pose(k, p) draws him; mouth(k) gives the way out of his mouth on the page.
-export async function leap(host, k, { size, from, to, hook, mode = 'steady', tugs = 3, short = false, vine = [.2, .8], fade = false, delay = 0, pose, mouth, sound = () => {}, onLand, still }) {
+export async function leap(host, k, { size, from, to, hook, mode = 'steady', tugs = 3, short = false, vine = [.2, .8], fade = false, delay = 0, ready = null, pose, mouth, sound = () => {}, onLand, still }) {
   const dir = to.x >= from.x ? 1 : -1;
   const S = { x: from.x, y: from.y, rot: 0, sx: 1, sy: 1, yaw: 0, jaw: 0, aim: 0, ...ZERO };
   k.setAttribute('data-free', '');
@@ -143,6 +143,7 @@ export async function leap(host, k, { size, from, to, hook, mode = 'steady', tug
 
   try {
     apply(); if (delay) await wait(delay);
+    if (ready) { await go(300, { yaw: 58, aim: 4 }, { ease: E.io }); await ready; await go(260, { yaw: 0, aim: 0 }, { ease: E.io }); }
     if (mode === 'fast') {
       await go(190, { sx: 1.1, sy: .82, aim: aimAt(hook), ...CROUCH });
       await go(80, { jaw: 25 });

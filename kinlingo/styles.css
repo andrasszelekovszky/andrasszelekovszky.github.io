@@ -874,10 +874,53 @@ main.enter > * { animation-fill-mode: backwards; }
 .tchip small { color: var(--mut); font-weight: 600; }
 .tchip.on { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 12%, var(--bg)); }
 .gtree { position: relative; padding: 4px 0 8px; margin-bottom: 14px; }
-.gtree::before { content: ''; position: absolute; left: 50%; top: 34px; bottom: 44px; width: 16px; transform: translateX(-50%); border-radius: var(--r-in); background: linear-gradient(90deg, #6f4427, #9a653c 30%, #c08a55 46%, #9a653c 62%, #5e3920); box-shadow: 0 0 0 1px #3a2114; }
-.tcrown { text-align: center; font-size: 46px; line-height: 1; position: relative; z-index: 1; }
-.tlev { position: relative; z-index: 1; text-align: center; margin: 14px 0 6px; }
-.tlev span { display: inline-block; background: #6d5136; color: var(--on); font-weight: 700; font-size: var(--t-xs); border-radius: 99px; padding: 4px 12px; }
+/* the jungle (jungle.js): one drawing behind the steps, one in front of them */
+.jungle, .jlay { position: absolute; pointer-events: none; }
+.jungle { left: calc(var(--jm) * -1); top: 0; }
+.jlay { left: calc(var(--jm) * -1); right: calc(var(--jm) * -1); top: 0; bottom: 0; overflow: hidden; }
+.jlay > div { position: absolute; left: var(--jm); top: 0; }
+@media (min-width: 700px) { .jback, .jlay { border-radius: 28px; } }
+.jback, .jlb, .jld { z-index: 0; }
+.jlf { z-index: 2; }
+.air { z-index: 4; }
+.jplate { position: absolute; max-width: none; }
+.js, .jo { position: absolute; overflow: visible; }
+.js { width: 330px; height: 220px; max-width: none; transform-origin: 50% 120px; }
+.jo { width: 140px; height: 140px; left: -70px; top: -70px; max-width: none; }
+.jo.jdeep { width: 180px; height: 180px; left: -90px; top: -130px; transform-origin: 90px 130px; opacity: 0; transition: opacity .9s; }
+.jo.jdeep.up { opacity: .2; }
+.js.off, .jo.off { display: none; }
+.js.bud, .jo.late { visibility: hidden; }
+.js.dim, .jo.dim { opacity: .12; }
+.jbird i { position: absolute; left: 40px; top: 22px; width: 64px; height: 56px; pointer-events: auto; cursor: pointer; }
+.jbird img { width: 140px; height: 140px; max-width: none; display: block; }
+.jl, .hover, .wander { transform-origin: 0 0; }
+.js.on { animation: jsway 5.8s ease-in-out infinite; }
+.js.s1.on { animation-duration: 7.4s; animation-delay: -2.6s; }
+.js.s2.on { animation-duration: 6.6s; animation-delay: -4.4s; }
+.js.s3.on { animation-duration: 8.2s; animation-delay: -1.2s; animation-name: jsoft; }
+.js.s4 { transform-origin: calc(50% - var(--f) * 34px) 120px; }
+.js.s4.on { animation: jdang 4.6s ease-in-out infinite; }
+.on .perch { animation: jperch 6.5s ease-in-out infinite; }
+.on .hover { animation: jhover 2.6s ease-in-out infinite; }
+.on .wander { animation: jwander 13s ease-in-out infinite; }
+.on .w1 { animation-duration: 17s; animation-direction: reverse; }
+.on .w2 { animation-duration: 15s; animation-delay: -6s; }
+.jfw { transform-origin: 0 0; animation: jflap .17s ease-in-out infinite alternate; }
+.jhw { transform-origin: 0 -3px; } .on .jhw { animation: jflap .07s linear infinite alternate; }
+.jbw { transform-origin: 0 0; } .on .jbw { animation: jbut .24s ease-in-out infinite alternate; }
+@keyframes jsway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.7deg); } }
+@keyframes jsoft { 0%, 100% { transform: rotate(-.5deg); } 50% { transform: rotate(.6deg); } }
+@keyframes jdang { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes jperch { 0%, 22%, 46%, 100% { transform: none; } 26%, 30% { transform: rotate(9deg); } 34% { transform: rotate(-5deg); } 50%, 53% { transform: translateY(-3px) scaleY(1.03); } 70%, 76% { transform: rotate(-7deg); } }
+@keyframes jhover { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(9px, -5px); } 55% { transform: translate(3px, 4px); } 80% { transform: translate(-6px, -3px); } }
+@keyframes jwander { 0%, 100% { transform: translate(0, 0) rotate(-12deg); } 18% { transform: translate(60px, -46px) rotate(14deg); } 34% { transform: translate(110px, 10px) rotate(-8deg); } 52% { transform: translate(40px, 54px) rotate(16deg); } 70% { transform: translate(-66px, 20px) rotate(-16deg); } 86% { transform: translate(-40px, -50px) rotate(10deg); } }
+@keyframes jflap { from { transform: scaleY(1); } to { transform: scaleY(-.62); } }
+@keyframes jbut { from { transform: scaleX(1); } to { transform: scaleX(.3); } }
+@media (prefers-reduced-motion: reduce) { .js, .jo, .jo * { animation: none !important; } }
+.tcrown { height: 118px; }
+.tlev { position: relative; z-index: 3; text-align: center; margin: 14px 0 6px; }
+.tlev span { display: inline-block; background: #8a5a33; color: #fff; font-weight: 700; font-size: var(--t-xs); border-radius: 8px; padding: 5px 13px; border: 2px solid #3a2114; box-shadow: 0 2px 0 #3a2114; }
 .tb { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: center; min-height: 78px; color: var(--ink); text-decoration: none; z-index: 1; }
 /* every step has its branch, growing out of the trunk; his box is 84px, and the wood runs at 73% of it */
 .tb { --up: 0px; --k: 88px; padding-top: calc(var(--up) + 26px); align-items: start; }
@@ -887,7 +930,7 @@ main.enter > * { animation-fill-mode: backwards; }
 .tb .tbs, .tb .tbr .kin { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; stroke-width: initial; }
 .tb.left .tbs, .tb.right .tbr .kin { transform: scaleX(-1); }
 .tb .tn::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 2px); width: 3px; height: 13px; margin-left: -1.5px; border-radius: 2px; background: #6f4427; }
-.tb.done { text-align: start; padding-inline: 0; padding-bottom: 0; gap: 0; }
+.tb.done { text-align: start; padding-inline: 0; padding-bottom: 0; gap: 0; min-height: 112px; }
 .tb.now { --up: 48px; }
 .tb.now .leaf { padding-top: 10px; }
 .tb.now .tn::before { height: 23px; }
@@ -905,13 +948,13 @@ main.enter > * { animation-fill-mode: backwards; }
 .tb.left .tc { border-left: 0; border-right: 4px solid var(--tc); }
 .tb .tc b { font-size: var(--t-sm); line-height: 1.25; overflow-wrap: anywhere; }
 .tb .tc small { font-size: var(--t-xs); color: var(--mut); font-weight: 700; }
+.tb.done .tc { box-shadow: 0 2px 10px rgba(14, 58, 32, .16); }
 .tb.now .tc { box-shadow: 0 4px 16px color-mix(in srgb, var(--tc) 25%, transparent); }
 .tb.now .tc small { color: var(--tc); }
 .tb.later .tc b { color: color-mix(in srgb, var(--ink) 70%, var(--bg)); }
 .tb.dim { opacity: .22; }
-.troots { display: grid; justify-items: center; position: relative; z-index: 1; margin-top: -4px; }
-.troots svg { width: 200px; height: 40px; }
-.troots span { font-weight: 700; color: #6f4427; }
+.troots { display: grid; justify-items: center; position: relative; z-index: 3; padding-top: 74px; }
+.troots span { font-weight: 700; color: #4a2c17; }
 @media (prefers-reduced-motion: reduce) { .tb.now .tn { animation: none; } }
 /* the mini tree on Explore */
 .gmini { display: grid; gap: 6px; margin: 4px 0 10px; position: relative; padding-left: 8px; }
@@ -1048,7 +1091,6 @@ small { line-height: 1.35; }
 /* Unslop: line icons in icon boxes, one size, colour from their role */
 .pt svg.ic { width: 22px; height: 22px; color: var(--pc, var(--brand-d)); }
 .uhead .pt svg.ic { width: 44px; height: 44px; color: var(--on); opacity: .9; }
-.tcrown svg.ic { width: 40px; height: 40px; color: #2a9d4a; }
 .pick svg.ic, .qk svg.ic, .chip svg.ic { width: 16px; height: 16px; vertical-align: -3px; }
 .pr0 .n svg.ic { width: 18px; height: 18px; }
 h3 { letter-spacing: 0; }

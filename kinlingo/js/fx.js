@@ -1,6 +1,6 @@
-import { drawHead, headSymbol, eyesAt, mouthAt } from './kinhead.js?v=202612300823';
-import { drawBody, bodySymbol } from './kinbody.js?v=202612300823';
-import { leap } from './leap.js?v=202612300823';
+import { drawHead, headSymbol, eyesAt, mouthAt } from './kinhead.js?v=202612300846';
+import { drawBody, bodySymbol } from './kinbody.js?v=202612300846';
+import { leap } from './leap.js?v=202612300846';
 // Sounds, haptics, confetti and Kin, the mascot.
 let AC = null;
 export const prefs = {
@@ -51,7 +51,7 @@ export function kinSound(kind) {
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === 'suspended') return;
-    const [a, b, d, v, type] = { zip: [320, 1250, .13, .05, 'sine'], land: [170, 70, .13, .12, 'sine'], slurp: [640, 190, .34, .035, 'triangle'], heave: [175, 235, .2, .035, 'triangle'] }[kind];
+    const [a, b, d, v, type] = { zip: [320, 1250, .13, .05, 'sine'], land: [170, 70, .13, .12, 'sine'], slurp: [640, 190, .34, .035, 'triangle'], heave: [175, 235, .2, .035, 'triangle'], chirp: [2300 + Math.random() * 500, 3300, .09, .014, 'sine'] }[kind];
     const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
     o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + d);
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d);
@@ -795,8 +795,10 @@ export function climbTree(tree, fromEl, toEl, mode, tugs) {
   const r = tree.getBoundingClientRect(), at = el => { const b = el.getBoundingClientRect(), right = !!el.closest('.right'); return { x: b.left - r.left + b.width * (right ? 58 : 62) / 120, y: b.top - r.top + b.height * 92.6 / 120, w: b.width }; };
   const a = at(fromEl), b = at(toEl), box = document.createElement('div'), dir = b.x >= a.x ? 1 : -1;
   box.className = 'climb'; box.innerHTML = kin('idle').replace('<svg ', '<svg data-free '); tree.append(box);
-  const k = box.firstElementChild;
-  return leap(box, k, { size: b.w, from: a, to: b, hook: { x: b.x + dir * b.w * .38, y: b.y - b.w * .06 }, vine: [.1, .9], fade: true, mode, tugs, short: true, pose: poseKin, mouth: mouthOf, sound: kinSound, still: still(), onLand: () => mode === 'fast' && colourShow(k) }).finally(() => box.remove());
+  // he is on his branch at once, and sets off when start() is called
+  const k = box.firstElementChild; let start; const ready = new Promise(ok => { start = ok; });
+  const done = leap(box, k, { size: b.w, from: a, to: b, hook: { x: b.x + dir * b.w * .38, y: b.y - b.w * .06 }, vine: [.1, .9], fade: true, ready, mode, tugs, short: true, pose: poseKin, mouth: mouthOf, sound: kinSound, still: still(), onLand: () => mode === 'fast' && colourShow(k) }).finally(() => box.remove());
+  return { done, start };
 }
 
 
