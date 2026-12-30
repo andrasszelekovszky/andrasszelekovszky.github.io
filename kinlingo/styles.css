@@ -1776,3 +1776,8 @@ span.kin[data-k3] > svg.kart .bd, span.kin[data-k3] > svg.kart .waves { display:
 .kin .leg3g.far .toe-o { stroke: color-mix(in srgb, var(--kc) 55%, #000); }
 .kin .leg3g .palm { stroke: none; }
 .kin .leg3g .toe.tb { stroke: color-mix(in srgb, var(--kc) 90%, #fff); }
+
+/* Kin traced from the photo */
+.kin .flg { fill: none; stroke: color-mix(in srgb, var(--kc) 62%, #000); stroke-linecap: round; }
+.kin .kcoil { fill: none; stroke: color-mix(in srgb, var(--kc) 55%, #000); stroke-width: .7; opacity: .55; }
+.kin .kgul2 { fill: color-mix(in srgb, var(--kc) 70%, #000); }
