@@ -1135,7 +1135,10 @@ h3 { letter-spacing: 0; }
   --hairline-stroke: 1.1;
 }
 .xfig .xstage { height: 200px; aspect-ratio: 5 / 4; margin-bottom: -18px; }
-.xfig[data-fig="notebook"] .xstage { margin-bottom: 14px; }
+/* Situations: the course's own city, drawn once as a finished picture (js/places.js) */
+.xscene { margin: 2px -6px 16px; }
+.xscene img { display: block; width: 100%; height: auto; }
+@media (prefers-color-scheme: dark) { .xscene { margin-inline: 0; background: #f3f6fc; border-radius: 20px; padding: 8px 6px; } }
 
 svg.kin { cursor: pointer; }
 #pk svg.kin { cursor: default; }
@@ -1649,6 +1652,7 @@ body.playing #jobs { bottom: calc(16px + env(safe-area-inset-bottom)); opacity: 
 .dcard { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 14px 16px; border: 0; border-radius: 20px; background: var(--card); color: var(--ink); text-align: left; font: inherit; }
 .dcard > svg { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 12px; background: var(--c-teal, #0e8a8a); color: #fff; }
 .dcard span { flex: 1; display: grid; gap: 2px; min-width: 0; } .dcard b { font: 800 17px var(--display); } .dcard small { color: var(--mut); line-height: 1.35; }
+button.dcard small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .dcard em { font-style: normal; font-weight: 800; color: var(--link); }
 .dguide h3 { margin: 10px 0 0; font: 800 18px var(--display); }
 .dguide p { margin: 0; line-height: 1.45; }
